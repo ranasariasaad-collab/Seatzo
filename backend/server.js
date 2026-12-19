@@ -92,7 +92,8 @@ const PM={upi:p=>/^[\w.-]{2,}@[a-z]{2,}$/i.test(p.upi||''),card:p=>/^\d{13,19}$/
 const app=express();app.set('trust proxy',1);app.use(express.json({limit:'10kb'}));
 const clientId=(process.env.GOOGLE_CLIENT_ID||'').trim();
 const googleClient=/^[\w-]+\.apps\.googleusercontent\.com$/.test(clientId)?new (require('google-auth-library').OAuth2Client)(clientId):null;
-app.get('/api/google',(_,s)=>s.json({clientId:googleClient?clientId:null}));
+const mobileLogin=(!PROD&&DEV_OTP)||(process.env.SMS_PROVIDER==='twilio'&&['TWILIO_SID','TWILIO_TOKEN','TWILIO_FROM'].every(k=>!!process.env[k]?.trim()));
+app.get('/api/google',(_,s)=>s.json({clientId:googleClient?clientId:null,mobileLogin}));
 app.post('/api/google',A(async(q,s)=>{
  if(!googleClient)return s.status(503).json({error:'Google sign-in is unavailable.'});
  const {credential,password,newPassword}=q.body||{};
@@ -151,7 +152,9 @@ const otpHash=(p,o)=>crypto.createHash('sha256').update(p+o+SECRET).digest('hex'
 async function sendSms(to,body){
  if(process.env.SMS_PROVIDER==='twilio'){const r=await fetch(`https://api.twilio.com/2010-04-01/Accounts/${process.env.TWILIO_SID}/Messages.json`,{method:'POST',headers:{Authorization:'Basic '+Buffer.from(process.env.TWILIO_SID+':'+process.env.TWILIO_TOKEN).toString('base64'),'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({To:to,From:process.env.TWILIO_FROM,Body:body})});if(!r.ok)throw new Error('SMS provider error '+r.status);return true}
  if(DEV_OTP)return false;throw new Error('SMS provider not configured')}
-app.post('/api/otp/send',async(q,s)=>{const phone=normPhone(q.body&&q.body.phone);if(!phone)return s.status(400).json({error:'Enter a valid mobile number'});
+app.post('/api/otp/send',async(q,s)=>{
+ if(!mobileLogin)return s.status(503).json({error:'Mobile sign-in is unavailable. Please use email instead.'});
+ const phone=normPhone(q.body&&q.body.phone);if(!phone)return s.status(400).json({error:'Enter a valid mobile number'});
  const old=otps.get(phone);if(old&&Date.now()-old.at<30000)return s.status(429).json({error:'Please wait 30 seconds before requesting another OTP'});
  const otp=String(crypto.randomInt(100000,1000000));
  try{const sent=await sendSms(phone,`${otp} is your ${BRAND} login OTP. Valid for 5 minutes.`);otps.set(phone,{h:otpHash(phone,otp),exp:Date.now()+3e5,tries:0,at:Date.now()});

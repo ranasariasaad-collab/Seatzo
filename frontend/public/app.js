@@ -544,7 +544,8 @@ let identityScript,googleConfig;
 async function googleButton(token,done){
  const active=()=>token===authRequest&&!!$('#authForm');
  try{
-  const {clientId}=await (googleConfig??=api('/google').catch(e=>{googleConfig=null;throw e}));
+  const {clientId,mobileLogin}=await (googleConfig??=api('/google').catch(e=>{googleConfig=null;throw e}));
+  if(active()&&mobileLogin&&$('#so'))$('#so').hidden=false;
   if(!clientId||!active())return;
   if(!identityScript)identityScript=new Promise((resolve,reject)=>{
    const script=document.createElement('script');
@@ -604,7 +605,7 @@ function authForm(mode,done,mobile=false,phone='',hint=''){
  const mobileFields=phone?'<label>Verification code<input id="ot" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="one-time-code" required></label>'+(login?name.replace('Full name','Name for a new number').replace(' required',''):name)+'<small>'+esc(hint)+'</small>':'<label>Mobile number<input id="ph" placeholder="+91 98765 43210" autocomplete="tel" type="tel" required></label>';
  const emailFields=(login?'':name)+'<label>Email address<input id="ae" type="email" autocomplete="email" placeholder="you@example.com" required></label><label>Password<span class="pw"><input id="ap" type="password" minlength="8" autocomplete="'+(login?'current-password':'new-password')+'" placeholder="'+(login?'Enter password':'At least 8 characters')+'" required><button type="button" id="reveal" aria-label="Show password">'+icon('eye')+'</button></span></label>';
  mod(mobile?(phone?'Enter your code':'Use mobile number'):login?'Welcome back':'Create your account',
- '<p class="muted">'+(mobile?(phone?'Check messages for '+esc(phone):'We’ll send a verification code by SMS, if available.'):login?'Log in to manage your tickets.':'Choose seats and keep your tickets together.')+'</p><form id="authForm">'+(mobile?mobileFields:emailFields)+'<p id="er" role="alert"></p><button class="cta" id="go">'+(mobile?(phone?'Verify code':'Send code'):login?'Log in':'Sign up')+icon('right')+'</button></form><div class="authLinks">'+(login&&!mobile?'<div>New here? '+link('sw','Sign up')+'</div>':'')+(mobile?(phone?link('rs','Resend code'):'')+link('emailLink','Use email instead'):link('so',icon('phone')+'Use mobile number'))+'</div>','auth');
+ '<p class="muted">'+(mobile?(phone?'Check messages for '+esc(phone):'We’ll send a verification code by SMS, if available.'):login?'Log in to manage your tickets.':'Choose seats and keep your tickets together.')+'</p><form id="authForm">'+(mobile?mobileFields:emailFields)+'<p id="er" role="alert"></p><button class="cta" id="go">'+(mobile?(phone?'Verify code':'Send code'):login?'Log in':'Sign up')+icon('right')+'</button></form><div class="authLinks">'+(login&&!mobile?'<div>New here? '+link('sw','Sign up')+'</div>':'')+(mobile?(phone?link('rs','Resend code'):'')+link('emailLink','Use email instead'):'<a hidden id="so" href="#so">'+icon('phone')+'Use mobile number</a>')+'</div>','auth');
  const hero=document.createElement('div');hero.className='story';
  hero.innerHTML=$('.brand').outerHTML+'<div><span>SEATZO &nbsp;/&nbsp; 3D TICKETING</span><h3>See the view.<br>Pick your seat.</h3></div>';
  mc.prepend(hero);if(!mobile)googleButton(token,done);

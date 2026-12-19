@@ -103,3 +103,32 @@ html.easyRead #seatp #seatScroll button[data-id] { min-width:0 }
  body:not(.inside) #rail {scroll-snap-type:y proximity;scrollbar-width:thin;scrollbar-color:#e8c98d77 transparent}
  body:not(.inside) #rail>* {scroll-snap-align:start}
 }
+
+#mc #so[hidden] { display:none }
+body #seatGuide[open] {
+ background:linear-gradient(145deg,#10243b,#071524 60%);border:1px solid #b99a6259;
+ width:min(430px,calc(100vw - 24px));height:min(690px,calc(100dvh - 32px));box-sizing:border-box;
+ color:#f6f3ee;overflow:hidden
+}
+#seatGuide .guideHead>div {flex:1;min-width:0}
+#seatGuide .guideHead small {color:#d0be9b;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#seatGuide .guideHead button {white-space:nowrap}
+#seatGuide [role=log] {min-height:0;scrollbar-width:thin;scrollbar-color:#445e77 transparent}
+#seatGuide [role=log]>.reply {background:#132a43;border:1px solid #38516b;color:#edf4fc;font-size:14px}
+#seatGuide [role=log]>.mine {background:#efcf96;color:#091a29;font-size:14px}
+#seatGuide .ideas {display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#566880 transparent;min-height:52px;align-items:center}
+#seatGuide .ideas button {white-space:nowrap;flex:none;border-radius:30px;color:#f3d396;background:#152840;border:1px solid #47566b}
+#seatGuide .ideas button:is(:hover,:focus-visible) {background:#234264}
+#seatGuide .reply button {text-align:left;white-space:pre-line;line-height:1.45;width:100%;background:#091a2c;border:1px solid #bd9e6580;color:#f0d49b;font-size:13px}
+#seatGuide .reply button:hover {background:#233e57}
+#seatGuide form button,body #rail #askSeatzo {background:linear-gradient(110deg,#ffecc0,#dfb777);color:#071321}
+#seatGuide form input {color:#fff;background:#071320;border:1px solid #44586b}
+#seatGuide :focus-visible {outline:2px solid #f5cf87;outline-offset:2px}
+#seatGuide .pending {color:#ffd995}
+@media(max-width:600px){body #seatGuide[open]{margin:auto}#seatGuide form,#seatGuide .guideHead{padding:12px}#seatGuide .guideHead strong{font-size:17px}}
+@media(max-height:485px){body #seatGuide .ideas{display:none}}
+
+@media (max-width:520px) and (min-height:580px) {
+ #seatGuide .ideas { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));flex-shrink:0;gap:6px }
+ #seatGuide .ideas button { padding:7px 3px;font-size:12px }
+}
