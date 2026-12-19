@@ -22,13 +22,11 @@ window.SeatzoExplore=(()=>{
  function reset(){
   tween?.kill();expanded=false
   state.lift=0;state.assembly=1;position();homeTilt=null
-  one('#szXray')?.setAttribute('aria-pressed','false')
  }
  function xray(){
   if(!G||S.mode!=='orbit'||tw)return
   cancelEntrance();setTour(false);clearHover()
   if(!expanded)homeTilt=O.ph;expanded=!expanded;tween?.kill()
-  one('#szXray')?.setAttribute('aria-pressed',expanded)
   state.assembly=1
   if(motion())tween=gsap.to(state,{lift:expanded?1:0,duration:.82,ease:'power3.inOut',onUpdate:position,onComplete:()=>{if(!expanded)homeTilt=null}})
   else{state.lift=expanded?1:0;position()}
@@ -204,8 +202,6 @@ window.SeatzoExplore=(()=>{
  }
  function init(){
   if(inPicker)return
-  const btn=document.createElement('button');btn.id='szXray';btn.textContent='X-ray';btn.type='button';btn.setAttribute('aria-pressed','false');btn.onclick=xray
-  one('#rail').prepend(btn)
   const mini=document.createElement('button');mini.id='szMap';mini.type='button';mini.title='Stadium map and seat upgrades'
   one('#viewTools').prepend(mini)
   actions.push(['X-ray · separate tiers',xray],['Replay stadium build',buildUp],['Seat upgrades',()=>S.mode==='seat'?upgrade():toast('Choose a stand first')],['My tickets',()=>tickets()],['Choose a stand',()=>S.mode==='orbit'&&showSections(-1)],['Search stadiums',()=>one('#pick').click()])
