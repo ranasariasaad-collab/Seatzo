@@ -34,7 +34,7 @@ else{const f=process.env.DB_FILE||path.join(__dirname,'..','seatsphere.db');let 
   return result
  }
 }
-const init=async()=>{for(const s of[...require('./delivery').schema,...require('./plus').schema,
+const init=async()=>{for(const s of[...require('./recovery').schema,...require('./delivery').schema,...require('./plus').schema,
  'CREATE TABLE IF NOT EXISTS judge_events(id TEXT PRIMARY KEY,rev INTEGER,data TEXT,expires BIGINT)',
  'CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,name TEXT NOT NULL,email TEXT UNIQUE,phone TEXT UNIQUE,hash TEXT)',
  'CREATE TABLE IF NOT EXISTS seatzo_admin_credentials(id TEXT PRIMARY KEY,password_hash TEXT NOT NULL)',
@@ -73,8 +73,8 @@ const newId=()=>Date.now().toString(36)+crypto.randomBytes(3).toString('hex');
 const sessionTag=u=>crypto.createHmac('sha256',SECRET).update(u.id+'|'+(u.hash||'')).digest('hex');
 async function signedUser(token){
  const user=jwt.verify(token,SECRET);
- const [account]=await Q('SELECT users.id,users.hash,google_accounts.subject FROM users LEFT JOIN google_accounts ON users.id=google_accounts.uid WHERE users.id=?',[user.id]);
- if(!account||(user.tag?user.tag!==sessionTag(account):account.hash&&account.subject))throw Error('Session expired');
+ const [account]=await Q('SELECT users.id,users.hash,google_accounts.subject,reset_sessions.uid AS reset_uid FROM users LEFT JOIN google_accounts ON users.id=google_accounts.uid LEFT JOIN reset_sessions ON reset_sessions.uid=users.id WHERE users.id=?',[user.id]);
+ if(!account||(user.tag?user.tag!==sessionTag(account):account.reset_uid||account.hash&&account.subject))throw Error('Session expired');
  return user
 }
 const sess=u=>({token:jwt.sign({id:u.id,name:u.name,tag:sessionTag(u)},SECRET,{expiresIn:'7d'}),user:{name:u.name,email:u.email||'',phone:u.phone||''}});
@@ -93,7 +93,7 @@ const app=express();app.set('trust proxy',1);app.use(express.json({limit:'10kb'}
 const clientId=(process.env.GOOGLE_CLIENT_ID||'').trim();
 const googleClient=/^[\w-]+\.apps\.googleusercontent\.com$/.test(clientId)?new (require('google-auth-library').OAuth2Client)(clientId):null;
 const mobileLogin=(!PROD&&DEV_OTP)||(process.env.SMS_PROVIDER==='twilio'&&['TWILIO_SID','TWILIO_TOKEN','TWILIO_FROM'].every(k=>!!process.env[k]?.trim()));
-app.get('/api/google',(_,s)=>s.json({clientId:googleClient?clientId:null,mobileLogin}));
+app.get('/api/google',A(async(_,s)=>s.set('Cache-Control','no-store').json({clientId:googleClient?clientId:null,mobileLogin,emailRecovery:await recovery.emailReady()})));
 app.post('/api/google',A(async(q,s)=>{
  if(!googleClient)return s.status(503).json({error:'Google sign-in is unavailable.'});
  const {credential,password,newPassword,recover}=q.body||{};
@@ -162,23 +162,26 @@ app.post('/api/login',A(async(q,s)=>{const{email,password}=q.body||{},[u]=await 
 const otps=new Map(),normPhone=p=>{p=String(p||'').replace(/[\s()-]/g,'');if(/^\d{10}$/.test(p))p='+91'+p;return /^\+\d{10,15}$/.test(p)?p:null};
 const otpHash=(p,o)=>crypto.createHash('sha256').update(p+o+SECRET).digest('hex');
 async function sendSms(to,body){
- if(process.env.SMS_PROVIDER==='twilio'){const r=await fetch(`https://api.twilio.com/2010-04-01/Accounts/${process.env.TWILIO_SID}/Messages.json`,{method:'POST',headers:{Authorization:'Basic '+Buffer.from(process.env.TWILIO_SID+':'+process.env.TWILIO_TOKEN).toString('base64'),'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({To:to,From:process.env.TWILIO_FROM,Body:body})});if(!r.ok)throw new Error('SMS provider error '+r.status);return true}
- if(DEV_OTP)return false;throw new Error('SMS provider not configured')}
-app.post('/api/otp/send',async(q,s)=>{
+ if(process.env.SMS_PROVIDER==='twilio'){const r=await fetch(`https://api.twilio.com/2010-04-01/Accounts/${process.env.TWILIO_SID}/Messages.json`,{method:'POST',signal:AbortSignal.timeout(10000),headers:{Authorization:'Basic '+Buffer.from(process.env.TWILIO_SID+':'+process.env.TWILIO_TOKEN).toString('base64'),'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({To:to,From:process.env.TWILIO_FROM,Body:body})});if(!r.ok)throw new Error('SMS provider error '+r.status);return true}
+ if(!PROD&&DEV_OTP)return false;throw new Error('SMS provider not configured')}
+const recovery=require('./recovery').setup({app,Q,A,auth,SECRET,sessionTag,mobileLogin:mobileLogin&&process.env.SMS_PROVIDER==='twilio',sendSms,normPhone,sess});
+app.post('/api/otp/send',A(async(q,s)=>{
  if(!mobileLogin)return s.status(503).json({error:'Mobile sign-in is unavailable. Please use email instead.'});
  const phone=normPhone(q.body&&q.body.phone);if(!phone)return s.status(400).json({error:'Enter a valid mobile number'});
+ if(!await recovery.limit('ip:'+q.ip,12,900000)||!await recovery.limit('dest:'+phone,5,3600000))return s.status(429).json({error:'Too many requests. Try again later.'});
  const old=otps.get(phone);if(old&&Date.now()-old.at<30000)return s.status(429).json({error:'Please wait 30 seconds before requesting another OTP'});
  const otp=String(crypto.randomInt(100000,1000000));
  try{const sent=await sendSms(phone,`${otp} is your ${BRAND} login OTP. Valid for 5 minutes.`);otps.set(phone,{h:otpHash(phone,otp),exp:Date.now()+3e5,tries:0,at:Date.now()});
-  if(!sent)console.log(`[DEV OTP] ${phone}: ${otp}`);s.json(sent?{phone}:{phone,devOtp:otp})}catch(e){console.error(e.message);s.status(503).json({error:'Mobile sign-in is unavailable. Please use email instead.'})}});
+  if(!sent)console.log(`[DEV OTP] ${phone}: ${otp}`);s.json(sent?{phone}:{phone,devOtp:otp})}catch{s.status(503).json({error:'Mobile sign-in is unavailable. Please use email instead.'})}}));
 app.post('/api/otp/verify',A(async(q,s)=>{const{otp,name}=q.body||{},phone=normPhone(q.body&&q.body.phone),r=phone&&otps.get(phone);
  if(!r||r.exp<Date.now())return s.status(400).json({error:'OTP expired. Please request a new one.'});
  if(++r.tries>5){otps.delete(phone);return s.status(429).json({error:'Too many attempts. Please request a new OTP.'})}
  if(otpHash(phone,String(otp||''))!==r.h)return s.status(400).json({error:'Wrong OTP'});
+ otps.delete(phone);
  let[u]=await Q('SELECT * FROM users WHERE phone=?',[phone]);
- if(!u){if(!name||String(name).trim().length<2){r.tries--;return s.status(400).json({error:'New number – please enter your name to create your account'})}
+ if(!u){if(q.body.signup!==true)return s.status(400).json({error:'No linked account. Log in by email and link your number first.'});if(!name||String(name).trim().length<2){return s.status(400).json({error:'New number – please enter your name to create your account'})}
   u={id:newId(),name:String(name).trim().slice(0,60),phone};await Q('INSERT INTO users(id,name,phone) VALUES(?,?,?)',[u.id,u.name,phone])}
- otps.delete(phone);s.json(sess(u))}));
+ s.json(sess(u))}));
 app.get('/api/me',auth,A(async(q,s)=>{const[u]=await Q('SELECT name,email,phone FROM users WHERE id=?',[q.u.id]);if(!u)return s.status(401).json({error:'Please log in first'});s.json({user:{name:u.name,email:u.email||'',phone:u.phone||''}})}));
 app.get('/api/bookings',auth,A(async(q,s)=>s.json((await Q('SELECT * FROM bookings WHERE user_id=? AND EXISTS(SELECT 1 FROM seats WHERE booking_id=bookings.id) ORDER BY booked_at DESC',[q.u.id])).map(shape))));
 app.post('/api/book',auth,A(async(q,s)=>{const{stadium,date,sec,seats,method,pay}=q.body||{},st=find(stadium);
@@ -229,7 +232,7 @@ app.get('/stadium/:id',(q,s)=>{const x=find(q.params.id);if(!x)return s.status(4
  const t=`${x.name}, ${x.city} – 3D Seat Map & ${x.sport==='cricket'?'Cricket':'Football'} Tickets | ${BRAND}`,d=`Book tickets for ${x.name}, ${x.addr}. Capacity ${x.cap.toLocaleString('en-IN')}. Explore every section in 3D and see the view from your seat.`,url=`${BASE}/stadium/${x.id}`;
  const ld=JSON.stringify({'@context':'https://schema.org','@type':'StadiumOrArena',name:x.name,url,maximumAttendeeCapacity:x.cap,address:{'@type':'PostalAddress',streetAddress:x.addr,addressLocality:x.city,addressCountry:x.country}}).replace(/</g,'\\u003c');
  s.type('html').send(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(t)}</title><meta name="description" content="${esc(d)}"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="canonical" href="${url}"><meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${url}"><script type="application/ld+json">${ld}</script></head><body style="font-family:system-ui;max-width:640px;margin:40px auto;padding:0 16px"><h1>${esc(x.name)}</h1><p>${esc(x.addr)} · ${x.sport} · capacity ${x.cap.toLocaleString('en-IN')}</p><p><a href="/?s=${x.id}">Open the 3D seat map and book tickets →</a></p></body></html>`)});
-const delivery=require('./delivery').setup({app,Q,A,auth,signedUser,googleClient,clientId,BASE,find,sections,pdf:require('./demo').ticketsPDF});
+const delivery=require('./delivery').setup({app,Q,A,auth,recovery,signedUser,googleClient,clientId,BASE,find,sections,pdf:require('./demo').ticketsPDF});
 require('./demo')({app,Q,find,sections,dims,okDate,signedUser,delivery,withInventory});
 // Expiration ends event operations. Retain receipts and their booking records.
 init().then(()=>{

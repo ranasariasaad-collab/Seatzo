@@ -4,7 +4,7 @@ const deliveryKey = 'PRIVATE_TOKEN';
 function connectSeatzo() {
   sendTickets();
   stopSending();
-  ScriptApp.newTrigger('sendTickets').timeBased().everyMinutes(5).create();
+  ScriptApp.newTrigger('sendTickets').timeBased().everyMinutes(1).create();
 }
 function stopSending() {
   ScriptApp.getProjectTriggers().filter(t=>t.getHandlerFunction()==='sendTickets').forEach(t=>ScriptApp.deleteTrigger(t));
@@ -24,8 +24,13 @@ function sendTickets() {
   try {
     const props=PropertiesService.getScriptProperties();
     for(let i=0;i<10;i++){
-      const job=callSeatzo({action:'pull',quota:MailApp.getRemainingDailyQuota()});
+      const job=callSeatzo({action:'pull',recovery:true,quota:MailApp.getRemainingDailyQuota()});
       if(job.idle) break;
+      if(job.reset){
+        MailApp.sendEmail({to:job.to,subject:'Your Seatzo password reset code',name:'Seatzo',
+          body:'Your Seatzo code is '+job.otp+'. It expires 10 minutes after your request. Never share this code. If you did not request a password reset, ignore this email.'});
+        continue;
+      }
       if(!props.getProperty(job.id)){
         const file=Utilities.newBlob(Utilities.base64Decode(job.pdf),'application/pdf','Seatzo-'+job.reference+'.pdf');
         MailApp.sendEmail({to:job.to,subject:'Seatzo | Reservation '+job.reference,name:'Seatzo',

@@ -149,3 +149,17 @@ body #rail #gyroMode[aria-pressed=true] { background:#f1d398;color:#071321 }
 #modal.auth #mc .authLinks[hidden] {display:none}
 #modal.auth #mc input {font-size:16px;min-width:0}
 #modal.auth #mc .pw input {padding-right:66px}
+
+#modal.auth #mc .resetLink {background:none;color:#f2cf8b;border:0;min-height:40px;font-size:14px;font-weight:700}
+#modal.auth #mc #forgotPassword {justify-self:end;margin:-8px 0}
+#modal.auth #mc .resetLink:hover {text-decoration:underline;text-underline-offset:4px}
+#modal.auth #mc .resetChoices {display:flex;background:#071321;padding:5px;border-radius:16px;margin:18px 0}
+#modal.auth #mc .resetChoices button {flex:1;min-height:44px;background:transparent;color:#c9d7e6;border:0;border-radius:12px;font-weight:700}
+#modal.auth #mc .resetChoices button[aria-pressed=true] {background:#f2cf8b;color:#071321}
+#modal.auth #mc .resetFields {display:grid;gap:12px;min-width:0}
+#modal.auth #mc #resetCode {letter-spacing:.35em;font-size:20px;font-variant-numeric:tabular-nums}
+#modal.auth #mc #resetHint {color:#ccdbeb;font-size:15px;line-height:1.55}
+#modal.auth #mc:has(#resetHint) {display:block;max-width:100%;width:460px;padding:clamp(18px,4vw,36px)}
+#modal.auth .card:has(#resetHint) {width:min(480px,calc(100% - 24px));height:auto;max-height:92dvh;max-height:calc(100dvh - 32px);border:1px solid #30435b;border-radius:24px;position:relative;overflow:auto;display:block}
+#modal.auth #mc:has(#resetHint) {width:100%;margin:0;padding-top:56px}
+#modal.auth .card:has(#resetHint) #dismiss {position:absolute;top:12px;right:12px}

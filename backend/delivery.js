@@ -8,7 +8,7 @@ const schema=[
  'CREATE TABLE IF NOT EXISTS ticket_outbox(id TEXT PRIMARY KEY, room TEXT, reference TEXT, holder TEXT, recipient TEXT, created BIGINT, lease BIGINT, attempt INTEGER, receipt TEXT, state TEXT)',
  'CREATE INDEX IF NOT EXISTS ticket_pending ON ticket_outbox(state,lease,created)'
 ];
-function setup({app,Q,A,auth,signedUser,googleClient,clientId,BASE,find,sections,pdf}){
+function setup({app,Q,A,auth,recovery,signedUser,googleClient,clientId,BASE,find,sections,pdf}){
  async function destination(req){
   if(req.body?.gmailCredential){
    try{
@@ -72,6 +72,7 @@ function setup({app,Q,A,auth,signedUser,googleClient,clientId,BASE,find,sections
  // Mounted after the admin middleware. Keys are returned only once and stored as hashes.
  app.post('/api/admin/delivery',A(async(req,res)=>{
   if(req.body.action==='connect'){
+   await Q('DELETE FROM recovery_sender WHERE id=1');
    const token=random();
    await Q('INSERT INTO mail_sender(id,token,seen,quota) VALUES(1,?,0,0) ON CONFLICT(id) DO UPDATE SET token=excluded.token,seen=0,quota=0',[hash(token)]);
    return res.json({script:fs.readFileSync(path.join(__dirname,'sender.gs'),'utf8').replace('PRIVATE_TOKEN',token).replace('SERVICE_URL',BASE+'/api/ticket-dispatch')})
@@ -92,7 +93,9 @@ function setup({app,Q,A,auth,signedUser,googleClient,clientId,BASE,find,sections
   }
   if(action!=='pull'||!Number.isInteger(quota)||quota<0)return res.sendStatus(400);
   await Q('UPDATE mail_sender SET seen=?,quota=? WHERE id=1',[now,quota]);
+  if(req.body.recovery===true)await Q('INSERT INTO recovery_sender(id,seen) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET seen=excluded.seen',[now]);
   if(quota===0)return res.json({idle:true});
+  if(req.body.recovery===true){const job=await recovery.pull();if(job)return res.json(job)}
   for(let i=0;i<6;i++){
    const [j]=await Q("SELECT * FROM ticket_outbox WHERE state='pending' AND lease<=? AND created>? ORDER BY created LIMIT 1",[now,now-ttl]);
    if(!j)break;

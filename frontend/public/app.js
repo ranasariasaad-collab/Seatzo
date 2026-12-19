@@ -510,13 +510,14 @@ function acct(){
  const item=(id,symbol,label)=>'<button id="'+id+'">'+icon(symbol)+label+'</button>';
  const initials=user.name.trim().split(/\s+/).slice(0,2).map(part=>Array.from(part)[0]).join('').toUpperCase();
  menu.innerHTML='<div class="member"><span aria-hidden="true">'+esc(initials||'A')+'</span><div><strong>'+esc(user.name)+'</strong><small>'+esc(user.email||user.phone||'')+'</small></div></div>'+
- item('myProfile','people','My profile')+item('allTickets','ticket','My tickets')+
+ item('myProfile','people','My profile')+(!user.phone?item('linkMobile','phone','Link mobile number'):'')+item('allTickets','ticket','My tickets')+
  item('myEvents','calendar','My events & saved tickets')+
  '<div class="exploreLabel">Stadium</div>'+
  (room?'':item('findVenue','search','Find a stadium'))+
  item('standGuide','list','Stand guide & prices')+item('vipMenu','crown','VIP suites')+
  item('toggleMode','sun','Switch day / night')+item('lo','right','Log out');
  $('#myProfile').onclick=()=>SeatzoUI.profile(user,mod,api,eventRequest,esc,tickets);
+ if($('#linkMobile'))$('#linkMobile').onclick=()=>recoveryForm('link');
  $('#allTickets').onclick=tickets;
  $('#myEvents').onclick=()=>location.href='/events';
  if(!room)$('#findVenue').onclick=()=>$('#pick').click();
@@ -541,7 +542,7 @@ function acct(){
 document.addEventListener('click',e=>{if($('#profileMenu')&&!e.target.closest('#profile')&&(!e.target.closest('#profileMenu')||e.target.closest('button'))){$('#profileMenu').hidden=true;$('#profile').setAttribute('aria-expanded','false')}});
 async function me(){const ref=new URLSearchParams(location.search).get('booking');if(T)try{S.user=(await api('/me')).user}catch(err){if(/log in first/i.test(err.message)){localStorage.removeItem('t');T=null}else toast('Could not verify your session. Reload to retry.')}acct();if(ref&&/^BK[A-Z0-9]+$/.test(ref)){const open=async()=>{try{const b=(await api('/bookings')).find(b=>b.id===ref);if(b)ticket(b);else toast('No active reservation on this account.')}catch(err){toast(err.message)}};if(S.user)open();else authForm('login',open)}}
 let identityScript,googleConfig;
-async function googleButton(token,done){
+async function googleButton(token,done,startReset=false){
  const active=()=>token===authRequest&&!!$('#authForm');
  try{
   const {clientId,mobileLogin}=await (googleConfig??=api('/google').catch(e=>{googleConfig=null;throw e}));
@@ -566,10 +567,10 @@ async function googleButton(token,done){
   host.append(help);
   let recover=false;
   if($('#sw')){
-   const reset=document.createElement('button');reset.id='recoverSeatzo';reset.type='button';reset.textContent='Set or reset Seatzo password';
+   const reset=document.createElement('button');reset.id='recoverSeatzo';reset.type='button';reset.textContent='Reset with Google';
    $('#authForm').append(reset);
    reset.onclick=()=>{
-    recover=true;
+    recover=true;$('#authForm').onsubmit=e=>e.preventDefault();
     $('#dialogTitle').textContent='Recover access';
     $('#authForm').previousElementSibling.textContent='Verify your original Google account to set a Seatzo password. Your tickets stay on the same account.';
     $('#authForm').innerHTML='<p id="er" role="alert"></p><button id="backLogin" type="button">Back to login</button>';
@@ -579,6 +580,7 @@ async function googleButton(token,done){
    }
   }
   $('#authForm').after(host);
+  if(startReset)$('#recoverSeatzo')?.click();
   const finish=async(credential,password,newPassword)=>{
    if(!active())return;
    try{
@@ -622,17 +624,86 @@ function passwordSwitch(input){
  }
 }
 let authRequest=0;
-function authForm(mode,done,mobile=false,phone='',hint=''){
+async function recoveryForm(channel,done,initial=''){
+ const token=++authRequest,link=channel==='link',email=channel==='email';
+ mod(link?'Link mobile number':'Forgot password?', '<p class="muted" id="resetHint">Checking delivery options…</p><form id="authForm"><p id="er" role="alert"></p><button type="button" id="backLogin">'+(link?'Close':'Back to login')+'</button></form>','auth');
+ const form=$('#authForm'),hint=$('#resetHint'),back=$('#backLogin'),error=$('#er');
+ const active=()=>token===authRequest&&form.isConnected;
+ back.onclick=()=>link?dismiss():authForm('login',done);
+ let config;
+ try{config=await api('/google')}catch(e){error.textContent=e.message;return}
+ if(!active())return;
+ const {emailRecovery,mobileLogin}=config;
+ if(!link){
+  const choices=document.createElement('div');choices.className='resetChoices';
+  choices.innerHTML='<button type="button" aria-pressed="'+email+'">Email code</button><button type="button" aria-pressed="'+!email+'">SMS code</button>';
+  choices.firstChild.onclick=()=>recoveryForm('email',done,initial);
+  choices.lastChild.onclick=()=>recoveryForm('sms',done,initial);
+  hint.before(choices);
+  if(config.clientId){
+   const google=document.createElement('button');google.type='button';google.className='resetLink';google.textContent='Reset with Google';
+   google.onclick=()=>authForm('login',done,false,'','',true);back.before(google)
+  }
+ }
+ if(email?!emailRecovery:!mobileLogin){
+  hint.textContent=(email?'Email delivery':'SMS delivery')+' is offline. '+(link?'Linking requires SMS verification.':'Choose another available method.');
+  return
+ }
+ hint.textContent=link?'Verify your Seatzo password and mobile number to keep all tickets on this account.':email?'Use the email you booked with.':'Use the verified mobile number linked to your Seatzo account.';
+ const fields=document.createElement('div');fields.className='resetFields';
+ fields.innerHTML=email?'<label>Account email<input id="contact" type="email" required autocomplete="email"></label>':'<label>Mobile number<input id="contact" type="tel" required autocomplete="tel" placeholder="+91"></label>';
+ if(link)fields.insertAdjacentHTML('beforeend','<label>Seatzo password<input id="currentPass" type="password" required autocomplete="current-password"></label>');
+ error.before(fields);
+ if(link)passwordSwitch($('#currentPass'));
+ const contact=$('#contact');if(email)contact.value=initial;
+ const submit=document.createElement('button');submit.className='cta';submit.textContent='Send code';error.after(submit);
+ let sent=false;
+ form.onsubmit=async e=>{
+  e.preventDefault();if(submit.disabled)return;
+  error.textContent='';submit.disabled=true;
+  const body={channel,contact:contact.value.trim()};
+  try{
+   if(!sent){
+    if(link)body.password=$('#currentPass').value;
+    await api('/recovery/send',{method:'POST',body});
+    if(!active())return;
+    sent=true;contact.readOnly=true;
+    if(link)$('#currentPass').closest('label').remove();
+    hint.textContent=(link?'Check your phone.':'If the account exists, check your '+(email?'inbox and spam folder.':'phone.'))+' Codes expire in 10 minutes.';
+    fields.insertAdjacentHTML('beforeend','<label>Six-digit code<input id="resetCode" inputmode="numeric" autocomplete="one-time-code" required pattern="[0-9]{6}" maxlength="6"></label>'+(link?'':'<label>New Seatzo password<input id="newPass" type="password" required autocomplete="new-password" minlength="10" placeholder="At least 10 characters"></label><label>Confirm password<input id="confirmPass" type="password" required autocomplete="new-password" minlength="10"></label>'));
+    if(!link){passwordSwitch($('#newPass'));passwordSwitch($('#confirmPass'))}
+    submit.textContent=link?'Verify and link':'Reset and sign in';
+    const retry=document.createElement('button');retry.type='button';retry.className='resetLink';retry.textContent='Change details or request another code';
+    retry.onclick=()=>recoveryForm(channel,done,body.contact);back.before(retry);
+    $('#resetCode').focus();return
+   }
+   body.otp=$('#resetCode').value;
+   if(!link){
+    body.password=$('#newPass').value;
+    if(body.password!==$('#confirmPass').value)throw Error('Passwords do not match.');
+   }
+   const result=await api('/recovery/verify',{method:'POST',body});
+   if(!active())return;
+   if(link){S.user.phone=result.phone;acct();dismiss();toast('Mobile number verified');return}
+   T=result.token;try{localStorage.setItem('t',T)}catch{}S.user=result.user;acct();dismiss();toast('Password updated');if(done)done()
+  }catch(err){error.textContent=err.message}finally{submit.disabled=false}
+ };
+}
+function authForm(mode,done,mobile=false,phone='',hint='',startReset=false){
  const login=mode==='login',token=++authRequest;
  const link=(id,text)=>'<a id="'+id+'" href="#'+id+'">'+text+'</a>';
  const name='<label>Full name<input id="an" autocomplete="name" placeholder="Your name" minlength="2" maxlength="60" required></label>';
- const mobileFields=phone?'<label>Verification code<input id="ot" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="one-time-code" required></label>'+(login?name.replace('Full name','Name for a new number').replace(' required',''):name)+'<small>'+esc(hint)+'</small>':'<label>Mobile number<input id="ph" placeholder="+91 98765 43210" autocomplete="tel" type="tel" required></label>';
+ const mobileFields=phone?'<label>Verification code<input id="ot" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="one-time-code" required></label>'+(login?'':name)+'<small>'+esc(hint)+'</small>':'<label>Mobile number<input id="ph" placeholder="+91 98765 43210" autocomplete="tel" type="tel" required></label>';
  const emailFields=(login?'':name)+'<label>Email address<input id="ae" type="email" autocomplete="email" placeholder="you@example.com" required></label><label>Password<span class="pw"><input id="ap" type="password" minlength="8" autocomplete="'+(login?'current-password':'new-password')+'" placeholder="'+(login?'Your Seatzo password':'At least 8 characters')+'" required><button type="button" id="reveal" aria-label="Show password">'+icon('eye')+'</button></span></label>';
  mod(mobile?(phone?'Enter your code':'Use mobile number'):login?'Welcome back':'Create your account',
  '<p class="muted">'+(mobile?(phone?'Check messages for '+esc(phone):'We’ll send a verification code by SMS, if available.'):login?'Use your Seatzo password or continue with Google.':'Choose seats and keep your tickets together.')+'</p><form id="authForm">'+(mobile?mobileFields:emailFields)+'<p id="er" role="alert"></p><button class="cta" id="go">'+(mobile?(phone?'Verify code':'Send code'):login?'Log in':'Sign up')+icon('right')+'</button></form><div class="authLinks">'+(login&&!mobile?'<div>New here? '+link('sw','Sign up')+'</div>':'')+(mobile?(phone?link('rs','Resend code'):'')+link('emailLink','Use email instead'):'<a hidden id="so" href="#so">'+icon('phone')+'Use mobile number</a>')+'</div>','auth');
+ if(login&&!mobile){
+  const forgot=document.createElement('button');forgot.id='forgotPassword';forgot.type='button';forgot.className='resetLink';forgot.textContent='Forgot password?';
+  forgot.onclick=()=>recoveryForm('email',done,$('#ae').value.trim());$('#er').before(forgot)
+ }
  const hero=document.createElement('div');hero.className='story';
  hero.innerHTML=$('.brand').outerHTML+'<div><span>SEATZO &nbsp;/&nbsp; 3D TICKETING</span><h3>See the view.<br>Pick your seat.</h3></div>';
- mc.prepend(hero);if(!mobile)googleButton(token,done);
+ mc.prepend(hero);if(!mobile)googleButton(token,done,startReset);
  if(G&&innerWidth>900){try{R.render(sc,cam);hero.style.backgroundImage='linear-gradient(180deg,#040910b8,transparent 35%,#0309120a 50%,#030914f5),url('+cv.toDataURL('image/jpeg',.91)+')'}catch{}}
  const action=(id,fn)=>{const a=$(id);if(a)a.onclick=e=>{e.preventDefault();fn()}};
  action('#sw',()=>authForm('signup',done));action('#so',()=>authForm(mode,done,true));action('#emailLink',()=>authForm(mode,done));
@@ -646,7 +717,7 @@ function authForm(mode,done,mobile=false,phone='',hint=''){
  e.preventDefault();const go=$('#go'),er=$('#er');go.disabled=true;er.textContent='';
  try{
  if(mobile&&!phone)return await send($('#ph').value);
- const name=$('#an')?.value.trim(),body=mobile?{phone,otp:$('#ot').value,name}:{name,email:$('#ae').value.trim(),password:$('#ap').value};
+ const name=$('#an')?.value.trim(),body=mobile?{phone,otp:$('#ot').value,name,signup:!login}:{name,email:$('#ae').value.trim(),password:$('#ap').value};
  const j=await api('/'+(mobile?'otp/verify':mode),{method:'POST',body});
  if(token!==authRequest||!go.isConnected)return;
  T=j.token;try{localStorage.setItem('t',T)}catch{}S.user=j.user;acct();dismiss();if(done)done()
