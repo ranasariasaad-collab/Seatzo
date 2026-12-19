@@ -1017,6 +1017,8 @@ function stadiumLights(rim,disk,a,b){
  geometry.setAttribute('beamCoord',new THREE.Float32BufferAttribute(uv,3));
  geometry.setAttribute('tint',new THREE.Float32BufferAttribute(tint,4));
  const material=new THREE.ShaderMaterial({
+  // Keep the grass highlights clear of the turf depth on distant mobile cameras.
+  polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-3,
   transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:DS,
   uniforms:{strength:{value:1}},
   vertexShader:`
