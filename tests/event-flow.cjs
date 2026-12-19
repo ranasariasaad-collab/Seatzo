@@ -177,6 +177,22 @@ async function main(){
  check('wallet reflects check-in',(await wallet(b))[0]?.entry);
  check('used QR unavailable',(await call(b,'qr',{order:pass.order,ticket:pass.id})).status===400);
  check('duplicate scan rejected',(await admin('scan',{code:pass.code,gate:pass.entryGate})).data.ok===false);
+ const priorId=id;
+ const before=await admin('view');
+ const locked=await admin('move',{previous:before.data.date+'T'+before.data.time,date:'2031-06-15'});
+ check('cannot move a reserved match',locked.status===400);
+ await fresh({date:'2031-06-17',published:false});
+ const hidden=id,report=await admin('owned',{report:true});
+ check('unlisted reason in owner report',report.data.events.some(v=>v.id===hidden&&v.state==='Unlisted'));
+ check('guest cannot read reconciliation',(await call(b,'owned',{report:true})).status===400);
+ check('move without ownership denied',(await call(b,'move',{previous:'2031-06-17T19:30',date:'2031-06-20'})).status===400);
+ check('duplicate slot blocked before moving',(await admin('move',{previous:'2031-06-17T19:30',date:'2031-06-20'})).status===400);
+ const moved=await admin('move',{previous:'2031-06-17T19:30',date:'2031-06-22'});
+ check('reschedule keeps original event id',moved.status===200&&(await admin('view')).data.date==='2031-06-22');
+ check('stale move refused',(await admin('move',{previous:'2031-06-17T19:30',date:'2031-06-21'})).status===400);
+ check('conflicting date refused',(await admin('move',{previous:'2031-06-22T19:30',date})).status===400);
+ id=priorId;
+ check('existing checked-in ticket survived scheduling',(await wallet(b))[0]?.entry);
  console.log('Total:',passed+failed,'passed:',passed,'failed:',failed);
  db.close();if(failed)process.exitCode=1;
 }

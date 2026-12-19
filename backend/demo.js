@@ -43,7 +43,7 @@ function ticketsPDF(e,items){
 module.exports=({app,Q,find,sections,dims,okDate,signedUser,delivery,withInventory})=>{
  app.get('/scanner.js',(_,s)=>s.sendFile(require.resolve('jsqr')));
  // Serialize only public event information. Holds and attendee data stay server-side.
- const start=e=>Date.parse(e.date+'T'+e.time+':00+05:30');
+ const {start,status:listingStatus,report}=require('./plus');
  const expiry=e=>Math.max(Date.now(),start(e))+7*86400000;
  // Existing date-only seats belong to every match on that day. Never copy or reassign them.
  const legacySeats=async e=>(await Q('SELECT sec,seat FROM seats WHERE stadium=? AND event_date=?',[e.stadium,e.date])).map(x=>x.sec+'-'+x.seat);
@@ -68,7 +68,7 @@ module.exports=({app,Q,find,sections,dims,okDate,signedUser,delivery,withInvento
    }
    for(const row of rows){
     const e=JSON.parse(row.data),venue=find(e.stadium);
-    if(e.published!==true||!venue||!(start(e)>now))continue;
+    if(listingStatus(e,venue,now)!=='Public')continue;
     const used=new Set([...(legacy.get(e.stadium+"/"+e.date)||[]),...e.blocked,...e.tickets.filter(t=>!t.cancelled).map(t=>t.seat),...e.holds.filter(h=>h.until>now).flatMap(h=>h.seats)]);
     let price=null;
     for(const s of sections(venue)){
@@ -95,7 +95,7 @@ module.exports=({app,Q,find,sections,dims,okDate,signedUser,delivery,withInvento
  const b=req.body||{},a=b.action,key=req.get('x-event-key')||req.get('x-demo-key')||'';
  check(/^[a-f0-9]{32}$/.test(key),'Reopen the event');
  let actor=hash(studio?'studio:'+key:key);const ip=req.ip+':'+a;
- check(['wallet','guide','promo','quote','owned','create','publish','view','hold','release','buy','cancel','transfer','claim','scan','edit','price','block','wait','pdf','mail','qr','delete','gateKey','linkQR','sheetLink','sheetOff','sheetRead','sheetAck','category'].includes(a));
+ check(['wallet','move','guide','promo','quote','owned','create','publish','view','hold','release','buy','cancel','transfer','claim','scan','edit','price','block','wait','pdf','mail','qr','delete','gateKey','linkQR','sheetLink','sheetOff','sheetRead','sheetAck','category'].includes(a));
  const count=(limits.get(ip)||0)+1;limits.set(ip,count);
  check(count<=({create:8,mail:4,pdf:30,scan:60,view:500}[a]||100),'Try again in one minute');
  // Signed-in orders, claims and holds use only the authenticated account.
@@ -122,6 +122,7 @@ module.exports=({app,Q,find,sections,dims,okDate,signedUser,delivery,withInvento
  return {title:clean(b.title),date:b.date,time:b.time,notice:b.notice?clean(b.notice,120):'',age:!!b.age}};
  if(a==='owned'){
  check(studio);
+ if(b.report===true)return res.json(await report(Q,find));
  const field=k=>process.env.DATABASE_URL?"data::jsonb->>'"+k+"'":"json_extract(data,'$."+k+"')";
  const rows=await Q("SELECT id,"+field('title')+" AS title FROM judge_events WHERE expires>? ORDER BY expires DESC",[Date.now()]);
  return res.json(Object.fromEntries(rows.map(r=>[r.id,r.title])))
@@ -221,6 +222,12 @@ if(a==='linkQR'){
   cached=null;return res.json({})
  }
  if(a==='publish'){check(admin&&typeof b.visible==='boolean');if(b.visible)check(start(e)>now,'Choose a future time first');e.published=b.visible;audit(b.visible?'Listed on homepage':'Removed from homepage')}
+ if(a==='move'){
+  check(admin&&b.previous===e.date+'T'+e.time,'Schedule changed. Refresh before moving.');
+  check(!e.tickets.length&&!e.holds.length,'Existing tickets or active holds prevent rescheduling.');
+  check(okDate(b.date)&&start({...e,date:b.date})>now,'Choose a future date.');
+  audit('Moved from '+e.date+' to '+b.date);e.date=b.date
+ }
  if(a==='edit'){check(admin);const next=settings();if(next.date!==e.date||next.time!==e.time)check(start(next)>now,'Choose an upcoming event time in IST');check(!e.tickets.length&&!e.holds.length||next.date===e.date&&next.time===e.time&&next.age===e.age&&next.title===e.title,'Only announcements can change after reservations begin');Object.assign(e,next);audit('Event updated')}
  if(a==='block'){check(admin);validSeat(b.seat);check(!sold.includes(b.seat)&&!held.includes(b.seat),'Already reserved');e.blocked=e.blocked.includes(b.seat)?e.blocked.filter(k=>k!==b.seat):e.blocked.concat(b.seat);audit('Seat availability updated '+b.seat)}
  if(a==='price'){check(admin&&integer(b.price,0,100000)&&integer(b.i,0,59)&&integer(b.r,-1,dims(b.i)[0]-1));for(let r=0;r<dims(b.i)[0];r++)if(b.r===-1||b.r===r)e.prices[b.i+'-'+r]=b.price;audit('Stand '+stands[b.i].no+' price INR '+b.price)}
@@ -297,9 +304,9 @@ if(a==='linkQR'){
  if(busy.some(k=>k.startsWith(w.i+'-')&&!after.includes(k))){e.alerts.push(w.owner);e.wait=e.wait.filter(x=>x!==w)}
  }
  // Optimistic compare-and-swap serializes holds, sales and check-ins across processes.
- const until=(a==='edit'||a==='publish')&&e.published?expiry(e):row.expires;
+ const until=(a==='move'||((a==='edit'||a==='publish')&&e.published))?expiry(e):row.expires;
  const saveEvent=db=>db('UPDATE judge_events SET data=?,expires=?,rev=rev+1 WHERE id=? AND rev=? RETURNING rev',[JSON.stringify(e),until,b.id,row.rev]);
- const saved=await (a==='edit'?schedule(e,saveEvent):saveEvent(Q));
+ const saved=await ((a==='edit'||a==='move')?schedule(e,saveEvent):saveEvent(Q));
  if(saved.length){cached=null;if(a==='buy')out.emailStatus=await delivery.enqueue(req,e.id,out.order,holder);return res.json(out)}
  }
  res.status(409).json({error:'Event busy. Retry.'})

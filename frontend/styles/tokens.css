@@ -5,6 +5,9 @@
 @source "../public/*.html";
 @source "../public/app.js";
 @source "../public/experience.js";
+@source "../public/deck.js";
+@source "../public/organizer.js";
+@source "../public/explorer.js";
 @source "../public/demo-ui.js";
 
 @theme {

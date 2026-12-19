@@ -755,7 +755,7 @@ function fit(){
 function paint(){
  const glow=G?.userData.hover;
  if(glow){
-  glow.visible=hov!=null&&mapVisible();
+  glow.visible=hov!=null&&mapVisible()&&!window.SeatzoExplore?.active();
   if(glow.visible){
    glow.geometry=meshes[hov].geometry;
    glow.material.uniforms.ink.value.set(hov>=40?0xffcb46:0xb3fa55)
@@ -1176,7 +1176,7 @@ function frame(stamp){requestAnimationFrame(frame);if(document.hidden)return;
  cam.lookAt(look);if(S.mode==='seat'){cam.rotateY(yaw.x);cam.rotateX(yaw.y)}const hideDetail=(!!tw||drag)&&S.mode==='seat';
  if(hideDetail)for(const m of far)m.visible=false;
  if(G?.userData.suite)G.userData.suite.visible=S.mode==='seat'&&S.sec>=40&&(!tw?.route||tw.elapsed/tw.d>.88);
- if(G?.userData.sectionEdges)G.userData.sectionEdges.visible=mapVisible();
+ if(G?.userData.sectionEdges)G.userData.sectionEdges.visible=mapVisible()&&!window.SeatzoExplore?.active();
  if(rig){
   rig.group.visible=night;
   if(night){
@@ -1185,7 +1185,7 @@ function frame(stamp){requestAnimationFrame(frame);if(document.hidden)return;
   }
  }
  if(G?.userData.supporters){
-  G.userData.supporters.visible=S.mode==='orbit'&&!tw;
+  G.userData.supporters.visible=S.mode==='orbit'&&!tw&&!window.SeatzoExplore?.active();
   G.userData.ribbon.offset.x=animateLights?(now/18000)%1:0
  }
  R.render(sc,cam);
@@ -1591,7 +1591,7 @@ function grounds({add,mat,lit,box,beam,band,windows,edge,top,depth,H,deck,sill,i
 
 let night=true,exterior=false,mediaView=false;
 try{night=localStorage.getItem('ss.light')!=='day'}catch{}
-const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduceMotion=()=>document.documentElement.classList.contains('easyRead')||matchMedia('(prefers-reduced-motion: reduce)').matches;
 function setLight(value){document.body.classList.remove('sunset');
  night=value;
  if(G&&G.userData.fieldNight!==night){
@@ -1631,7 +1631,7 @@ function updateAppearance(){
 function resetOrbit(instant=false,outside=false){
  cancelEntrance();
  if(!G||S.mode!=='orbit')return;
- previousView='';exterior=outside;hov=null;O.th=outside?1.49:1.02;O.ph=outside?(innerWidth<innerHeight?1.255:1.42):.67;
+ window.SeatzoExplore?.reset();previousView='';exterior=outside;hov=null;O.th=outside?1.49:1.02;O.ph=outside?(innerWidth<innerHeight?1.255:1.42):.67;
  O.r=fit();O.y=G.userData.top*(outside?.55:.47);lastT=performance.now();paint();updateAppearance();
  if(instant||reduceMotion()){removeMark(tw);tw=null;cam.position.copy(orbitPos());look.set(0,O.y,0);cam.fov=45;cam.updateProjectionMatrix()}
  else {fly(orbitPos(),V(0,O.y,0),45,.88);tw.lift=G.userData.top*.82}

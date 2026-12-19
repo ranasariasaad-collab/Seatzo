@@ -34,6 +34,7 @@ function dismiss(){
 }
 $('#dismiss').onclick=dismiss;modal.onclick=e=>{if(e.target===modal)dismiss()};
 document.addEventListener('keydown',e=>{
+ if(document.querySelector('#szDialog[open]'))return;
  if(e.key==='Escape'){if(!modal.hidden)dismiss();else if(S.mode==='seat')backAll();else resetOrbit()}
  if(e.key==='Tab'&&!modal.hidden){
  const elements=[...modal.querySelectorAll('button:not(:disabled),a,input,select')].filter(n=>n.offsetWidth);
@@ -71,15 +72,20 @@ function info(){
  if(tier<2)b.style.setProperty('--tier',tierInk[tier])
  });
 }
+let seenPoll=false;
 async function pickStadium(st,date=S.date){
  const id=++venueSeq;seatRequest++;$('#loading').hidden=false;
  try{
  const sameVenue=S.st===st&&!!G?.userData.field;
+ if(G)SeatzoExplore.reset();
+ if(!sameVenue&&G)await SeatzoExplore.depart();
+ if(id!==venueSeq)return;
  const ev=room?{sections:show.stands}:await api('/event/'+st.id+'/'+date);if(id!==venueSeq)return;
  S.st=st;S.date=date;S.ev=ev;S.sec=null;S.sel.clear();S.mode='orbit';seatPanel.hidden=true;tw=null;exterior=false;
  savedViews.length=0;if(!sameVenue)build(st);cam.fov=45;cam.updateProjectionMatrix();info();setLight(night);resetOrbit(true);
  if(!sameVenue&&!room){startEntrance();window.SeatzoMotion?.venue()}
- document.title=st.name+' · Seatzo';if(!room)history.replaceState(null,'','?s='+st.id);
+ if(!sameVenue)SeatzoExplore.enter();
+ document.title=st.name+' · Seatzo';if(!room)history.replaceState(null,'','?s='+st.id+(new URLSearchParams(location.search).has('poll')&&!seenPoll?'&poll='+encodeURIComponent(new URLSearchParams(location.search).get('poll')):''));
  }catch(e){if(id===venueSeq){$('#dt').value=S.date;toast(e.message);console.error(e)}}
  finally{if(id===venueSeq)$('#loading').hidden=true}
 }
@@ -181,6 +187,7 @@ function showSections(filter){
 }
 async function selectSec(i,target){
  if(!S.ev||S.mode!=='orbit'||!$('#loading').hidden)return;
+ SeatzoExplore.reset();
  const token=++seatRequest;
  const [rows,cols]=dimOf(i),r=target?.r??rows>>1,c=target?.c??cols>>1;
  const stand=S.ev.sections[i];
@@ -272,6 +279,7 @@ function showViews(){
  }).join('');
  const tip=count===1?'Pin another seat to compare views.':count===4?'Remove a view to pin another seat.':'Compare sightlines and prices.';
  mod('Compare seats','<div class="pinSummary"><span>'+count+' / 4 pinned</span>'+tip+'</div><div class="viewGrid">'+cards+'</div>','compareDialog');
+ SeatzoExplore.compare(mc,savedViews);
  mc.onclick=ev=>{
   const b=ev.target.closest('button');if(!b)return;
   if('drop' in b.dataset){
@@ -320,6 +328,7 @@ function previewChair(e){
 }
 
 function quickSeat(){
+ SeatzoExplore.map();
  updatePin();
  const s=S.ev.sections[S.sec],{r,c}=preview,id=r+'-'+c;
  const sold=S.taken.has(id),button=$('#quickSelect');
@@ -622,7 +631,7 @@ function pay(){
  booking=true;$('#pay').disabled=true;
  try{
  const j=await api('/book',{method:'POST',body:{stadium:S.st.id,date:S.date,sec:S.sec,seats:ids,method:$('#pm').value,simulation:true,quotedTotal:sum,gmailCredential:ticketDelivery.credential()}});
- ids.forEach(id=>S.taken.add(id));S.sel.clear();drawSeats();ticket(j.booking,j.emailStatus)
+ ids.forEach(id=>S.taken.add(id));S.sel.clear();drawSeats();ticket(j.booking,j.emailStatus);SeatzoDeck.ticketFlight()
  }catch(e){
  $('#er').textContent=e.message;$('#pay').disabled=false;
  if(/taken|pick others/i.test(e.message)){try{S.taken=new Set((await api('/event/'+S.st.id+'/'+S.date+'/'+S.sec)).taken);S.taken.forEach(id=>S.sel.delete(id));drawSeats();dismissAfter=true}catch{}}
@@ -704,6 +713,13 @@ async function tickets(refresh=false){
    observer.unobserve(item.target);item.target.loadCode()
   }
  },{root:modal.querySelector('.card'),rootMargin:'240px'});
+ if(S.user&&passes.length){
+  const venues=new Set(passes.map(p=>p.booking?.stadiumName||p.t.venue))
+  const visits=new Set(passes.filter(p=>p.t.entry).map(p=>p.t.event))
+  const panel=document.createElement('details');panel.className='szPanel'
+  panel.innerHTML='<summary>Fan passport · '+venues.size+' venue'+(venues.size===1?'':'s')+' booked</summary><p>'+visits.size+' checked-in event'+(visits.size===1?'':'s')+' · '+(visits.size>=5?'Season regular':visits.size?'First check-in':'Next milestone · first check-in')+'</p><div class="tw:flex tw:gap-2 tw:flex-wrap">'+[...venues].map(v=>'<span class="szStamp">'+esc(v)+'</span>').join('')+'</div>'
+  list.append(panel)
+ }
  for(const {t,load,link,booking} of passes){
   const controls='<div class="passActions">'+(t.entry||t.archived?'':'<button type="button" class="seatQr">Show QR</button>')+(t.archived?'<button class="receipt">Download receipt</button>':link?'<a href="'+link+'">Manage ticket →</a>':'<button class="bookingDetails">Details & PDF</button>')+'</div>';
   list.insertAdjacentHTML('beforeend',stadiumPass(t,controls));
@@ -757,7 +773,7 @@ async function tickets(refresh=false){
     reveal()
    })
   }}
- }else await pickStadium(S.list.find(x=>x.id===q)||S.list[0]);frame()}
+ }else await pickStadium(S.list.find(x=>x.id===q)||S.list[0]);frame();SeatzoExplore.init();seenPoll=true}
  catch(e){$('#loading').hidden=true;toast(e.message);console.error(e)}
 })();
 

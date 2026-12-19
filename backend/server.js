@@ -34,7 +34,7 @@ else{const f=process.env.DB_FILE||path.join(__dirname,'..','seatsphere.db');let 
   return result
  }
 }
-const init=async()=>{for(const s of[...require('./delivery').schema,
+const init=async()=>{for(const s of[...require('./delivery').schema,...require('./plus').schema,
  'CREATE TABLE IF NOT EXISTS judge_events(id TEXT PRIMARY KEY,rev INTEGER,data TEXT,expires BIGINT)',
  'CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,name TEXT NOT NULL,email TEXT UNIQUE,phone TEXT UNIQUE,hash TEXT)',
  'CREATE TABLE IF NOT EXISTS seatzo_admin_credentials(id TEXT PRIMARY KEY,password_hash TEXT NOT NULL)',
@@ -198,6 +198,7 @@ const page=fs.readFileSync(path.join(__dirname,'..','frontend','public','index.h
 const list='<ul>'+stadiums.map(x=>`<li><a href="/stadium/${x.id}">${esc(x.name)}, ${esc(x.city)}</a> – ${esc(x.addr)}</li>`).join('')+'</ul>';
 app.get('/index.html',(q,s)=>s.redirect(301,'/'));
 require('./admin')({app,Q,signedUser,PROD,A});
+require('./plus').install({app,Q,auth,A,find,dims,withInventory});
 app.get('/events',(req,res)=>res.sendFile(path.join(__dirname,'..','frontend','public','demo.html')));
 app.get('/demo.html',(req,res)=>res.redirect(302,'/events'+(req.originalUrl.includes('?')?req.originalUrl.slice(req.originalUrl.indexOf('?')):'')));
 app.get('/vendor/gsap.min.js',(_,res)=>res.sendFile(require.resolve('gsap/dist/gsap.min.js')));
@@ -216,4 +217,6 @@ app.get('/stadium/:id',(q,s)=>{const x=find(q.params.id);if(!x)return s.status(4
 const delivery=require('./delivery').setup({app,Q,A,auth,signedUser,googleClient,clientId,BASE,find,sections,pdf:require('./demo').ticketsPDF});
 require('./demo')({app,Q,find,sections,dims,okDate,signedUser,delivery,withInventory});
 // Expiration ends event operations. Retain receipts and their booking records.
-init().then(()=>app.listen(PORT,()=>console.log(`${BRAND} running at ${BASE}`+(process.env.DATABASE_URL?' (Postgres)':' (SQLite)')))).catch(e=>{console.error(e);process.exit(1)});
+init().then(()=>{
+ require('./plus').report(Q,find).then(({events,counts,overlaps})=>console.log('Seatzo listing counts',JSON.stringify({library:events.length,...counts,overlaps,exceptions:events.filter(x=>x.state!=='Public').slice(0,10).map(x=>({ref:x.id.slice(-6),state:x.state,seats:x.seats}))}))).catch(()=>console.warn('Listing summary unavailable'));
+ return app.listen(PORT,()=>console.log(`${BRAND} running at ${BASE}`+(process.env.DATABASE_URL?' (Postgres)':' (SQLite)')))}).catch(e=>{console.error(e);process.exit(1)});
