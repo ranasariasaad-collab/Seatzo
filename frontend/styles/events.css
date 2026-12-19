@@ -55,3 +55,83 @@
  }
  @media(max-width:355px){.organizerHome #eventLibrary .libTools{grid-template-columns:1fr}}
 }
+
+@media screen {
+    .discover #panel .eventSearch, .discover #panel .viewSwitch {
+        @apply tw:text-ivory;
+        background: linear-gradient(115deg, #13273d, #09192b);
+        border: 1px solid #354a61;
+        color-scheme: dark;
+    }
+
+    .discover #panel .eventSearch svg {
+        @apply tw:text-champagne;
+    }
+
+    .discover #panel .eventSearch :is(input,select) {
+        @apply tw:text-ivory tw:bg-transparent;
+        color-scheme: dark;
+        border-color: #40536a;
+    }
+
+    .discover #sportFilter option {
+        @apply tw:bg-navy tw:text-ivory;
+    }
+
+    .discover #searchEvents::placeholder {
+        @apply tw:text-steel;
+    }
+
+    .discover #panel .viewSwitch button, .discover #panel .fixtureFilters button {
+        @apply tw:text-ivory tw:font-semibold;
+        background: #102237;
+        border: 1px solid #354a61;
+        transition: background-color .18s, color .18s, border-color .18s, transform .18s;
+    }
+
+    .discover #panel .viewSwitch button {
+        @apply tw:text-steel tw:bg-transparent tw:border-transparent;
+    }
+
+    @media (hover:hover) {
+        .discover #panel :is(.viewSwitch,.fixtureFilters) button:hover {
+            @apply tw:text-champagne;
+            background: #1b3149;
+            border-color: #e8c98d99;
+        }
+    }
+
+    .discover #panel :is(.viewSwitch,.fixtureFilters) button[aria-pressed=true] {
+        @apply tw:text-navy tw:border-champagne;
+        background: linear-gradient(115deg, #ffedbf, #e1b971);
+        box-shadow: 0 2px 8px #02091640;
+    }
+
+    .discover #panel .fixtureFilters button[aria-pressed=true]::before {
+        background: currentColor;
+    }
+
+    .discover #panel .eventSearch:focus-within,
+    .discover #panel :is(.viewSwitch,.fixtureFilters) button:focus-visible {
+        outline: 2px solid var(--tw-color-champagne);
+        outline-offset: 3px;
+    }
+}
+
+@media screen and (max-width: 660px) {
+    .discover #panel .fixtureFilters {
+        @apply tw:grid tw:grid-cols-3 tw:gap-2;
+    }
+
+    .discover #panel .fixtureFilters button {
+        @apply tw:min-h-[42px] tw:px-1 tw:text-[12px];
+    }
+
+    .discover #panel .fixtureFilters button::before {
+        @apply tw:hidden;
+    }
+
+    .discover #panel #searchEvents {
+        @apply tw:text-[16px];
+    }
+}

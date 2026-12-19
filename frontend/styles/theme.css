@@ -2948,33 +2948,27 @@ hr {
 
 #tag {
     inset: 0 auto auto 0;
-    @apply tw:pointer-events-none;
+    @apply tw:pointer-events-none tw:text-left tw:text-ivory tw:rounded-[14px];
     z-index: 15;
-    background: #08121af5;
-    color: #f5f8fb;
-    padding: 13px 16px;
-    border: 1px solid #ffffff26;
-    border-left: 3px solid var(--accent);
-    @apply tw:rounded-[12px];
+    background: linear-gradient(125deg, #152b43fa, #071321fc);
+    padding: 13px 17px;
+    border: 1px solid #e8c98d54;
+    border-left: 3px solid var(--tw-color-champagne);
     max-width: min(260px,90vw);
-    box-shadow: 0 10px 26px #0007;
-    --accent: #b3fa55;
-    @apply tw:text-left;
+    box-shadow: 0 10px 28px #02091680;
 }
 
 #tag.premium {
-    --accent: #ffcb46;
+    border-color: #e8c98db3;
 }
 
 #tag strong,#tag b,#tag span {
-    @apply tw:block;
-    font-family: Manrope,Arial,sans-serif;
+    @apply tw:block tw:font-sans;
 }
 
 #tag strong {
-    @apply tw:text-[11px];
+    @apply tw:text-[11px] tw:text-champagne;
     letter-spacing: 1.4px;
-    color: var(--accent);
 }
 
 #tag b {
@@ -2984,8 +2978,7 @@ hr {
 }
 
 #tag span {
-    @apply tw:text-[13px];
-    color: #d8e2ea;
+    @apply tw:text-[13px] tw:text-steel;
 }
 
 #tag[hidden],.inside #tag {
