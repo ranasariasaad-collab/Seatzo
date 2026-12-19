@@ -120,7 +120,7 @@
  sequence('header',tl=>{
   enter(tl,all('.top .homeNav,.top .chooser,.top #acct,body.fans header>a,.operations header>.logo'),{y:-9,duration:.48},0,.065);
   enter(tl,all('.ownerLogin .entryArt>*'),{x:-16,duration:.65},.05,.09);
-  enter(tl,all('.ownerLogin article>.logo,.ownerLogin h1,.ownerLogin #intro,.ownerLogin form'),{y:12},0,.055)
+  enter(tl,all('.ownerLogin article>.logo,.ownerLogin h1,.ownerLogin #intro'),{y:12},0,.055)
  });
  if(document.querySelector('#info h1'))motion.venue();
  if(document.querySelector('.spotImage'))motion.featured();

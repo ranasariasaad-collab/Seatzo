@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Owner sign-in · Seatzo</title>
 <link rel="stylesheet" href="/ui/login.css?v=prime1">
-<link rel="icon" type="image/svg+xml" href="/seatzo-mark.svg"><link rel="apple-touch-icon" href="/icon192.png"><script defer src="/vendor/gsap.min.js?v=3.15.1"></script><script defer src="/motion.js?v=ops1"></script><script src="/experience.js?v=prime1"></script></head>
+<link rel="icon" type="image/svg+xml" href="/seatzo-mark.svg"><link rel="apple-touch-icon" href="/icon192.png"><script defer src="/vendor/gsap.min.js?v=3.15.1"></script><script defer src="/motion.js?v=input2"></script></head>
 <body class="ownerLogin tw:grid tw:place-items-center tw:min-h-dvh"><main><section class="entryArt"><span>SEATZO  /  OPERATIONS</span><h2>Behind<br>the game.</h2><p>Events · Reservations · Gate access</p></section><article><a href="/" class="logo"><img class="szBrand" src="/seatzo.svg?v=gold" alt="Seatzo" width="150" height="30"></a>
 <h1 class="tw:mt-[25px] tw:mb-3.5">Admin sign-in</h1><p id="intro">Manage events, bookings and gate access.</p>
-<form class="tw:grid tw:gap-3.5 tw:my-[22px]" method="post">
-<label>Email<input type="email" name="email" autocomplete="username" required></label>
+<form class="tw:grid tw:gap-3.5 tw:my-[22px]" method="post" autocapitalize="none" autocorrect="off" spellcheck="false">
+<label>Email<input type="email" name="email" inputmode="email" autocomplete="username" required></label>
 <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
 <label hidden id="repeat">Confirm password<input type="password" name="confirmation" autocomplete="new-password" disabled></label>
 <label class="toggle tw:flex tw:items-center tw:gap-2 tw:text-sm"><input type="checkbox" id="show">Show password</label>
@@ -23,8 +23,19 @@ async function post(action,body={}){
  const r=await fetch('/api/admin/'+action,{method:'POST',headers,body:JSON.stringify(body)});
  const data=await r.json();if(!r.ok)throw Error(data.error);return data
 }
+// Keep typing in the same field when password visibility changes.
+let lastSecret=password;
+for(const field of [password,confirmation]){
+ field.addEventListener('focus',()=>{lastSecret=field});
+}
 document.querySelector('#show').onchange=e=>{
- password.type=confirmation.type=e.target.checked?'text':'password'
+ const field=lastSecret.disabled?password:lastSecret;
+ const {selectionStart,selectionEnd,selectionDirection}=field;
+ const type=e.target.checked?'text':'password';
+ password.type=type;
+ if(!confirmation.disabled)confirmation.type=type;
+ field.focus({preventScroll:true});
+ field.setSelectionRange(selectionStart,selectionEnd,selectionDirection);
 };
 form.onsubmit=async e=>{
  e.preventDefault();
