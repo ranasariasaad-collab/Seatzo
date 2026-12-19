@@ -4,38 +4,31 @@
  const media=g.matchMedia();
  media.add('(prefers-reduced-motion: no-preference)',()=>{
   const tl=g.timeline({defaults:{ease:'power3.out',duration:.8}});
-  tl.from('.scene img',{scale:1.12,opacity:.15,duration:1.65},0)
+  tl.from('.stadiumArt',{scale:1.32,opacity:.2,duration:1.9},0)
     .from('header,.label',{opacity:0,y:-12,stagger:.1},0)
-    .from('h1 span,h1 em',{clipPath:'inset(0 0 100% 0)',y:24,stagger:.12,clearProps:'clipPath,transform'},.14)
+    .from('h1 span,h1 em',{clipPath:'inset(0 0 100% 0)',y:48,stagger:.18,clearProps:'clipPath,transform'},.14)
     .from('p,.enter',{opacity:0,y:16,stagger:.08,clearProps:'opacity,transform'},.4)
     .from('h2,.venues a',{opacity:0,y:16,stagger:.07},.52)
     .fromTo('h1 path',{strokeDashoffset:1},{strokeDashoffset:0,duration:.95,ease:'power2.inOut'},.77);
-  const ambient=g.timeline();
-  const pause=document.querySelector('.pauseMotion');
-  function toggle(){
-   ambient.paused(!ambient.paused());
-   pause.setAttribute('aria-label',ambient.paused()?'Play animation':'Pause animation');
-   document.body.classList.toggle('still',ambient.paused())
+  // The overlay and photo share a coordinate system so the lights follow the rim at every crop.
+  const circuit=document.querySelector('#circuit');
+  const lap=circuit.getTotalLength()/2;
+  g.set('.stadiumArt svg',{visibility:'visible'});
+  for(const [name,size] of [['trail',.22],['trace',.16],['spark',.018]]){
+   const dash=lap*size;
+   g.fromTo('.'+name,{strokeDasharray:dash+' '+(lap-dash),strokeDashoffset:dash},
+    {strokeDashoffset:dash-lap,duration:2.9,ease:'none',repeat:-1})
   }
-  pause.hidden=false;
-  pause.addEventListener('click',toggle);
-  const beams=g.utils.toArray('.beams i');
-  beams.forEach((beam,i)=>{
-   const sign=i?-1:1;
-   ambient.fromTo(beam,{rotation:sign*-35},{rotation:sign*35,duration:6+i,delay:i*.6,repeat:-1,yoyo:true,ease:'sine.inOut'},0);
-   ambient.to(beam,{opacity:.85,duration:2.8,delay:i*.6,repeat:-1,yoyo:true,ease:'sine.inOut'},0)
+  g.utils.toArray('.beam').forEach((light,i)=>{
+   const side=i%2?1:-1;
+   g.fromTo(light,{attr:{transform:'rotate('+(side*39)+')'}},
+    {attr:{transform:'rotate('+(-side*32)+')'},duration:2.6+i*.25,ease:'sine.inOut',repeat:-1,yoyo:true})
   });
-  ambient.fromTo('.scene img',{scale:1},{scale:1.05,duration:12,delay:1.65,repeat:-1,yoyo:true,immediateRender:false,ease:'sine.inOut'},0);
-  return ()=>{
-   pause.hidden=true;
-   pause.removeEventListener('click',toggle);
-   pause.setAttribute('aria-label','Pause animation');
-   document.body.classList.remove('still')
-  }
+  tl.to('.stadiumArt',{scale:1.095,duration:5.8,ease:'sine.inOut',repeat:-1,yoyo:true},1.9);
  });
  media.add('(prefers-reduced-motion: no-preference) and (hover:hover) and (min-width:961px)',()=>{
-  const x=g.quickTo('.scene img','x',{duration:1}),y=g.quickTo('.scene img','y',{duration:1});
-  function glide(e){if(document.body.classList.contains('still'))return;x((e.clientX/innerWidth-.5)*22);y((e.clientY/innerHeight-.5)*14)}
+  const x=g.quickTo('.stadiumArt','x',{duration:1}),y=g.quickTo('.stadiumArt','y',{duration:1});
+  function glide(e){x((e.clientX/innerWidth-.5)*22);y((e.clientY/innerHeight-.5)*14)}
   window.addEventListener('pointermove',glide);
   return ()=>window.removeEventListener('pointermove',glide)
  })

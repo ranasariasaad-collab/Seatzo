@@ -6,10 +6,33 @@
 <meta name="description" content="Explore stadiums in 3D, compare seat views and discover upcoming practice matches.">
 <meta name="theme-color" content="#071321">
 <link rel="icon" href="/seatzo-mark.svg"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/welcome.css?v=lights">
-<script defer src="/vendor/gsap.min.js?v=3.15.1"></script><script defer src="/welcome.js?v=lights"></script>
+<link rel="stylesheet" href="/welcome.css?v=showtime">
+<script defer src="/vendor/gsap.min.js?v=3.15.1"></script><script defer src="/welcome.js?v=showtime"></script>
 </head><body>
-<div class="scene" aria-hidden="true"><img src="/bowl.jpg" fetchpriority="high" alt=""><div class="beams"><i></i><i></i></div></div>
+<div class="scene" aria-hidden="true">
+ <div class="stadiumArt">
+  <img src="/bowl.jpg" fetchpriority="high" alt="">
+  <svg viewBox="0 0 1280 900" preserveAspectRatio="xMidYMid slice" focusable="false">
+   <defs>
+    <linearGradient id="shaft" x1="0" y1="1" x2="0" y2="0">
+     <stop stop-color="white" stop-opacity=".96"/><stop offset=".28" stop-color="#ffe6ae" stop-opacity=".42"/><stop offset="1" stop-color="#caeaff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="lamp"><stop stop-color="white"/><stop offset=".15" stop-color="#fff3c3"/><stop offset="1" stop-color="#ffcc6a" stop-opacity="0"/></radialGradient>
+    <g id="light"><path d="M0 0 L-68 -500 H68 Z" fill="url(#shaft)"/><circle r="32" fill="url(#lamp)"/></g>
+    <path id="circuit" d="M640 266 C827 266 975 323 975 390 C975 477 835 546 640 546 C445 546 305 477 305 390 C305 323 453 266 640 266Z"/>
+   </defs>
+   <g transform="translate(410 301)"><use class="beam" href="#light"/></g>
+   <g transform="translate(565 270)"><use class="beam" href="#light"/></g>
+   <g transform="translate(714 270)"><use class="beam" href="#light"/></g>
+   <g transform="translate(870 301)"><use class="beam" href="#light"/></g>
+   <g fill="none" stroke-linecap="round">
+    <use class="trail" href="#circuit" stroke="#ffb934" stroke-width="13" opacity=".55"/>
+    <use class="trace" href="#circuit" stroke="#fff3bc" stroke-width="4"/>
+    <use class="spark" href="#circuit" stroke="#fff" stroke-width="8"/>
+   </g>
+  </svg>
+ </div>
+</div>
 <header><img src="/seatzo.svg?v=gold" alt="Seatzo" width="144" height="29">
 <a href="/events"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM15 5v3m0 2v4m0 2v3"/></svg>Browse events</a></header>
 <main>
@@ -17,7 +40,6 @@
 <h1><span>See it from</span><em>your seat.<svg aria-hidden="true" viewBox="0 0 360 24" preserveAspectRatio="none"><path pathLength="1" d="M3 19 Q151 -5 356 12"/></svg></em></h1>
 <p>Step inside the stadium. Compare the view from different stands before you book.</p>
 <a class="enter" href="/?s=narendra-modi-stadium">Enter stadium <span aria-hidden="true">→</span></a>
-<button type="button" class="pauseMotion" aria-label="Pause animation" hidden></button>
 </main>
 <nav aria-label="Featured stadiums">
 <h2>Featured stadiums</h2>
