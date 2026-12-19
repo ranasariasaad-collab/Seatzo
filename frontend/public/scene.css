@@ -249,3 +249,98 @@ body:not(.inside,.focused) #dockWrap #featured{
  body:not(.inside,.focused) #rail{top:48%;gap:4px}
  body:not(.inside,.focused) #rail button{height:31px}
 }
+/* Interaction feedback. Keep keyboard focus, codes and seat hit areas stationary. */
+button[aria-busy=true]{cursor:progress;outline:2px solid var(--flare);outline-offset:2px}
+@media screen and (prefers-reduced-motion:no-preference){
+ @keyframes popMenu{from{opacity:.25;translate:0 -6px;scale:.985}to{opacity:1;translate:0 0;scale:1}}
+ @keyframes enterNotice{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
+ @keyframes outlinePulse{50%{outline-color:transparent}}
+ @keyframes glowField{from{box-shadow:0 0 0 0 #ff804858}to{box-shadow:0 0 0 5px #ff804800}}
+ @keyframes revealValue{from{opacity:0;translate:0 5px}to{opacity:1;translate:0 0}}
+ @keyframes ticketScan{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+ .operations .opLinks button,.operations nav button,.fixtureFilters button,.viewSwitch button,.tierPills button,.pickModes button,#arenaTabs button{
+  transition:background-color .22s,color .22s,border-color .22s,box-shadow .22s,scale .15s
+ }
+ .operations .workspaceIcon{transition:scale .22s,rotate .22s}
+ .operations :is(button.active,button[aria-pressed=true]) .workspaceIcon{scale:1.08}
+ button[aria-busy=true]{animation:outlinePulse 1s ease-in-out infinite}
+ .opLinks button:active,.fixtureFilters button:active,.viewSwitch button:active,#arenaTabs button:active,.spotNav button:active,#arenaList button:active{scale:.97}
+ .ownerLogin article>.logo,.ownerLogin h1,.ownerLogin #intro,.ownerLogin form{animation:enterNotice .4s cubic-bezier(.18,.8,.22,1) backwards}
+ .ownerLogin h1{animation-delay:50ms}
+ .ownerLogin #intro{animation-delay:100ms}
+ .ownerLogin form{animation-delay:130ms}
+ .ownerLogin #msg:not(:empty),#toast:not([hidden]),#notice:not([hidden]),.alert,.scopeNotice{animation:enterNotice .24s ease-out}
+ .operations .metrics strong,.operations #orderResults .row:first-of-type,.overview meter,.reservation .valueLine{animation:revealValue .33s ease-out backwards}
+ .operations .overview meter{animation:ticketScan .5s .12s ease-out backwards}
+ .operations #venueButton .arenaText,.operations #venueButton .arenaThumb{animation:revealValue .3s ease-out}
+ #profileMenu:not([hidden]),#matchCalendar[open]{animation:popMenu .2s ease-out}
+ :is(.ownerLogin,.operations,.boxOffice,.discover) :is(input,select,textarea):focus-visible{animation:glowField .32s ease-out}
+ .operations details[open]>:not(summary),.boxOffice details[open]>:not(summary){animation:enterNotice .22s ease-out}
+ .stadiumPass .passPlaces>div,.stadiumPass .passGates>div{animation:revealValue .36s .1s ease-out backwards}
+ #tourView[aria-pressed=true] svg{animation:tourIndicator 4s linear infinite}
+ @keyframes tourIndicator{to{rotate:360deg}}
+ @media(hover:hover){
+  .operations .opLinks button:hover .workspaceIcon,.operations nav button:hover .workspaceIcon{rotate:-7deg;scale:1.12}
+  .operations .libraryRows .btn,.operations #orderResults .row,#arenaList button,#availability button,.standPicker .numberTag,.discover .venues a{transition:color .2s,background-color .2s,box-shadow .2s,translate .2s}
+  .operations .libraryRows .btn:hover,#arenaList button:hover,#availability button:hover{box-shadow:inset 3px 0 var(--flare)}
+  .operations #orderResults .row:hover{box-shadow:inset 0 0 0 1px #ff804858}
+  .discover .venues a:hover{translate:0 -3px}
+ }
+}
+/* Stadium navigation */
+@media screen{
+ body header.top{background:linear-gradient(105deg,#141116,#0c0c10 42%,#141015);border-bottom:1px solid #ffffff14;box-shadow:0 6px 30px #0002}
+ .top:after{content:"";position:absolute;inset:auto 0 -1px;height:1px;pointer-events:none;background:linear-gradient(90deg,transparent,#ff804855 24%,#ffc7aa30 50%,#ff804855 76%,transparent)}
+ body .top .homeNav .eventLink{border:0;box-shadow:none;background:none;padding:0 5px;position:relative;color:#f8f5f4;gap:8px}
+ .top .homeNav .eventLink:after{content:"";position:absolute;bottom:0;left:5px;right:5px;height:2px;border-radius:4px;background:var(--flare);scale:0 1;transform-origin:left}
+ body .top .chooser{border:1px solid #ffffff24;background:#ffffff09;box-shadow:inset 0 1px #ffffff07;border-radius:15px;position:relative;padding:3px}
+ body .top .chooser :is(#pick,#matchDate){height:100%;border-radius:11px;white-space:nowrap;color:#f2eef2}
+ body .top .chooser #matchDate{border-left:0;position:relative}
+ .top #matchDate:before{content:"";height:55%;position:absolute;left:0;width:1px;background:#ffffff26}
+ .top .chooser .icon{color:#c7c1c8}
+ body .top #acct #mt{position:relative;background:linear-gradient(110deg,#ffac6f,#ff8048);border:1px solid #ffc89a70;color:#241006;border-radius:14px;box-shadow:inset 0 1px #ffffff26,0 3px 15px #fb622712;overflow:hidden;white-space:nowrap}
+ body .top #profile{background:linear-gradient(145deg,#342a30,#221e24);color:#ffd4b6;border:1px solid #ffc9a94a}
+ .top #profile[aria-expanded=true]{box-shadow:0 0 0 3px #ff804839;border-color:var(--flare)}
+ .top :is(button,a):focus-visible{outline:2px solid var(--peach);outline-offset:3px}
+ .top .chooser:focus-within{border-color:#ffac776b}
+ body .top :is(button,a):active{scale:.97}
+ @media(min-width:900px) and (min-height:560px){
+  body .top .chooser,body .top #acct #mt,body .top #profile,body .top .homeNav .eventLink{height:44px;min-height:44px}
+  body .top #profile{width:44px}
+  body .top #acct{gap:11px}
+ }
+ @media(max-width:1050px) and (min-width:741px){
+  body .top .homeNav{gap:13px}
+  body .top .homeNav .szBrand{width:108px}
+  body .top .chooser :is(#pick,#matchDate){padding-inline:10px;gap:7px}
+  body .top #acct #mt{padding-inline:11px}
+ }
+ @media(max-width:410px){
+  body .top .homeNav{gap:8px}
+  body .top .homeNav .eventLink{gap:5px;padding:0 2px}
+  body .top #acct #mt{border-radius:11px}
+ }
+}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes headerSweep{from{translate:-155% 0}to{translate:420% 0}}
+ @keyframes headerEnter{from{opacity:0;translate:0 -6px}to{opacity:1;translate:0 0}}
+ .top .homeNav,.top .chooser,.top #acct{animation:headerEnter .36s cubic-bezier(.16,.84,.3,1) backwards}
+ .top .chooser{animation-delay:55ms}
+ .top #acct{animation-delay:105ms}
+ .top .brand,.top .eventLink:after,.top .eventLink:before,.top #acct button,.top .chooser,.top .chooser button,.top .icon{transition:color .18s,background-color .2s,box-shadow .25s,border-color .22s,scale .24s,rotate .24s,translate .24s,transform .24s}
+ .top #mt:after{content:"";position:absolute;inset:-15% auto -15% 0;width:34%;background:linear-gradient(90deg,transparent,#ffffff63,transparent);transform:skewX(-22deg);translate:-155% 0;pointer-events:none}
+ @media(hover:hover){
+  .top .brand:hover{scale:1.035}
+  body .top .homeNav .eventLink:hover{color:var(--peach)}
+  .top .homeNav .eventLink:hover:after,.top .homeNav .eventLink:focus-visible:after{scale:1}
+  .top .homeNav .eventLink:hover:before{rotate:-12deg}
+  body .top .chooser:hover{border-color:#ffbd9152}
+  body .top .chooser :is(#pick,#matchDate):hover{background:#ffffff0e;color:white}
+  .top .chooser button:hover .icon{color:var(--peach);scale:1.09}
+  .top .chooser #pick:hover .icon:last-child{translate:0 2px}
+  body .top #acct #mt:hover{transform:translateY(-2px);box-shadow:0 6px 21px #ff743431}
+  .top #mt:hover:after{animation:headerSweep .67s ease-out}
+  .top #mt:hover .icon{transform:rotate(3deg)}
+  body .top #profile:hover{border-color:var(--peach);box-shadow:0 0 0 4px #ff965019}
+ }
+}

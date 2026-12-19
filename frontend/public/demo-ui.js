@@ -81,12 +81,16 @@ const workspaceIcons={
  Inbox:'M3 13l3-9h12l3 9v7H3zM3 13h6l1 3h4l1-3h6'
 };
 let lastPanel;
+const panelEffects=new WeakMap();
 function revealPanel(panel){
  if(!panel||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const children=Array.from(panel.children).filter(node=>!node.hidden).slice(0,6);
  children.forEach((node,i)=>{
-  node.animate([{opacity:.28,translate:'0 10px'},{opacity:1,translate:'0 0'}],
-   {duration:320,delay:Math.min(i,4)*38,fill:'backwards',easing:'cubic-bezier(.16,1,.3,1)'})
+  if(!node.animate)return;
+  panelEffects.get(node)?.cancel();
+  const motion=node.animate([{opacity:.28,translate:'0 10px'},{opacity:1,translate:'0 0'}],
+   {duration:320,delay:Math.min(i,4)*38,fill:'backwards',easing:'cubic-bezier(.16,1,.3,1)'});
+  panelEffects.set(node,motion)
  })
 }
 function workspaceNav(selector){
@@ -203,12 +207,12 @@ function fanHome(){
  const layout=list=>{
   $('#upcoming').classList.toggle('listMode',list);
   $('#cardsView').setAttribute('aria-pressed',String(!list));
-  $('#rowsView').setAttribute('aria-pressed',String(list))
+  $('#rowsView').setAttribute('aria-pressed',String(list));revealPanel($('#upcoming'))
  };
  $('#cardsView').onclick=()=>layout(false);
  $('#rowsView').onclick=()=>layout(true);
  const query=$('#searchEvents'),filter=$('#sportFilter');
- let events=[],pending=false,kind='all';
+ let events=[],pending=false,kind='all',loaded=false,failed=false;
  function fixtureFilter(x){
   switch(kind){
    case 'ipl':return /\bIPL\b/i.test(x.title);
@@ -234,16 +238,21 @@ function fanHome(){
   try{
    const r=await fetch('/api/events');if(!r.ok)throw Error();
    const fresh=await r.json();
-   if(!events.length||JSON.stringify(events)!==JSON.stringify(fresh)){
+   if(loaded&&!failed&&JSON.stringify(events)===JSON.stringify(fresh))return;
+   loaded=true;failed=false;
     events=fresh;delete $('#stage').dataset.feature;spotlight(events.find(x=>x.id===featuredId)||events[0]);const value=filter.value;
     filter.replaceChildren(new Option('All categories',''),...[...new Set(events.map(x=>x.category))].map(x=>new Option(x,x)));
     if(events.some(x=>x.category===value))filter.value=value;
-   }
    draw()
-  }catch{$('#summary').textContent='Update failed. Tap Refresh.'}finally{pending=false}
+  }catch{failed=true;$('#summary').textContent='Update failed. Tap Refresh.'}finally{pending=false}
  }
- query.oninput=filter.onchange=draw;
- $('#refreshEvents').onclick=refresh;refresh();setInterval(refresh,12000);document.addEventListener('visibilitychange',refresh)
+ query.oninput=draw;
+ filter.onchange=()=>{draw();revealPanel($('#upcoming'))};
+ $('#refreshEvents').onclick=async function(){
+  if(pending)return;
+  this.setAttribute('aria-busy','true');
+  try{await refresh()}finally{this.removeAttribute('aria-busy')}
+ };refresh();setInterval(refresh,12000);document.addEventListener('visibilitychange',refresh)
 }
 
 
@@ -313,7 +322,7 @@ function venuePicker(list,group,f){
   for(const value of ['',...new Set(list.map(group))]){
    const tab=document.createElement('button');tab.type='button';tab.textContent=value||'All venues';
    tab.setAttribute('aria-pressed',String(!value));
-   tab.onclick=()=>{category=value;for(const other of tabs.children)other.setAttribute('aria-pressed',String(other===tab));draw()};tabs.append(tab)
+   tab.onclick=()=>{category=value;for(const other of tabs.children)other.setAttribute('aria-pressed',String(other===tab));draw();revealPanel(results)};tabs.append(tab)
   }
   results.onclick=ev=>{const item=ev.target.closest('[data-stadium]');if(!item)return;choose(list.find(s=>s.id===item.dataset.stadium));$('dialog').close();button.focus()};
   query.oninput=draw;draw();
@@ -397,7 +406,7 @@ function drawFanStands(){
  $('#standCount').textContent=stands.length+' sections';
  $('#availability').innerHTML=stands.map(s=>'<button type="button" data-a="stand" data-v="'+s.i+'"><span class="numberTag" style="background:'+s.tone+'">'+s.no+'</span><span>'+esc(s.guide?.title||s.name)+'<small>'+(s.free?s.free+' available':'Join waitlist')+' · Gate '+gate(s.i)+'</small></span><span>'+(s.free?'<small>From</small>'+rs(s.price):'Sold out')+'</span><span>›</span></button>').join('');
  $('#sortStands').value=fanSort;
- $('#sortStands').onchange=ev=>{fanSort=ev.target.value;drawFanStands()};
+ $('#sortStands').onchange=ev=>{fanSort=ev.target.value;drawFanStands();revealPanel($('#availability'))};
  $('#browseStands').hidden=fanAssist;$('#groupChoice').hidden=!fanAssist;
  document.querySelectorAll('.pickModes button,.tierPills button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a==='fanTier'?+b.dataset.v===fanTier:(b.dataset.v==='group')===fanAssist));
  const highlight=i=>{
@@ -688,7 +697,7 @@ async function mail(order){await api('mail',{order});note('Email accepted by pro
 async function action(a,v){
  if(!studio&&!gateMode&&(a==='pickMode'||a==='fanTier')){
   if(a==='pickMode')fanAssist=v==='group';else fanTier=+v;
-  drawFanStands();$('#availability').scrollTop=0;return
+  drawFanStands();$('#availability').scrollTop=0;revealPanel($(fanAssist?'#groupChoice':'#availability'));return
  }
  if(a==='breakdown')return breakdown(+v);
  if(a==='ask')return askSeats();
@@ -708,7 +717,15 @@ async function action(a,v){
  if(a==='refreshSheet'){await sync();render()}
  if(a==='copyScript')await copyScript();
  if(a==='sheetOff'&&confirm('Revoke this connection? Existing sheet records will remain.'))await change(a);
- if(a==='tab'){await sync();tab=v;render();window.scrollTo(0,0)}
+ if(a==='tab'){
+  if(!await sync())return;
+  tab=v;render();window.scrollTo(0,0);
+  const nav=$('nav'),active=nav.querySelector('button.active');
+  if(active&&nav.scrollWidth>nav.clientWidth){
+   const delta=active.getBoundingClientRect().left-nav.getBoundingClientRect().left;
+   nav.scrollLeft+=delta-(nav.clientWidth-active.offsetWidth)/2
+  }
+ }
  if(a==='resume'){await sync();tab=e.own?'Checkout':'Book';render();if(!e.own)note('This hold expired.')}
  if(a==='stand')return studio||gateMode?grid(+v):enterStand(+v);
  if(a==='hold')await hold(v.split(','));
@@ -749,7 +766,13 @@ async function send(f){
  if(a==='claim')await change(a,{invite:frag.get('invite'),name:d.name},'Inbox');
  note('Saved')
 }
-async function run(b,fn){if(b.disabled)return;b.disabled=true;try{await fn()}catch(err){note(err.message||'Try again')}finally{b.disabled=false}}
+async function run(b,fn){
+ if(b.disabled)return;
+ b.disabled=true;
+ const wait=setTimeout(()=>b.setAttribute('aria-busy','true'),180);
+ try{await fn()}catch(err){note(err.message||'Try again')}
+ finally{clearTimeout(wait);b.removeAttribute('aria-busy');b.disabled=false}
+}
 document.onclick=x=>{const b=x.target.closest('[data-a]');if(b)run(b,()=>action(b.dataset.a,b.dataset.v))};
 document.onsubmit=x=>{x.preventDefault();run(x.submitter||x.target,()=>send(x.target))};
 (async()=>{
@@ -762,7 +785,7 @@ document.onsubmit=x=>{x.preventDefault();run(x.submitter||x.target,()=>send(x.ta
  render();
  if(frag.has('invite'))pop('<h2>Claim transfer</h2>'+form('claim',input('name','Guest nickname'),'Accept pass'));
  setInterval(tick,1000);
- setInterval(async()=>{if(document.hidden||refreshing||($('dialog').open&&tab!=='Inbox')||!['Book','Dashboard','Inbox'].includes(tab))return;refreshing=true;try{const before=JSON.stringify(e.mine);if(await sync()){if(tab==='Inbox'&&before!==JSON.stringify(e.mine)){if($('dialog').open)$('dialog').close();render()}else live()}}catch(err){note(err.message)}finally{refreshing=false}},4500)
+ setInterval(async()=>{if(document.hidden||refreshing||$('nav button:disabled')||($('dialog').open&&tab!=='Inbox')||!['Book','Dashboard','Inbox'].includes(tab))return;refreshing=true;try{const before=JSON.stringify(e.mine);if(await sync()){if(tab==='Inbox'&&before!==JSON.stringify(e.mine)){if($('dialog').open)$('dialog').close();render()}else live()}}catch(err){note(err.message)}finally{refreshing=false}},4500)
 })().catch(x=>$('#stage').textContent=x.message)
 
 // Translate static interface labels only. Preserve names, prices and event data.
