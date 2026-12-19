@@ -49,7 +49,7 @@ const ctx=vm.createContext({
  own:{order:'sample',seats:['A','B'],prices:[100,250]},venue:'Demo',title:'Game',date:'2027-01-01',time:'17:30'
  },change:async(...args)=>{sent.push(args);return {}}
 });
-vm.runInContext([files("practice"),files("passes"),between(demo,'const btn=', 'const gate='),between(demo,'let practiceDone;', 'function eventDate'),between(demo,'async function send(f)', 'async function run('),'let order;'].join('\n'),ctx);
+vm.runInContext([files("practice"),files("passes"),between(demo,'const btn', 'const gate'),between(demo,'let practiceDone;', 'function eventDate'),between(demo,'async function send(f)', 'async function run('),'let order;'].join('\n'),ctx);
 let count=0;
 const ok=(description,predicate)=>{assert(predicate,description);console.log('PASS',++count,description)};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
