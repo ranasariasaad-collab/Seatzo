@@ -54,3 +54,52 @@
 #mc .pass ~ button.cta:not(#ok) {
     @apply tw:bg-navy tw:text-champagne tw:border tw:border-solid tw:border-champagne;
 }
+
+#mc .standWheel { display:block;width:min(100%,436px);margin:12px auto; }
+.standWheel g { fill:#125047;cursor:pointer }
+.standWheel [data-ring="1"] { fill:#264a74 }
+.standWheel [data-ring="2"] { fill:#715428 }
+.standWheel g path { pointer-events:fill;stroke:#99b3c8;stroke-width:.45 }
+.standWheel text { fill:#fff;text-anchor:middle;font:700 9px Manrope,sans-serif;pointer-events:none }
+.standWheel g:hover { fill:#f0ce91 }
+.standWheel g:hover text { fill:#071321 }
+body #lightMode { align-items:center;border-radius:999px;padding:4px;background:#09192bed;border:1px solid #405368;gap:2px }
+body #lightMode :is(#dayMode,#nightMode) { border-radius:999px;min-height:38px;color:#c1cfdf;background:transparent;border:0 }
+body #lightMode :is(#dayMode,#nightMode)[aria-pressed=true] { background:linear-gradient(115deg,#ffedbf,#e1b971);color:#071321 }
+#seatp #seatScroll { overflow-x:hidden;scrollbar-color:#536880 transparent;scrollbar-width:thin }
+#seatScroll .seatLane { padding:4px 0 7px }
+#seatScroll .pitch { @apply tw:text-champagne;user-select:none;border-color:#ddbd7c;background:linear-gradient(#173f3d,#0d242b) }
+#seatp .seatFixture { min-width:0;grid-template-columns:minmax(0,1fr) }
+#seatp .fixtureTrigger { width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;padding:10px 32px 10px 12px;position:relative;text-align:left;border-radius:12px;background:#12283e;border:1px solid #485e72;color:#fff2ce;font-weight:700 }
+#seatp .fixtureTrigger:after { content:'⌄';position:absolute;right:13px;color:#edce90 }
+#szDialog .fixtureChoices { max-height:54dvh;overflow:auto;overscroll-behavior:contain;scrollbar-color:#536880 transparent;padding:0 5px }
+#szDialog .fixtureChoices h3 { position:sticky;top:0;margin:0;padding:12px 0;background:#0b1b2d;color:#e8c98d;font-size:14px }
+#szDialog .fixtureChoices button { display:grid;width:100%;text-align:left;gap:4px;margin-bottom:7px;padding:12px 14px;white-space:normal;border-radius:13px }
+#szDialog .fixtureChoices button:not(:disabled):is(:hover,:focus-visible) { background:#19334c;border-color:#e8c98d;color:white }
+#szDialog .fixtureChoices b { color:#f1d293;font-size:13px }
+#szDialog .fixtureConfirm { line-height:1.6 }
+#szDialog .fixtureConfirm button { margin:4px }
+#szDialog .fixtureConfirm button:last-child { background:#e8c98d;color:#071321 }
+
+#seatp .seatLane { container-type:inline-size;overflow:visible }
+#seatp .seatLane .grid { width:100%;min-width:0;display:block }
+#seatp .seatBand { display:grid;grid-template-columns:30px repeat(var(--n),minmax(0,1fr)) 64px;align-items:center;gap:3px;margin-bottom:5px }
+#seatp .seatBand small { font-size:12px;white-space:nowrap }
+#seatp .seatBand small.price { text-align:right;color:#eacb96 }
+@container(max-width:445px){
+ #seatp .seatBand { grid-template-columns:repeat(var(--half),minmax(0,1fr));gap:4px;padding-bottom:10px;border-bottom:1px solid #30445a }
+ #seatp .seatBand small:first-child { grid-row:1;grid-column:1/3;text-align:left }
+ #seatp .seatBand small.price { grid-row:1;grid-column:3/-1 }
+ #seatp .seatBand button { height:34px }
+}
+html.easyRead #seatp .seatBand { grid-template-columns:repeat(var(--half),minmax(0,1fr));gap:4px;padding-bottom:10px;border-bottom:1px solid #30445a }
+html.easyRead #seatp .seatBand small:first-child { grid-row:1;grid-column:1/3;text-align:left }
+html.easyRead #seatp .seatBand small.price { grid-row:1;grid-column:3/-1 }
+html.easyRead #seatp #seatScroll button[data-id] { min-width:0 }
+#seatp .buyLine #buy, #modal #mc .paymentChoices button[aria-pressed=true] { color:#071321;background:linear-gradient(115deg,#ffedbf,#dfb975);border-color:#e8c98d }
+#modal #mc .paymentChoices button:not([aria-pressed=true]) { background:#122941;color:#f5f8fc }
+@media(max-width:560px){
+ #seatp #seatScroll {padding-inline:12px}
+ body:not(.inside) #rail {scroll-snap-type:y proximity;scrollbar-width:thin;scrollbar-color:#e8c98d77 transparent}
+ body:not(.inside) #rail>* {scroll-snap-align:start}
+}

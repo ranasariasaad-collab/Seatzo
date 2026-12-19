@@ -168,22 +168,18 @@ function wideView(on){
 $('#wide').onclick=()=>{
  const openMap=document.body.classList.contains('panorama');
  wideView(!openMap);
- if(openMap){drawSeats();seatPanel.querySelector('.current')?.scrollIntoView({block:'nearest'})}
+ if(openMap){drawSeats();seatPanel.querySelector('.current')?.closest('.seatBand')?.scrollIntoView({block:'center'})}
 };
 $('#exitView').onclick=backAll;
 $('#list').onclick=()=>showSections(-1);
 document.querySelectorAll('[data-tier]').forEach(b=>b.onclick=()=>showSections(+b.dataset.tier));
 function standDiagram(filter){
- const rings=[29,46.5,37.75];
- return '<div class="standDiagram" role="group" aria-label="Section map"><strong>FIELD</strong>'+S.ev.sections.filter(s=>filter<0||s.t===filter).map(s=>{
-  const angle=(s.p+.5)*Math.PI/10-1.02+Math.PI/2,r=filter<0?rings[s.t]:39;
-  return '<button type="button" data-i="'+s.i+'" data-tier="'+s.t+'" title="'+esc(s.name)+' · '+money(s.price)+'" aria-label="'+['Lower ','Upper ','VIP '][s.t]+s.no+'" style="left:'+(50+r*Math.cos(angle))+'%;top:'+(50+r*Math.sin(angle))+'%">'+s.no+'</button>'
- }).join('')+'</div>'
+ return '<svg class="standWheel" viewBox="-162 -135 324 270" aria-label="Section map" role="group">'+SeatzoExplore.rings(S.ev.sections,-1,filter,filter)+'</svg>'
 }
 function showSections(filter){
  if(!S.ev)return;
  mod('Choose a stand','<p style="font-size:13px;line-height:1.8"><b style="color:#62f3cd">101–120 · Lower</b> — close to the field<br><b style="color:#94bdff">201–220 · Upper</b> — wider stadium view<br><b style="color:#ffda73">301–320 · VIP</b> — premium suites</p><p class="muted">'+esc(S.st.name)+' · '+shortDate(S.date)+'</p><div class="tabs">'+['All','Upper','Lower','VIP'].map((t,i)=>'<button data-filter="'+[-1,1,0,2][i]+'" aria-pressed="'+(filter===[-1,1,0,2][i])+'">'+t+'</button>').join('')+'</div>'+standDiagram(filter)+'<div id="stands">'+S.ev.sections.filter(s=>filter<0||s.t===filter).sort((x,y)=>x.price-y.price||x.no-y.no).map(s=>'<button class="row '+(s.t===2?'gold':'')+'" data-i="'+s.i+'"><strong>'+s.no+'</strong><span>'+esc(s.name)+'<small>'+dimOf(s.i)[0]+' rows</small></span><b>'+money(s.price)+'<small>onwards</small></b>'+icon('right')+'</button>').join('')+'</div>','sections');
- mc.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-filter'))return showSections(+b.dataset.filter);if(b.hasAttribute('data-i')){dismiss();selectSec(+b.dataset.i)}}
+ mc.onclick=e=>{const stand=e.target.closest('[data-stand]');if(stand){dismiss();selectSec(+stand.dataset.stand);return}const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-filter'))return showSections(+b.dataset.filter);if(b.hasAttribute('data-i')){dismiss();selectSec(+b.dataset.i)}}
 }
 async function selectSec(i,target){
  if(!S.ev||S.mode!=='orbit'||!$('#loading').hidden)return;
@@ -358,7 +354,7 @@ $('#quickSelect').onclick=()=>{
  const id=preview.r+'-'+preview.c;
  if(!S.taken.has(id)&&S.sel.size<8){S.sel.add(id);previewOnly=false}
  wideView(false);drawSeats();
- seatPanel.querySelector('.current')?.scrollIntoView({block:'nearest'})
+ seatPanel.querySelector('.current')?.closest('.seatBand')?.scrollIntoView({block:'center'})
 };
 // Compare the two aisle ends along the curved seating row.
 function nearestExit(s,r,c){
@@ -390,50 +386,65 @@ function seatFixture(){
  const head=seatPanel.querySelector('.seatHead');
  if(!head)return;
  const box=document.createElement('div');box.className='seatFixture';
- const menu=document.createElement('select'),detail=document.createElement('small');
- menu.setAttribute('aria-label','Choose a match');
+ const trigger=document.createElement('button'),detail=document.createElement('small');
  const action=seatPanel.querySelector('#buy');
- if(!room&&action){
-  action.disabled=true;
-  action.textContent='Choose a match';
- }
- menu.add(new Option(room?show.title:'Choose a match',room||''));
+ trigger.type='button';trigger.className='fixtureTrigger';trigger.setAttribute('aria-haspopup','dialog');
+ trigger.textContent=room?show.title:'Choose a match';trigger.disabled=true;
+ if(!room&&action){action.disabled=true;action.textContent='Choose a match'}
  detail.textContent=room?fixtureTime(show):'Stadium preview · '+shortDate(S.date);
- box.append(menu,detail);head.querySelector('small').textContent=S.st.name;head.querySelector('.tabs').before(box);
+ box.append(trigger,detail);head.querySelector('small').textContent=S.st.name;head.querySelector('.tabs').before(box);
  if(!fixtureList||Date.now()-fixtureStamp>30000){
   fixtureStamp=Date.now();fixtureList=api('/events').catch(()=>{fixtureStamp=0;return null})
  }
  fixtureList.then(list=>{
   if(!box.isConnected)return;
-  if(!list){if(!room)menu.options[0].text='Fixtures unavailable';return}
-  for(const local of [true,false]){
-   const group=document.createElement('optgroup');group.label=local?'At this stadium':'Other stadiums';
-   for(const item of list){
-    if(item.id===room||(item.stadium===S.st.id)!==local)continue;
-    const option=new Option(item.title+' · '+fixtureTime(item)+(local?'':' · '+item.city)+(item.available?'':' · Sold out'),item.id);
-    group.append(option)
-   }
-   if(group.children.length)menu.append(group)
-  }
+  if(!list){detail.textContent='Could not load matches. Please retry.';trigger.disabled=false;trigger.onclick=()=>drawSeats();return}
+  trigger.disabled=!list.length;
   if(!room&&action){
    if(list.some(item=>item.stadium===S.st.id)){
-    detail.textContent='Select a match to see availability and book';
-    action.disabled=false;
+    detail.textContent='Select a match to see prices and availability';action.disabled=false
    }else{
-    menu.options[0].text='No upcoming matches here';
     detail.textContent='Stadium only · '+shortDate(S.date)+' · No match ticket';
-    action.textContent='Reserve stadium seats';
-    action.dataset.mode='standalone';
-    action.disabled=!S.sel.size
+    action.textContent='Reserve stadium seats';action.dataset.mode='standalone';action.disabled=!S.sel.size
    }
   }
-  menu.onchange=()=>{
-   const next=list.find(item=>item.id===menu.value);
-   if(!next||next.id===room)return;
-   if(S.sel.size&&!confirm('Switch matches? You will need to select seats again.')){menu.value=room||'';return}
-   const dest=new URL('/',location.origin);dest.searchParams.set('room',next.id);
-   dest.searchParams.set('seat',[S.sec,preview.r,preview.c].join('-'));dest.searchParams.set('map','1');
-   if(inPicker)window.top.location.assign(dest.href);else location.assign(dest.href)
+  trigger.onclick=()=>{
+   const d=SeatzoDeck.popup('Choose a match','<input type="search" placeholder="Search teams, city or venue" aria-label="Search matches"><div class="fixtureChoices"></div>');
+   const input=d.querySelector('input'),results=d.querySelector('.fixtureChoices');
+   function select(item){
+    if(!box.isConnected||!preview)return d.close();
+    const go=()=>{
+     const dest=new URL('/',location.origin);dest.searchParams.set('room',item.id);
+     dest.searchParams.set('seat',[S.sec,preview.r,preview.c].join('-'));dest.searchParams.set('map','1');
+     if(inPicker)window.top.location.assign(dest.href);else location.assign(dest.href)
+    };
+    if(!S.sel.size)return go();
+    const confirm=SeatzoDeck.popup('Switch match?','<div class="fixtureConfirm"><strong></strong><p></p><button>Keep my seats</button><button>Switch match</button></div>');
+    const body=confirm.querySelector('.fixtureConfirm');
+    body.querySelector('strong').textContent=item.title;
+    body.querySelector('p').textContent=fixtureTime(item)+' · '+item.venue+'. You’ll need to select seats again.';
+    const [cancel,ok]=body.querySelectorAll('button');
+    cancel.onclick=()=>{confirm.close();trigger.focus()};
+    ok.onclick=go;cancel.focus()
+   }
+   function filter(){
+    results.replaceChildren();
+    const q=input.value.toLowerCase().trim();
+    for(const local of [true,false]){
+     const matches=list.filter(x=>(x.stadium===S.st.id)===local&&[x.title,x.city,x.venue,x.date].join(' ').toLowerCase().includes(q));
+     if(!matches.length)continue;
+     const h=document.createElement('h3');h.textContent=local?'At this stadium':'Other stadiums';results.append(h);
+     for(const x of matches){
+      const b=document.createElement('button'),title=document.createElement('strong'),info=document.createElement('small'),price=document.createElement('b');
+      title.textContent=x.title;info.textContent=fixtureTime(x)+' · '+x.venue;
+      price.textContent=x.id===room?'Current':x.available?'From '+money(x.price):'Sold out';
+      b.disabled=x.id===room||!x.available;b.append(title,info,price);b.onclick=()=>select(x);results.append(b)
+     }
+    }
+    if(!results.childElementCount)results.textContent='No matches found. Try another team or city.';
+    results.scrollTop=0
+   }
+   input.oninput=filter;filter()
   }
  })
 }
@@ -442,22 +453,23 @@ function drawSeats(initial=false){
  const s=S.ev.sections[S.sec],[rows,cols]=dimOf(s.i),vip=s.t===2;
  const soldOut=S.taken.size===rows*cols;
  if(soldOut)previewOnly=true;
+ const prevLeft=$('#seatScroll .seatLane')?.scrollLeft||0;
  const prevScroll=$('#seatScroll')?.scrollTop||0;
  seatPanel.className=vip?'premium':'';
  let html='<div class="seatHead"><div class="sport">'+(vip?icon('crown'):'')+esc(s.name)+' · '+s.no+'</div><h2>Choose your seats</h2><small>'+esc(S.st.name)+' · '+shortDate(S.date)+'</small><div class="tabs"><button id="choose" aria-pressed="'+!previewOnly+'">'+icon('ticket')+'Choose tickets</button><button id="inspect" aria-pressed="'+previewOnly+'">'+icon('eye')+'Preview only</button></div></div>';
- html+='<div id="seatScroll"><div class="key"><span>Available</span><span>Selected</span><span>Sold</span></div><div class="grid" style="--n:'+cols+'">';
+ html+='<div id="seatScroll"><div class="key"><span>Available</span><span>Selected</span><span>Sold</span></div><div class="seatLane"><div class="grid" style="--n:'+cols+';--half:'+cols/2+'">';
  for(let r=rows-1;r>=0;r--){
- html+='<small>R'+(r+1)+'</small>';
+ html+='<div class="seatBand"><small>R'+(r+1)+'</small>';
  for(let c=0;c<cols;c++){
  const id=r+'-'+c,taken=S.taken.has(id),isCurrent=preview?.r===r&&preview.c===c;
  const label='Row '+(r+1)+', seat '+(c+1)+' · '+(taken?'Sold':money(priceOf(s,r)));
  html+='<button data-id="'+id+'" class="'+(taken?'sold':S.sel.has(id)?'chosen':'')+(isCurrent?' current':'')+'" aria-label="'+label+'" aria-pressed="'+S.sel.has(id)+'" title="'+label+'" '+(taken&&!previewOnly?'disabled':'')+'>'+(c+1)+'</button>'
  }
- html+='<small class="price">'+money(priceOf(s,r))+'</small>'
+ html+='<small class="price">'+money(priceOf(s,r))+'</small></div>'
  }
- html+='</div><div class="pitch">'+(S.st.sport==='cricket'?'Cricket pitch':'Football pitch')+'</div><p class="help">'+(previewOnly?'Look around any seat without changing your tickets.':vip?'Premium seats in the gold middle tier.':'Front rows cost more. Choose up to 8 seats.')+'</p></div>';
+ html+='</div></div><div class="pitch">'+(S.st.sport==='cricket'?'Cricket pitch':'Football pitch')+'</div><p class="help">'+(previewOnly?'Look around any seat without changing your tickets.':vip?'Premium seats in the gold middle tier.':'Front rows cost more. Choose up to 8 seats.')+'</p></div>';
  html+='<div class="buyBar">'+(S.sel.size?'<div class="chips">'+selected().map(x=>'<button data-remove="'+x.id+'" aria-label="Remove '+x.label+'">'+x.label+' &middot; Nearest exit '+nearestExit(s,x.r,x.c)+icon('close')+'</button>').join('')+'</div>':'')+'<div class="buyLine"><span><small>'+S.sel.size+' seat'+(S.sel.size===1?'':'s')+'</small><strong>'+money(total())+'</strong></span><button class="cta" id="buy" '+(!S.sel.size?'disabled':'')+'>Continue '+icon('right')+'</button></div></div>';
- seatPanel.innerHTML=html;seatFixture();SeatzoUI.seats(seatPanel,initial);$('#seatScroll').scrollTop=initial?0:prevScroll;
+ seatPanel.innerHTML=html;seatFixture();SeatzoUI.seats(seatPanel,initial);seatPanel.querySelector(".seatLane").scrollLeft=initial?0:prevLeft;$('#seatScroll').scrollTop=initial?0:prevScroll;
  showLocator(s);
  if(soldOut){
   $('.seatHead h2').textContent='Preview seats';
@@ -477,8 +489,7 @@ seatPanel.onclick=e=>{
  }
  if(b.id==='buy'){
   if(!room&&b.dataset.mode!=='standalone'){
-   const menu=seatPanel.querySelector('.seatFixture select');
-   menu?.focus();try{menu?.showPicker?.()}catch{}
+   seatPanel.querySelector('.fixtureTrigger')?.click();
    return
   }
   if(S.sel.size)checkout();return

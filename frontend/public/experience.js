@@ -24,7 +24,7 @@ window.SeatzoUI=(()=>{
   }catch{key=null}
  }
  function profile(user,mod,api,eventRequest,esc,tickets){
-  mod('My profile',`<section class="memberHub"><div class="pass"><small>SEATZO MEMBER</small><h3>${esc(user.name)}</h3><p>${esc(user.email||'No email linked')}</p><p>${esc(user.phone||'No mobile number linked')}</p></div><h3>Favourite teams</h3><small>Saved on this device</small><div class="clubList tw:flex tw:flex-wrap tw:gap-2"></div><a href="/events?following=1">View team fixtures →</a><h3>Booking history</h3><div class="history">Loading…</div><button class="cta">My tickets →</button></section>`)
+  mod('My profile',`<section class="memberHub"><div class="pass"><small>SEATZO MEMBER</small><h3>${esc(user.name)}</h3><p>${esc(user.email||'No email linked')}</p><p>${esc(user.phone||'No mobile number linked')}</p></div><h3>Favourite teams</h3><small>Saved on this device</small><div class="clubList tw:flex tw:flex-wrap tw:gap-2"></div><a href="/events">Browse fixtures →</a><h3>Booking history</h3><div class="history">Loading…</div><button class="cta">My tickets →</button></section>`)
   const hub=$('.memberHub'),list=hub.querySelector('.clubList'),history=hub.querySelector('.history'),token=localStorage.t
   hub.querySelector('.cta').onclick=tickets
   loadTeams(user).then(()=>{

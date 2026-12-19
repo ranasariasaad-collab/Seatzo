@@ -108,7 +108,7 @@
     }
 
     .discover #panel .fixtureFilters button[aria-pressed=true]::before {
-        background: currentColor;
+        display:none;
     }
 
     .discover #panel .eventSearch:focus-within,
@@ -134,4 +134,73 @@
     .discover #panel #searchEvents {
         @apply tw:text-[16px];
     }
+}
+
+@media screen {
+ body.fans.boxOffice { background:#06101e;color:#f7f5ed;color-scheme:dark }
+ body.fans.boxOffice main #stage { padding:clamp(16px,3vw,36px);gap:18px;box-sizing:border-box;isolation:isolate;align-items:end }
+ body.fans.boxOffice #stage .eventIntro { min-width:0;padding:0;background:none }
+ body.fans.boxOffice #stage .eventIntro h1 { color:#fffaf0;font:800 clamp(25px,3.4vw,48px)/1.1 Manrope,sans-serif;letter-spacing:-.045em;text-shadow:0 2px 16px #000;text-wrap:balance;overflow-wrap:anywhere;margin:9px 0 13px }
+ body.fans.boxOffice #stage .eventIntro small { color:#ffdf9f }
+ body.fans.boxOffice #stage .eventIntro p { color:#f6f4ef;text-shadow:0 2px 8px #000 }
+ body.fans.boxOffice main nav { background:#0d1f33;border:1px solid #30465e;border-radius:18px;padding:6px;gap:4px }
+ body.fans.boxOffice main nav :is(button,span) { display:flex;align-items:center;justify-content:center;min-width:0;flex:1 1 0;border:0;border-radius:13px;color:#c3d1e1;background:transparent;padding:9px 4px;font-weight:700 }
+ body.fans.boxOffice main nav :is(.active,span) { color:#071321;background:linear-gradient(115deg,#ffedbf,#dfb975) }
+ body.fans.boxOffice main nav :is(.active,span):after { display:none }
+ body.fans.boxOffice #live .alert { background:#11273e;color:#d4e3ef;border:1px solid #314965;font-size:14px;line-height:1.5 }
+ body.fans.boxOffice #panel form.reservation article,
+ body.fans.boxOffice #panel :is(.bowlPlan,.standPicker,.progressRail,.practiceCheck,.scopeNotice,.summaryCard) {
+    background:#102239;color:#f6f5ee;border-color:#344c65
+ }
+ body.fans.boxOffice #panel form.reservation :is(h2,h3,label,legend,strong) { color:#f8f6f0 }
+ body.fans.boxOffice #panel form.reservation :is(small,p,.scopeNotice) { color:#c7d6e7 }
+ body.fans.boxOffice #panel form.reservation :is(input:not([type=radio],[type=checkbox]),select,textarea) { background:#081728;color:#fff;border:1px solid #49627b;color-scheme:dark }
+ body.fans.boxOffice #panel form.reservation :is(input,select):focus-visible { outline:2px solid #f1ce8b;outline-offset:2px }
+ body.fans.boxOffice #panel form.reservation .progressRail { border:none }
+ body.fans.boxOffice #panel form.reservation #timer { background:#2b2a28;color:#ffdf9f;border-color:#bc9855 }
+ body.fans.boxOffice footer,body.fans.boxOffice footer a { color:#b4c7dd;border-color:#364b63 }
+}
+@media(max-width:660px) {
+ .discover #panel .fixtureFilters { display:flex;flex-wrap:wrap }
+ .discover #panel .fixtureFilters button { flex:1 1 26% }
+ body.fans.boxOffice main nav :is(button,span){font-size:12px;white-space:normal;text-align:center}
+ body.fans.boxOffice main #stage { display:grid;grid-template-columns:minmax(0,1fr) }
+ body.fans.boxOffice main #stage .eventTools { justify-content:start;flex-wrap:wrap;max-width:100% }
+}
+
+
+@media screen {
+ body.fans.boxOffice #panel { color:#f6f5ef }
+ body.fans.boxOffice #panel :is(.fanLayout,.reservation,.cards) :is(small,label,.planKey span,summary,p),
+ body.fans.boxOffice #panel>p {color:#c3d4e7}
+ body.fans.boxOffice #panel :is(.fanLayout,.cards) :is(h2,h3),body.fans.boxOffice #panel>.spread b {color:#fffaf0}
+ body.fans.boxOffice #panel :is(.pickModes,.cards>article,.standPicker details,.standPicker .quickMatch,.standPicker input,.standPicker select,#availability,.standPicker summary) {background:#0a192b;color:#f8f6f0;border-color:#354d68}
+ body.fans.boxOffice #panel :is(.pickModes,.tierPills,.quickMatch,.paymentChoices) button,
+ body.fans.boxOffice #panel #availability button {background:#122941;color:#f6f5ef;border-color:#405671}
+ body.fans.boxOffice #panel #availability button:hover {background:#1b3857}
+ body.fans.boxOffice #panel #availability .numberTag {color:#071321}
+ body.fans.boxOffice #panel :is(.pickModes,.tierPills,.paymentChoices) button[aria-pressed=true],
+ body.fans.boxOffice #panel :is(.standPicker,.cards) .primary {background:linear-gradient(115deg,#ffedbf,#dfb975);color:#071321;border-color:#e8c98d}
+ body.fans.boxOffice #panel .quickMatch {display:grid;grid-template-columns:minmax(0,1fr) auto}
+ body.fans.boxOffice #panel .quickMatch button {white-space:nowrap;padding-inline:15px}
+ body.fans.boxOffice #panel input::placeholder {color:#a8bdd3}
+ body.fans.boxOffice #panel article.ticketCard :is(.passBanner,.passPlaces,.passGates,.passStub) small {color:inherit}
+ body.fans.boxOffice #panel .standPicker .fields {min-width:0}
+ body.fans.boxOffice #panel #choice article {background:#0a192b;color:#f7f5ed}
+ body.fans.boxOffice #panel .reservation .practiceCheck input {color-scheme:dark}
+ body.fans.boxOffice #panel .reservation .paymentChoices button {min-height:46px}
+ body.fans.boxOffice main {padding-bottom:22px}
+}
+@media(max-width:760px){
+ body.fans.boxOffice main {padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+ body.fans.boxOffice :is(button,input,a,select) {scroll-margin-bottom:90px}
+}
+
+body.fans.boxOffice #panel>.cards+article {background:#102239;color:#fffaf0;border-color:#354d68}
+body.fans.boxOffice #panel>.cards+article h2 {color:#fffaf0}
+body.fans.boxOffice #panel>.cards+article p {color:#c7d6e7}
+body.fans.boxOffice #panel>.cards+article .primary {background:#e8c98d;color:#071321}
+@media(max-width:760px){
+ body.fans.boxOffice main {padding-bottom:20px}
+ body.fans.boxOffice footer {padding-bottom:calc(98px + env(safe-area-inset-bottom))}
 }
