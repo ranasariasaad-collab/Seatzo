@@ -169,12 +169,24 @@ function offlinePass(t){
 function fanHome(){
  document.body.classList.add('discover');
  $('#stage').innerHTML='<div class="spotCopy"><small>ON THE CALENDAR</small><h1>Find your event</h1><a href="/">Explore stadiums in 3D ↗</a></div>';
+ let featuredId;
  function spotlight(x){
-  if(!x)return;
   const el=$('#stage');
+  if(!x){el.innerHTML='<h1>Explore events</h1>';return}
   if(el.dataset.feature===x.id)return;
+  featuredId=x.id;
   el.dataset.feature=x.id;
-  el.innerHTML=`<img class="spotImage" src="/venues/${encodeURIComponent(x.stadium)}.webp" alt=""><div class="spotCopy"><small>NEXT UP · ${esc(x.category)}</small><h1>${esc(x.title)}</h1><p>${esc(x.venue)} · ${esc(x.city)}</p><p>${eventDate(x.date)} · ${esc(x.time)} IST</p><div class="spotActions"><a href="?id=${x.id}">View event →</a><a href="/?room=${x.id}">Explore in 3D ↗</a></div></div>`
+  el.innerHTML=`<img class="spotImage" src="/venues/${encodeURIComponent(x.stadium)}.webp" alt=""><div class="spotCopy"><small>FEATURED · ${esc(x.category)}</small><h1>${esc(x.title)}</h1><p>${esc(x.venue)} · ${esc(x.city)}</p><p>${eventDate(x.date)} · ${esc(x.time)} IST</p><div class="spotActions"><a href="?id=${x.id}">View event →</a><a href="/?room=${x.id}">Explore in 3D ↗</a></div></div>`;
+  if(events.length>1){
+   const tools=document.createElement('div');
+   tools.className='spotNav';
+   tools.innerHTML='<button aria-label="Previous featured event">←</button><span>'+String(events.indexOf(x)+1).padStart(2,'0')+' / '+events.length+'</span><button aria-label="Next featured event">→</button>';
+   tools.querySelectorAll('button').forEach((button,i)=>button.onclick=()=>{
+    spotlight(events[(events.indexOf(x)+(i?1:-1)+events.length)%events.length]);
+    el.querySelectorAll('.spotNav button')[i]?.focus({preventScroll:true})
+   });
+   el.append(tools)
+  }
  }
  const venues=[['wembley-stadium','Wembley Stadium','London'],['eden-gardens','Eden Gardens','Kolkata'],['santiago-bernabeu','Santiago Bernabéu','Madrid']];
  const recent=Object.entries(saved()).reverse().filter(([k])=>/^[a-f0-9]{32}$/.test(k)).map(([k,v])=>'<article><h2>'+(localStorage['fav'+k]?'★ ':'')+esc(v)+'</h2><div class="row"><a class="btn" href="?id='+k+'">Open event</a><a class="btn" href="?id='+k+'&tab=Inbox">My tickets</a></div></article>').join('');
@@ -214,7 +226,7 @@ function fanHome(){
    const r=await fetch('/api/events');if(!r.ok)throw Error();
    const fresh=await r.json();
    if(!events.length||JSON.stringify(events)!==JSON.stringify(fresh)){
-    events=fresh;spotlight(events[0]);const value=filter.value;
+    events=fresh;delete $('#stage').dataset.feature;spotlight(events.find(x=>x.id===featuredId)||events[0]);const value=filter.value;
     filter.replaceChildren(new Option('All categories',''),...[...new Set(events.map(x=>x.category))].map(x=>new Option(x,x)));
     if(events.some(x=>x.category===value))filter.value=value;
    }
@@ -255,6 +267,12 @@ async function websiteOrders(cancel){
  const region=$('#orders');if(!region)return;
  const active=orders.filter(o=>o.active);
  $('#activeCount').textContent=active.length;
+ const data=$('#activeCount').parentElement;
+ let meter=data.querySelector('meter');
+ if(!meter){meter=document.createElement('meter');data.append(meter)}
+ meter.max=Math.max(1,orders.length);meter.value=active.length;
+ meter.title=active.length+' active of '+orders.length+' website bookings';
+ meter.setAttribute('aria-label',meter.title);
  $('#seatCount').textContent=active.reduce((sum,o)=>sum+o.seats.length,0);
  region.innerHTML='<div class="row spread"><h2>Website bookings</h2>'+btn('reloadOrders','Refresh')+'</div><p>Bookings from the main stadium map. Open an event above for its attendee register.</p><input type="search" placeholder="Search name, venue, date or booking ID" aria-label="Search website bookings"><div id="orderResults"></div>';
  const search=region.querySelector('input');

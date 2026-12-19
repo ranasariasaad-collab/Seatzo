@@ -994,9 +994,27 @@ function resolution(){
  const ratio=Math.min(devicePixelRatio,1.65,Math.sqrt(2400000/(w*h)));
  if(R.getPixelRatio()!==ratio)R.setPixelRatio(ratio)
 }
+let tourTime=null;
+const tourButton=document.getElementById('tourView');
+function setTour(on){
+ tourTime=on?performance.now():null;
+ tourButton.setAttribute('aria-pressed',String(on));
+ tourButton.querySelector('span').textContent=on?'Stop tour':'360° Tour'
+}
+tourButton.onclick=()=>setTour(tourTime===null);
+cv.addEventListener('pointerdown',()=>setTour(false));
+cv.addEventListener('wheel',()=>setTour(false),{passive:true});
+document.getElementById('rail').addEventListener('click',()=>setTour(false));
 function frame(stamp){requestAnimationFrame(frame);if(document.hidden)return;
  if(!$('#modal').hidden&&!tw&&!$('#modal').classList.contains('atmo'))return;
 
+ if(tourTime!==null){
+  if(S.mode!=='orbit')setTour(false);
+  else if(stamp){
+   if(!tw)O.th+=Math.min(60,Math.max(0,stamp-tourTime))*.00015;
+   tourTime=stamp
+  }
+ }
  const view=[S.mode,venueSeq,S.sec,preview?.r,preview?.c,yaw.x,yaw.y,cv.width,cv.height,cam.fov].join('/');
  if(!tw&&S.mode==='seat'&&previousView===view)return;
  if(S.mode==='orbit'&&!tw&&previousView===view&&orbitStamp===[O.th,O.ph,O.r,hov,night].join('/'))return;

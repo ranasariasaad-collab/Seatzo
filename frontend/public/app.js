@@ -43,9 +43,27 @@ document.addEventListener('keydown',e=>{
 });
 const priceOf=(sec,r)=>sec.rowPrices[r],shortDate=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
 const tierNames=['Lower tier','Upper tier','VIP suites'];
+const switcher=$('#venueStepper');
+switcher.hidden=!!room;
+switcher.querySelectorAll('button').forEach((button,i)=>{
+ button.onclick=()=>{
+  if(!S.st||room||!$('#loading').hidden)return;
+  const current=S.list.findIndex(x=>x.id===S.st.id);
+  pickStadium(S.list[(current+(i?1:-1)+S.list.length)%S.list.length])
+ }
+});
 function info(){
  const st=S.st;
  $('#info').innerHTML='<div class="sport"><i></i>'+esc(st.sport)+(profile.id==='camp'?' • Historic':'')+'</div><h1>'+esc(st.name)+'</h1><div class="sub">'+icon('location')+esc(st.city)+', '+esc(st.country)+'<u></u>'+icon('people')+st.cap.toLocaleString('en-IN')+'</div>';
+ const banner=$('#featured');
+ if(banner&&!room){banner.dataset.venue=st.id;banner.dispatchEvent(new Event('venuechange'))}
+ $('#venueIndex').textContent=String(S.list.findIndex(x=>x.id===st.id)+1).padStart(2,'0')+' / '+S.list.length;
+ const title=$('#info h1'),words=st.name.trim().split(/\s+/);
+ title.classList.toggle('longVenue',st.name.length>25);
+ if(words.length>1){
+  const last=document.createElement('span');
+  last.textContent=words.pop();title.replaceChildren(words.join(' ')+' ',last)
+ }
  $('#day').textContent=shortDate(S.date);$('#dt').value=S.date;
  document.querySelectorAll('[data-tier]').forEach(b=>{
  const tier=+b.dataset.tier,price=Math.min(...S.ev.sections.filter(x=>x.t===tier).map(x=>x.price));

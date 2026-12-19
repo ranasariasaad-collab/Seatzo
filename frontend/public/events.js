@@ -3,7 +3,14 @@
  const root=document.getElementById('featured');
  if(!root)return;
  const title=root.querySelector('strong'),when=root.querySelector('time'),info=root.querySelector('small'),book=root.querySelector('a'),prev=root.querySelector('[data-step="-1"]'),next=root.querySelector('[data-step="1"]');
- let list=[],index=0,loading=false;
+ let catalog=[],list=[],index=0,loading=false;
+ function matchVenue(){
+  const current=list[index]?.id;
+  list=catalog.filter(item=>item.stadium===root.dataset.venue);
+  index=Math.max(0,list.findIndex(item=>item.id===current));
+  show()
+ }
+ root.addEventListener('venuechange',matchVenue);
  function show(){
   const e=list[index];
   root.hidden=!e;document.getElementById('hint').hidden=!!e;
@@ -25,8 +32,7 @@
   loading=true;
   try{
    const response=await fetch('/api/events');if(!response.ok)return;
-   const items=await response.json(),current=list[index]?.id;
-   list=items;index=Math.max(0,list.findIndex(i=>i.id===current));show()
+   catalog=await response.json();matchVenue()
   }catch{}finally{loading=false}
  }
  refresh();setInterval(refresh,12000);document.addEventListener('visibilitychange',refresh);window.addEventListener('pageshow',refresh)
