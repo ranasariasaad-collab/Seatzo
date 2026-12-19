@@ -270,9 +270,45 @@ async function senderSettings(){
  <p>Google Apps Script checks every five minutes. Each booking goes to the verified address with a QR ticket PDF. Pending requests expire after 48 hours.</p>
  <div class="row">${btn('senderConnect',sender?'Replace sender':'Connect Gmail','','primary')}${btn('senderRefresh','Refresh')}${sender?btn('senderOff','Disconnect'):''}</div>`
 }
+// A native modal supplies focus containment and Escape support. Only the
+// explicit action button can resolve true, even with another dialog below it.
+function confirmAction(title,description,accept,{cancel='Go back',danger=false,rows=[]}={}){
+ if(document.querySelector('#decision'))return Promise.resolve(false)
+ return new Promise(resolve=>{
+  const dialog=document.createElement('dialog')
+  dialog.id='decision'
+  dialog.setAttribute('role','alertdialog')
+  dialog.setAttribute('aria-labelledby','decisionTitle')
+  dialog.setAttribute('aria-describedby','decisionText')
+  dialog.innerHTML=`<div class="decisionTop">
+    <img src="/seatzo.svg" alt="Seatzo" width="108" height="24">
+    <button type="button" aria-label="Close" class="decisionClose">×</button>
+   </div><h2 id="decisionTitle"></h2><p id="decisionText"></p>
+   <div class="decisionActions"><button type="button" autofocus></button><button type="button"></button></div>`
+  const [close,keep,proceed]=dialog.querySelectorAll('button')
+  dialog.querySelector('h2').textContent=title
+  dialog.querySelector('p').textContent=description
+  if(rows.length){
+   const summary=document.createElement('dl')
+   for(const [label,value] of rows){
+    const term=document.createElement('dt'),detail=document.createElement('dd')
+    term.textContent=label;detail.textContent=value;summary.append(term,detail)
+   }
+   dialog.querySelector('.decisionActions').before(summary)
+  }
+  keep.textContent=cancel;proceed.textContent=accept
+  if(danger)proceed.className='danger'
+  close.onclick=keep.onclick=()=>dialog.close()
+  proceed.onclick=()=>dialog.close('accepted')
+  dialog.onkeydown=ev=>ev.stopPropagation()
+  dialog.onclose=()=>{dialog.remove();resolve(dialog.returnValue==='accepted')}
+  document.body.append(dialog);dialog.showModal()
+  if(SeatzoDeck.motion())gsap.from(dialog,{opacity:0,y:12,scale:.97,duration:.24,ease:'power2.out',clearProps:'opacity,transform'})
+ })
+}
 async function connectSender(){
  const current=await ownerRequest('delivery');
- if(current.sender&&!confirm('Replace the current sender? The previous connection will stop.'))return;
+ if(current.sender&&!await confirmAction('Replace sender?', 'The previous email connection will stop.', 'Replace sender'))return;
  const {script}=await ownerRequest('delivery',{action:'connect'});
  pop(`<h2>Connect Gmail</h2><ol><li>Copy the private code below.</li><li>Open <a target="_blank" rel="noreferrer" href="https://script.google.com/home/projects/create"><b>Google Apps Script ↗</b></a> in your sending account.</li><li>Replace the default code, save, choose <b>connectSeatzo</b> and click Run.</li><li>Review permissions and authorize sending. Return here and refresh the sender status.</li></ol><p>Starts sending pending reservations. Keep this project private. Never share this code or add it to GitHub.</p><textarea readonly aria-label="Private sender code" style="width:100%;height:110px"></textarea><button id="copySender" class="primary">Copy private code</button>`);
  const box=$('#sheet textarea');box.value=script;
@@ -708,7 +744,12 @@ const share=(title,url)=>pop(`<h2>${title}</h2><input readonly value="${esc(url)
 async function hold(seats,fromMap=false){
  if(e.own){
   if(e.own.seats.join(',')===seats.join(',')){$('dialog').close();tab='Checkout';render();return}
-  if(!confirm('Replace your current seat hold with this selection?'))return;
+  const original=e.own.order
+  const describe=keys=>keys.map(k=>/^\d+-\d+-\d+$/.test(k)&&e.stands[k.split('-')[0]]?label(k):'Unknown seat').join(' · ')
+  if(!await confirmAction('Switch seats?', 'Replacing your hold releases your current seats. Keeping them leaves the original timer running.', 'Replace hold',{
+   cancel:'Keep current seats',rows:[['Current hold',describe(e.own.seats)],['New selection',describe(seats)]]
+  }))return
+  if(e.own?.order!==original){note('Your hold changed. Review available seats again.');return}
  }
  const body={seats,replace:e.own?.order};
  if(!fromMap)body.quote=seats.map(k=>{const [i,r]=k.split('-');return e.stands[i].rowPrices[r]});
@@ -732,13 +773,13 @@ async function action(a,v){
  if(a==='offline')return offlinePass(e.mine.find(t=>t.id===v));
  if(a==='senderConnect')return connectSender();
  if(a==='senderRefresh')return senderSettings();
- if(a==='senderOff'&&confirm('Stop email delivery?')){await ownerRequest('delivery',{action:'stop'});return senderSettings()}
+ if(a==='senderOff'&&await confirmAction('Stop email delivery?', 'Ticket emails will stop until you reconnect a sender.', 'Disconnect',{danger:true})){await ownerRequest('delivery',{action:'stop'});return senderSettings()}
  if(a==='reloadOrders')return websiteOrders();
- if(a==='cancelOrder'&&confirm('Cancel the entire booking and release its seats?'))return websiteOrders(v);
+ if(a==='cancelOrder'&&await confirmAction('Cancel booking?', 'All seats in booking '+v+' will be released.', 'Cancel booking',{cancel:'Keep booking',danger:true}))return websiteOrders(v);
  if(a==='publish'){await change('publish',{visible:!e.published});note(e.published?'Published':'Removed from homepage')}
  if(a==='refreshSheet'){await sync();render()}
  if(a==='copyScript')await copyScript();
- if(a==='sheetOff'&&confirm('Revoke this connection? Existing sheet records will remain.'))await change(a);
+ if(a==='sheetOff'&&await confirmAction('Disconnect sheet?', 'Existing sheet records will remain.', 'Disconnect',{danger:true}))await change(a);
  if(a==='tab'){
   if(!await sync())return;
   tab=v;render();window.scrollTo(0,0);
@@ -760,9 +801,9 @@ async function action(a,v){
  
  if(a==='wait'||a==='leave'){await change('wait',{i:+v,leave:a==='leave'});note(a==='wait'?'Watching for released seats':'Left waitlist')}
  if(a==='transfer'){const r=await api(a,{ticket:v});share('One-time transfer',base+'#invite='+r.invite)}
- if(a==='cancel'&&confirm('Cancel this reservation and release the seat?'))await change(a,{ticket:v});
- if(a==='gateKey'&&confirm('Revoke all gate staff links?'))await change(a);
- if(a==='delete'&&confirm('Delete this empty event? Events with reservations can only be unlisted.')){await api(a);const x=saved();delete x[id];localStorage.rooms=JSON.stringify(x);location.href='/admin'}
+ if(a==='cancel'&&await confirmAction('Cancel reservation?', 'This will release your seat.', 'Cancel reservation',{cancel:'Keep ticket',danger:true}))await change(a,{ticket:v});
+ if(a==='gateKey'&&await confirmAction('Revoke gate links?', 'All existing gate staff links will stop working.', 'Revoke links',{danger:true}))await change(a);
+ if(a==='delete'&&await confirmAction('Delete event?', 'This cannot be undone. Events with reservations can only be unlisted.', 'Delete event',{danger:true,rows:[['Event',e.title]]})){await api(a);const x=saved();delete x[id];localStorage.rooms=JSON.stringify(x);location.href='/admin'}
  const t=e.mine.find(x=>x.id===v);
  if(a==='route')route(t);
  if(a==='qr'){const r=await api('qr',{order:t.order,ticket:v});pop(`<h2>Entry gate ${Number(t.entryGate)}</h2><p>Nearest exit gate ${Number(t.exitGate)}</p><p>${label(t.seat)}</p><img alt="Pass QR" src="${r.image}"><p class="scopeNotice">Seatzo check-in only. Not valid for venue entry.</p><small>${t.code}</small>${btn('copy','Copy code',t.code)}`)}

@@ -41,7 +41,7 @@ window.SeatzoOps=(()=>{
    if(x.date===day)return message.textContent='Already scheduled for this date.'
    const hit=conflict(x,day)
    if(hit)return message.textContent='This slot belongs to '+hit.title
-   if(!confirm('Move '+x.title+' from '+x.date+' to '+day+' at '+x.time+' IST?'))return
+   if(!await confirmAction('Move match?',x.title,'Move match',{rows:[['Current date',x.date],['New date',day+' · '+x.time+' IST']]}))return
    try{await api('move',{id:x.id,previous:x.date+'T'+x.time,date:day});location.reload()}catch(err){message.textContent=err.message}
   }
   function draw(){

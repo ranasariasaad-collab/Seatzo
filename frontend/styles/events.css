@@ -204,3 +204,26 @@ body.fans.boxOffice #panel>.cards+article .primary {background:#e8c98d;color:#07
  body.fans.boxOffice main {padding-bottom:20px}
  body.fans.boxOffice footer {padding-bottom:calc(98px + env(safe-area-inset-bottom))}
 }
+
+body dialog#decision {
+ margin:auto;inset:0;width:min(450px,calc(100vw - 28px));max-width:none;max-height:88dvh;
+ padding:clamp(18px,4vw,28px);box-sizing:border-box;overflow:auto;overscroll-behavior:contain;
+ color:#faf7ec;background:radial-gradient(ellipse at top left,#1a334e,transparent 75%),#081628;
+ border:1px solid #e4c38c66;border-radius:24px;box-shadow:0 22px 88px #0009;color-scheme:dark
+}
+#decision::backdrop {background:#020813bc;backdrop-filter:blur(7px)}
+#decision .decisionTop {display:flex;align-items:center;justify-content:space-between}
+#decision #decisionTitle {font:800 clamp(23px,5vw,30px)/1.18 Manrope,sans-serif;margin:18px 0 10px;color:#fffbef;letter-spacing:-.04em}
+#decision #decisionText {font-size:15px;line-height:1.55;color:#c6d6e8;margin:0}
+#decision dl {padding:14px 16px;background:#071422ba;border:1px solid #344961;border-radius:14px;max-height:28dvh;overflow:auto}
+#decision dt {color:#eecf92;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+#decision dd {margin:4px 0 0;font-size:14px;color:#f8f6f0;overflow-wrap:anywhere}
+#decision dd+dt {border-top:1px solid #30465d;padding-top:10px;margin-top:10px}
+#decision .decisionActions {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+body #decision button {background:#152942;color:#f9fafc;border-radius:14px;border:1px solid #50657a;padding:10px 8px;min-height:46px;min-width:0;font-size:14px;font-weight:750;white-space:normal}
+body #decision .decisionClose {border-radius:50%;width:42px;min-height:42px;padding:0;font:24px/1 sans-serif;flex:none}
+body #decision .decisionActions button:last-child {background:linear-gradient(110deg,#ffedbf,#e3bc75);color:#071321;border-color:#ffdc95}
+body #decision .decisionActions button.danger {background:#ffb6a7;color:#391810;border-color:#ffb6a7}
+body #decision button:hover {filter:brightness(1.14)}
+body #decision button:focus-visible {outline:2px solid #e9cb8d;outline-offset:3px}
+@media(max-width:410px){#decision .decisionActions{grid-template-columns:1fr}}
