@@ -174,7 +174,7 @@ window.SeatzoDeck=(()=>{
    }
    if(!list.children.length)list.textContent='No matches'
   }
-  box.oninput=draw;box.onkeydown=e=>{if(e.key==='Enter')list.querySelector('button')?.click()}
+  box.oninput=draw;box.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();e.stopPropagation();if(!e.repeat)list.querySelector('button')?.click()}}
   draw();box.focus()
   if(!data.length)fetch('/api/events').then(r=>r.json()).then(x=>{if(Array.isArray(x)){data=x;draw()}}).catch(()=>{})
  }
