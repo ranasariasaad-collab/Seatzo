@@ -379,3 +379,33 @@ button[aria-busy=true]{cursor:progress;outline:2px solid var(--flare);outline-of
  body #lightMode button.active{background:#f6eddc;color:#0a1828}
  body .viewGrid>div{background:#122337;border-color:#9fb8cc42}
 }
+
+@media screen{
+ #modal.compareDialog .card{width:min(740px,94vw);max-width:94vw;padding:clamp(16px,3vw,30px);border:1px solid #e7cb923b;border-radius:24px;background:linear-gradient(140deg,#182b40,#081423 70%);box-shadow:0 28px 100px #0008}
+ #modal.compareDialog .card:has(.viewGrid>div:only-child){width:min(490px,94vw)}
+ #modal.compareDialog #dialogTitle{font-size:clamp(23px,3vw,30px);margin:0 42px 12px 0;letter-spacing:-.035em}
+ .pinSummary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#c5d2de;font-size:13px;margin-bottom:18px}
+ .pinSummary span{color:#f4daa6;background:#efd09c12;padding:5px 10px;border-radius:22px;font-weight:800}
+ #modal .viewGrid{gap:14px}
+ #modal .viewGrid>div{padding:10px;min-width:0;border:1px solid #ffffff24;border-radius:18px;background:#142438}
+ #modal .viewGrid>div:only-child{grid-column:1/-1}
+ .seatPhoto{position:relative;border-radius:11px;overflow:hidden}
+ #modal .seatPhoto img{width:100%;aspect-ratio:13/8;margin:0;object-fit:cover}
+ .seatPhoto span{position:absolute;bottom:10px;left:10px;background:#04101fe6;color:#ffe3ad;border:1px solid #f7d3944d;border-radius:20px;font-size:12px;font-weight:800;padding:6px 11px}
+ .seatFacts,.seatActions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+ .seatFacts{margin:14px 4px 5px;font-size:15px}
+ .seatFacts b{font-size:18px;color:#f7da9e}
+ #modal .viewGrid small{color:#bccbde;margin:0 4px;font-size:12px}
+ .seatActions{margin-top:14px}
+ #modal .seatActions button{padding:0 14px;min-height:42px;border-radius:11px;font:800 13px Manrope,sans-serif;border:1px solid #ffffff26;color:#dae4f0}
+ #modal .seatActions [data-open]{flex:1;display:flex;align-items:center;justify-content:center;gap:9px;background:linear-gradient(110deg,#ffedc2,#dfbd7c);color:#0b1826}
+ #modal .seatActions [data-drop]:hover{color:#ffccc5;background:#ff897916}
+ #modal .seatActions button:focus-visible{outline:2px solid var(--peach);outline-offset:2px}
+ @media(max-width:640px){#modal .viewGrid{grid-template-columns:1fr}#modal .viewGrid>div:not(:only-child) img{aspect-ratio:2.3}}
+ @media(hover:hover) and (prefers-reduced-motion:no-preference){
+  #modal .viewGrid>div:hover{border-color:#d5b77f99}
+  .seatPhoto img,.seatActions span{transition:scale .5s,translate .3s}
+  .seatPhoto:hover img{scale:1.045}
+  .seatActions button:hover span{translate:2px -2px}
+ }
+}

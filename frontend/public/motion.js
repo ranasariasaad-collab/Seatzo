@@ -84,7 +84,10 @@
   dialog(root){
    sequence('dialog',tl=>{
     enter(tl,all('h2,.arenaHeader,.tabs,.passBanner',root).slice(0,4),{y:8,duration:.3});
-    enter(tl,all('.viewGrid>div',root),{y:18,scale:.965,duration:.42},.06,.07)
+    enter(tl,all('.pinSummary',root),{x:-10,duration:.3},.04);
+    enter(tl,all('.viewGrid>div',root),{y:14,scale:.975,duration:.42},.06,.065);
+    enter(tl,all('.seatPhoto img',root),{scale:1.1,duration:.68},.08,.065);
+    enter(tl,all('.seatFacts,.seatActions',root),{y:6,duration:.32},.13,.035)
    })
   }
  };

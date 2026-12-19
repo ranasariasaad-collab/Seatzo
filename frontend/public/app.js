@@ -259,10 +259,29 @@ $('#compare').onclick=()=>{
  updatePin();showViews()
 };
 function showViews(){
- mod('Compare seats','<p>Pin another seat from the same stadium to compare views.</p><div class="viewGrid">'+savedViews.map((x,i)=>'<div><img src="'+x.image+'" alt="Section '+x.no+'"><strong>'+x.no+' · R'+(x.r+1)+' · S'+(x.c+1)+'</strong><p>'+money(x.price)+'</p><button data-open="'+i+'">View</button> <button data-drop="'+i+'">Remove</button></div>').join('')+'</div>');
+ const count=savedViews.length;
+ const lowest=Math.min(...savedViews.map(x=>x.price));
+ const cards=savedViews.map((x,i)=>{
+  const label='Section '+esc(String(x.no))+' · Row '+(x.r+1)+' · Seat '+(x.c+1);
+  const diff=x.price-lowest;
+  return '<div><div class="seatPhoto"><img src="'+x.image+'" alt="View from '+label+'"><span>Section '+esc(String(x.no))+'</span></div>'+
+   '<div class="seatFacts"><strong>Row '+(x.r+1)+' · Seat '+(x.c+1)+'</strong><b>'+money(x.price)+'</b></div>'+
+   (count>1?'<small>'+(diff?'+'+money(diff)+' vs lowest':savedViews.every(v=>v.price===lowest)?'Same price':'Lowest price')+'</small>':'')+
+   '<div class="seatActions"><button data-open="'+i+'" aria-label="View '+label+'">View seat <span aria-hidden="true">↗</span></button>'+
+   '<button data-drop="'+i+'" aria-label="Remove '+label+'">Remove</button></div></div>'
+ }).join('');
+ const tip=count===1?'Pin another seat to compare views.':count===4?'Remove a view to pin another seat.':'Compare sightlines and prices.';
+ mod('Compare seats','<div class="pinSummary"><span>'+count+' / 4 pinned</span>'+tip+'</div><div class="viewGrid">'+cards+'</div>','compareDialog');
  mc.onclick=ev=>{
   const b=ev.target.closest('button');if(!b)return;
-  if('drop' in b.dataset){savedViews.splice(+b.dataset.drop,1);updatePin();return savedViews.length?showViews():dismiss()}
+  if('drop' in b.dataset){
+   const index=+b.dataset.drop;
+   savedViews.splice(index,1);updatePin();
+   if(!savedViews.length)return dismiss();
+   showViews();
+   mc.querySelectorAll('[data-drop]')[Math.min(index,savedViews.length-1)].focus();
+   return
+  }
   const x=savedViews[+b.dataset.open];if(!x)return;
   if(x.i!==S.sec&&S.sel.size)return toast('Clear your seat selection before switching sections.');
   dismiss();
