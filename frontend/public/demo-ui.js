@@ -80,6 +80,15 @@ const workspaceIcons={
  Book:'M5 4h14v9H5zM3 11v7h18v-7M6 18v3m12-3v3',
  Inbox:'M3 13l3-9h12l3 9v7H3zM3 13h6l1 3h4l1-3h6'
 };
+let lastPanel;
+function revealPanel(panel){
+ if(!panel||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const children=Array.from(panel.children).filter(node=>!node.hidden).slice(0,6);
+ children.forEach((node,i)=>{
+  node.animate([{opacity:.28,translate:'0 10px'},{opacity:1,translate:'0 0'}],
+   {duration:320,delay:Math.min(i,4)*38,fill:'backwards',easing:'cubic-bezier(.16,1,.3,1)'})
+ })
+}
 function workspaceNav(selector){
  for(const button of document.querySelectorAll(selector)){
   const path=workspaceIcons[button.dataset.section||button.dataset.v];
@@ -212,7 +221,7 @@ function fanHome(){
  for(const chip of document.querySelectorAll('[data-kind]'))chip.onclick=()=>{
   kind=chip.dataset.kind;
   for(const item of document.querySelectorAll('[data-kind]'))item.setAttribute('aria-pressed',String(item===chip));
-  draw()
+  draw();revealPanel($('#upcoming'))
  };
  function draw(){
   const matches=events.filter(fixtureFilter).filter(x=>(!filter.value||x.category===filter.value)&&[x.title,x.venue,x.category,x.city].join(' ').toLowerCase().includes(query.value.trim().toLowerCase()));
@@ -339,7 +348,8 @@ async function home(){
    button.setAttribute('aria-pressed',String(current));
    document.getElementById(button.dataset.section).hidden=!current
   }
-  $('.workspace').hidden=!['eventLibrary','createBox'].includes(selected.dataset.section)
+  $('.workspace').hidden=!['eventLibrary','createBox'].includes(selected.dataset.section);
+  revealPanel(document.getElementById(selected.dataset.section))
  }
  for(const button of sections)button.onclick=()=>showSection(button);
  workspaceNav('.opLinks button');
@@ -655,7 +665,8 @@ function render(){
    await img.decode();slot.replaceChildren(img)
   }catch{slot.textContent='QR unavailable. Tap Show QR to retry.'}
  });
- bindGuide();live()
+ bindGuide();live();
+ if(lastPanel!==tab){revealPanel($('#panel'));lastPanel=tab}
 }
 let seq=0;
 async function sync(){const n=++seq,x=await api('view');if(n!==seq)return false;e=x;if(e.admin&&e.sheet?.pairs?.length)localStorage.ssCategories=JSON.stringify(e.sheet.pairs);clock=e.now-Date.now();return true}

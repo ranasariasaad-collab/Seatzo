@@ -994,6 +994,24 @@ function resolution(){
  const ratio=Math.min(devicePixelRatio,1.65,Math.sqrt(2400000/(w*h)));
  if(R.getPixelRatio()!==ratio)R.setPixelRatio(ratio)
 }
+// Follow a short arc in world space. User input always takes control immediately.
+let entrance=null;
+function startEntrance(){
+ if(reduceMotion()||document.hidden)return;
+ entrance={start:performance.now(),angle:O.th,tilt:O.ph,radius:O.r};
+}
+function advanceEntrance(now){
+ if(!entrance)return;
+ if(tw||drag||S.mode!=='orbit'||reduceMotion()){entrance=null;return}
+ const t=Math.min(1,Math.max(0,(now-entrance.start)/1350));
+ const left=(1-t)**3*(1+2*t);
+ O.th=entrance.angle-.54*left;
+ O.ph=entrance.tilt+.31*left;
+ O.r=entrance.radius*(1+.2*left);
+ if(t===1)entrance=null
+}
+function cancelEntrance(){entrance=null}
+for(const type of ['pointerdown','wheel','keydown','resize','blur'])window.addEventListener(type,cancelEntrance,{capture:true,passive:true});
 let tourTime=null;
 const tourButton=document.getElementById('tourView');
 function setTour(on){
@@ -1008,6 +1026,7 @@ document.getElementById('rail').addEventListener('click',()=>setTour(false));
 function frame(stamp){requestAnimationFrame(frame);if(document.hidden)return;
  if(!$('#modal').hidden&&!tw&&!$('#modal').classList.contains('atmo'))return;
 
+ advanceEntrance(stamp??performance.now());
  if(tourTime!==null){
   if(S.mode!=='orbit')setTour(false);
   else if(stamp){
@@ -1466,6 +1485,7 @@ function updateAppearance(){
  if(inside||exterior){$('#tag').hidden=true}
 }
 function resetOrbit(instant=false,outside=false){
+ cancelEntrance();
  if(!G||S.mode!=='orbit')return;
  previousView='';exterior=outside;hov=null;O.th=outside?1.49:1.02;O.ph=outside?(innerWidth<innerHeight?1.255:1.42):.67;
  O.r=fit();O.y=G.userData.top*(outside?.55:.47);lastT=performance.now();paint();updateAppearance();

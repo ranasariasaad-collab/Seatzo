@@ -23,7 +23,11 @@
   prev.hidden=next.hidden=list.length<2;
   for(const b of [prev,next])b.title=(index+1)+' of '+list.length;
  }
- function step(n){if(list.length){index=(index+n+list.length)%list.length;show()}}
+ function step(n){if(list.length){index=(index+n+list.length)%list.length;show();
+  if(list.length>1&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   book.getAnimations().forEach(a=>a.cancel());
+   book.animate([{opacity:.35,transform:'translateX('+(n*18)+'px)'},{opacity:1,transform:'translateX(0)'}],{duration:310,easing:'cubic-bezier(.2,.8,.2,1)'})
+  }}}
  prev.onclick=()=>step(-1);next.onclick=()=>step(1);
  let x;root.addEventListener('touchstart',evt=>x=evt.touches[0].clientX,{passive:true});
  root.addEventListener('touchend',evt=>{const d=evt.changedTouches[0].clientX-x;if(Math.abs(d)>45){if(evt.cancelable)evt.preventDefault();step(d>0?-1:1)}},{passive:false});
