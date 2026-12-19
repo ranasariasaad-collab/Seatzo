@@ -1,6 +1,27 @@
+.logo,.brand {
+    @apply tw:inline-flex tw:items-center;
+    line-height: 1;
+}
 
-.logo,.brand{@apply tw:inline-flex tw:items-center;line-height:1}
-body .szBrand{@apply tw:block;width:clamp(115px,14vw,158px);@apply tw:h-auto tw:max-w-full tw:rounded-none tw:object-contain tw:m-0;}
-body .ticketCard .szBrand{@apply tw:w-[112px];margin:0 0 18px}
-@media(max-width:600px){body .szBrand{@apply tw:w-[114px];}}
-@media(max-width:360px){body .szBrand{@apply tw:w-[98px];}}
+body .szBrand {
+    @apply tw:block;
+    width: clamp(115px,14vw,158px);
+    @apply tw:h-auto tw:max-w-full tw:rounded-none tw:object-contain tw:m-0;
+}
+
+body .ticketCard .szBrand {
+    @apply tw:w-[112px];
+    margin: 0 0 18px;
+}
+
+@media(max-width:600px) {
+    body .szBrand {
+        @apply tw:w-[114px];
+    }
+}
+
+@media(max-width:360px) {
+    body .szBrand {
+        @apply tw:w-[98px];
+    }
+}

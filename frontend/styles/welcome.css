@@ -1,60 +1,221 @@
 @import "./tokens.css";
-@font-face{font-family:Manrope;src:url(/manrope.woff2);font-weight:200 800;font-display:swap}
-*{box-sizing:border-box}
+
+@font-face {
+    font-family: Manrope;
+    src: url(/manrope.woff2);
+    font-weight: 200 800;
+    font-display: swap;
+}
+
+* {
+    box-sizing: border-box;
+}
+
 @layer base {
- a{color:inherit;text-decoration:none}
- a:focus-visible{outline:2px solid var(--tw-color-champagne);outline-offset:5px}
-}
-:root{--gold:var(--tw-color-champagne)}
-.scene:after{@apply tw:absolute tw:inset-0 tw:pointer-events-none;content:'';background:linear-gradient(90deg,#06101e 25%,#06101edb 34%,transparent 68%),linear-gradient(#06101eb8,transparent 35%,#06101e30 57%,#06101e 96%)}
-header svg{@apply tw:text-champagne;}
-.label,h2{@apply tw:flex tw:items-center tw:gap-4 tw:text-[11px] tw:font-extrabold tw:tracking-[.22em] tw:uppercase tw:max-[741px]:text-[10px];}
-.label:before,h2:after{@apply tw:w-9 tw:h-px tw:bg-current;content:''}
-.enter{background:linear-gradient(115deg,#fff0c9,#dfb772)}
-.enter span,.venues a:after{font:24px Arial}
-h2{@apply tw:mt-0 tw:mb-4 tw:text-[#e2e7ee];}
-h2:after{@apply tw:flex-1 tw:bg-white/20;}
-.venues a{@apply tw:flex tw:flex-1 tw:items-center tw:gap-4 tw:p-2.5 tw:rounded-[15px] tw:max-[961px]:gap-[9px] tw:max-[961px]:text-[13px] tw:max-[741px]:px-0 tw:max-[741px]:py-1.5 tw:max-[741px]:gap-4 tw:max-[741px]:text-[15px];}
-.venues img{@apply tw:w-[clamp(64px,6.5vw,110px)] tw:aspect-[1.5] tw:object-cover tw:rounded-[9px] tw:max-[741px]:w-[76px];}
-.venues a:after{@apply tw:ml-auto tw:text-champagne tw:text-[20px] tw:max-[961px]:hidden tw:max-[741px]:block;content:'↗'}
-small{@apply tw:block tw:mt-[5px] tw:text-[#abb9cc];}
-@media(max-width:740px){
- .scene:after{background:linear-gradient(#06101e 10%,transparent 29%,#06101e33 40%,#06101e 70%)}
-}
-@media(prefers-reduced-motion:no-preference){
- a,.enter span,.venues a:after{transition:color .25s,background-color .25s,translate .3s,box-shadow .3s}
- header a:hover,.venues a:hover{color:var(--gold)}
- .venues a:hover{background:#ffffff09}
- .venues a:hover:after{translate:3px -3px}
- .enter:hover{box-shadow:0 8px 32px #ffda8226;translate:0 -2px}
- .enter:hover span{translate:5px}
+    a {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    a:focus-visible {
+        outline: 2px solid var(--tw-color-champagne);
+        outline-offset: 5px;
+    }
 }
 
-.stadiumArt{mask-image:linear-gradient(90deg,transparent,#000 24%)}
-.stadiumArt img,.stadiumArt svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.stadiumArt img{filter:saturate(.82)}
-.stadiumArt svg{visibility:hidden;mix-blend-mode:screen}
-.trail{filter:blur(5px)}
-.beam{transform-origin:0 0}
-
-h1 svg{position:absolute;width:80%;bottom:-.13em;right:0;height:.16em;overflow:visible;fill:none;stroke:#eed197;stroke-linecap:round;stroke-width:2;stroke-dasharray:1}
-
-@media(max-width:740px){
- .stadiumArt{mask-image:none}
-}
-@media(prefers-reduced-motion:no-preference){
- .enter:before{content:"";position:absolute;inset:0 auto 0 0;width:30%;background:linear-gradient(90deg,transparent,#ffffff94,transparent);transform:skew(-18deg) translateX(-180%);animation:spark 3.8s .7s infinite}
- @keyframes spark{20%,100%{transform:skew(-18deg) translateX(460%)}}
- header svg,.venues img{transition:transform .45s cubic-bezier(.16,.83,.3,1),box-shadow .4s}
- header a:hover svg{transform:rotate(-15deg) scale(1.14)}
- .venues a:is(:hover,:focus-visible) img{transform:translateY(-3px) scale(1.06);box-shadow:0 8px 20px #02071473,0 0 0 1px #eed19777}
+:root {
+    --gold: var(--tw-color-champagne);
 }
 
+.scene:after {
+    @apply tw:absolute tw:inset-0 tw:pointer-events-none;
+    content: '';
+    background: linear-gradient(90deg,#06101e 25%,#06101edb 34%,transparent 68%),linear-gradient(#06101eb8,transparent 35%,#06101e30 57%,#06101e 96%);
+}
 
+header svg {
+    @apply tw:text-champagne;
+}
 
-@media(prefers-reduced-motion:no-preference){
- .enter span{animation:guideArrow 1.9s ease-in-out infinite}
- @keyframes guideArrow{0%,65%,100%{transform:translateX(0)}35%{transform:translateX(8px)}}
- .label:before{animation:signal 2.8s ease-in-out infinite;transform-origin:left}
- @keyframes signal{50%{transform:scaleX(.45);opacity:.55}}
+.label,h2 {
+    @apply tw:flex tw:items-center tw:gap-4 tw:text-[11px] tw:font-extrabold tw:tracking-[.22em] tw:uppercase tw:max-[741px]:text-[10px];
+}
+
+.label:before,h2:after {
+    @apply tw:w-9 tw:h-px tw:bg-current;
+    content: '';
+}
+
+.enter {
+    background: linear-gradient(115deg,#fff0c9,#dfb772);
+}
+
+.enter span,.venues a:after {
+    font: 24px Arial;
+}
+
+h2 {
+    @apply tw:mt-0 tw:mb-4 tw:text-[#e2e7ee];
+}
+
+h2:after {
+    @apply tw:flex-1 tw:bg-white/20;
+}
+
+.venues a {
+    @apply tw:flex tw:flex-1 tw:items-center tw:gap-4 tw:p-2.5 tw:rounded-[15px] tw:max-[961px]:gap-[9px] tw:max-[961px]:text-[13px] tw:max-[741px]:px-0 tw:max-[741px]:py-1.5 tw:max-[741px]:gap-4 tw:max-[741px]:text-[15px];
+}
+
+.venues img {
+    @apply tw:w-[clamp(64px,6.5vw,110px)] tw:aspect-[1.5] tw:object-cover tw:rounded-[9px] tw:max-[741px]:w-[76px];
+}
+
+.venues a:after {
+    @apply tw:ml-auto tw:text-champagne tw:text-[20px] tw:max-[961px]:hidden tw:max-[741px]:block;
+    content: '↗';
+}
+
+small {
+    @apply tw:block tw:mt-[5px] tw:text-[#abb9cc];
+}
+
+@media(max-width:740px) {
+    .scene:after {
+        background: linear-gradient(#06101e 10%,transparent 29%,#06101e33 40%,#06101e 70%);
+    }
+}
+
+@media(prefers-reduced-motion:no-preference) {
+    a,.enter span,.venues a:after {
+        transition: color .25s,background-color .25s,translate .3s,box-shadow .3s;
+    }
+
+    header a:hover,.venues a:hover {
+        color: var(--gold);
+    }
+
+    .venues a:hover {
+        background: #ffffff09;
+    }
+
+    .venues a:hover:after {
+        translate: 3px -3px;
+    }
+
+    .enter:hover {
+        box-shadow: 0 8px 32px #ffda8226;
+        translate: 0 -2px;
+    }
+
+    .enter:hover span {
+        translate: 5px;
+    }
+}
+
+.stadiumArt {
+    mask-image: linear-gradient(90deg,transparent,#000 24%);
+}
+
+.stadiumArt img,.stadiumArt svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.stadiumArt img {
+    filter: saturate(.82);
+}
+
+.stadiumArt svg {
+    visibility: hidden;
+    mix-blend-mode: screen;
+}
+
+.trail {
+    filter: blur(5px);
+}
+
+.beam {
+    transform-origin: 0 0;
+}
+
+h1 svg {
+    position: absolute;
+    width: 80%;
+    bottom: -.13em;
+    right: 0;
+    height: .16em;
+    overflow: visible;
+    fill: none;
+    stroke: #eed197;
+    stroke-linecap: round;
+    stroke-width: 2;
+    stroke-dasharray: 1;
+}
+
+@media(max-width:740px) {
+    .stadiumArt {
+        mask-image: none;
+    }
+}
+
+@media(prefers-reduced-motion:no-preference) {
+    .enter:before {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 30%;
+        background: linear-gradient(90deg,transparent,#ffffff94,transparent);
+        transform: skew(-18deg) translateX(-180%);
+        animation: spark 3.8s .7s infinite;
+    }
+
+    @keyframes spark {
+        20%,100% {
+            transform: skew(-18deg) translateX(460%);
+        }
+    }
+
+    header svg,.venues img {
+        transition: transform .45s cubic-bezier(.16,.83,.3,1),box-shadow .4s;
+    }
+
+    header a:hover svg {
+        transform: rotate(-15deg) scale(1.14);
+    }
+
+    .venues a:is(:hover,:focus-visible) img {
+        transform: translateY(-3px) scale(1.06);
+        box-shadow: 0 8px 20px #02071473,0 0 0 1px #eed19777;
+    }
+}
+
+@media(prefers-reduced-motion:no-preference) {
+    .enter span {
+        animation: guideArrow 1.9s ease-in-out infinite;
+    }
+
+    @keyframes guideArrow {
+        0%,65%,100% {
+            transform: translateX(0);
+        }
+
+        35% {
+            transform: translateX(8px);
+        }
+    }
+
+    .label:before {
+        animation: signal 2.8s ease-in-out infinite;
+        transform-origin: left;
+    }
+
+    @keyframes signal {
+        50% {
+            transform: scaleX(.45);
+            opacity: .55;
+        }
+    }
 }
