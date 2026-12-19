@@ -3,14 +3,15 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="canonical" href="{{BASE}}/">
 <title>Seatzo — Explore stadiums in 3D</title>
+<link rel="stylesheet" href="/ui/welcome.css?v=tw1">
 <meta name="description" content="Explore stadiums in 3D, compare seat views and discover upcoming practice matches.">
 <meta name="theme-color" content="#071321">
 <link rel="icon" href="/seatzo-mark.svg"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/welcome.css?v=showtime">
+
 <script defer src="/vendor/gsap.min.js?v=3.15.1"></script><script defer src="/welcome.js?v=showtime"></script>
-</head><body>
-<div class="scene" aria-hidden="true">
- <div class="stadiumArt">
+</head><body class="tw:m-0 tw:flex tw:min-h-svh tw:flex-col tw:bg-midnight tw:px-[6vw] tw:font-sans tw:text-[15px] tw:font-semibold tw:text-ivory">
+<div class="scene tw:pointer-events-none tw:absolute tw:inset-0 tw:-z-10 tw:overflow-hidden tw:max-[741px]:h-[650px]" aria-hidden="true">
+ <div class="stadiumArt tw:absolute tw:-right-[7%] tw:h-full tw:w-[82%] tw:overflow-hidden tw:max-[961px]:-right-[22%] tw:max-[961px]:w-[92%] tw:max-[741px]:top-16 tw:max-[741px]:-right-[7%] tw:max-[741px]:h-[400px] tw:max-[741px]:w-[114%]">
   <img src="/bowl.jpg" fetchpriority="high" alt="">
   <svg viewBox="0 0 1280 900" preserveAspectRatio="xMidYMid slice" focusable="false">
    <defs>
@@ -33,20 +34,20 @@
   </svg>
  </div>
 </div>
-<header><img src="/seatzo.svg?v=gold" alt="Seatzo" width="144" height="29">
-<a href="/events"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM15 5v3m0 2v4m0 2v3"/></svg>Browse events</a></header>
-<main>
-<div class="label">3D stadium explorer</div>
-<h1><span>See it from</span><em>your seat.<svg aria-hidden="true" viewBox="0 0 360 24" preserveAspectRatio="none"><path pathLength="1" d="M3 19 Q151 -5 356 12"/></svg></em></h1>
-<p>Step inside the stadium. Compare the view from different stands before you book.</p>
-<a class="enter" href="/?s=narendra-modi-stadium">Enter stadium <span aria-hidden="true">→</span></a>
+<header class="tw:flex tw:items-center tw:justify-between tw:py-[clamp(20px,4vh,46px)]"><img class="tw:max-[741px]:h-auto tw:max-[741px]:w-[108px]" src="/seatzo.svg?v=gold" alt="Seatzo" width="144" height="29">
+<a class="tw:flex tw:items-center tw:gap-2.5 tw:py-2.5 tw:text-[14px] tw:max-[741px]:gap-1.5 tw:max-[741px]:text-[12px]" href="/events"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM15 5v3m0 2v4m0 2v3"/></svg>Browse events</a></header>
+<main class="tw:my-auto tw:pt-[4vh] tw:pb-[7vh] tw:max-[741px]:my-0 tw:max-[741px]:pt-[220px] tw:max-[741px]:pb-11">
+<div class="label tw:text-champagne">3D stadium explorer</div>
+<h1 class="tw:my-6 tw:text-[clamp(66px,min(7.6vw,12vh),136px)] tw:leading-none tw:tracking-[-.065em] tw:max-[741px]:my-[15px] tw:max-[741px]:text-[clamp(51px,13vw,76px)]"><span class="tw:block tw:w-fit">See it from</span><em class="tw:relative tw:block tw:w-fit tw:pr-[.1em] tw:font-display tw:text-[1.16em] tw:leading-[.97] tw:font-normal tw:tracking-[-.055em] tw:text-champagne">your seat.<svg aria-hidden="true" viewBox="0 0 360 24" preserveAspectRatio="none"><path pathLength="1" d="M3 19 Q151 -5 356 12"/></svg></em></h1>
+<p class="tw:mt-0 tw:mb-[30px] tw:max-w-[390px] tw:text-[clamp(15px,1.2vw,19px)] tw:leading-[1.65] tw:text-[#c5d0df] tw:max-[741px]:mb-[22px]">Step inside the stadium. Compare the view from different stands before you book.</p>
+<a class="enter tw:relative tw:inline-flex tw:h-14 tw:w-fit tw:items-center tw:gap-[30px] tw:overflow-hidden tw:rounded-full tw:px-[25px] tw:align-middle tw:font-extrabold tw:text-navy tw:max-[741px]:h-[50px]" href="/?s=narendra-modi-stadium">Enter stadium <span aria-hidden="true">→</span></a>
 </main>
 <nav aria-label="Featured stadiums">
 <h2>Featured stadiums</h2>
-<div class="venues">
+<div class="venues tw:flex tw:items-center tw:gap-[2vw] tw:max-[961px]:gap-[5px] tw:max-[741px]:grid">
 <a href="/?s=narendra-modi-stadium"><img src="/venues/narendra-modi-stadium.webp" alt=""><span>Narendra Modi Stadium<small>Ahmedabad</small></span></a>
 <a href="/?s=wankhede-stadium"><img src="/venues/wankhede-stadium.webp" alt=""><span>Wankhede Stadium<small>Mumbai</small></span></a>
 <a href="/?s=eden-gardens"><img src="/venues/eden-gardens.webp" alt=""><span>Eden Gardens<small>Kolkata</small></span></a>
 </div></nav>
-<footer>Practice bookings only · No payment or venue admission</footer>
+<footer class="tw:py-5 tw:text-[11px] tw:text-[#99a9bc] tw:max-[741px]:text-[10px]">Practice bookings only · No payment or venue admission</footer>
 </body></html>

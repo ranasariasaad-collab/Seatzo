@@ -1,0 +1,15 @@
+@import "./tokens.css";
+@import "./demo.css";
+@import "./office.css";
+@import "./seatzo.css";
+@import "./matchday.css";
+@import "./arena.css";
+@import "./scene.css";
+@import "./operations.css";
+
+.ownerLogin form label:not(.toggle,[hidden]) { @apply tw:grid tw:gap-1.5; }
+.ownerLogin form [hidden] { @apply tw:hidden; }
+.ownerLogin form input:not([type=checkbox]) { @apply tw:w-full tw:text-base; }
+.ownerLogin form #show { @apply tw:w-auto; }
+.ownerLogin form button { @apply tw:min-h-[46px]; }
+.ownerLogin main article small { @apply tw:mt-[22px]; }

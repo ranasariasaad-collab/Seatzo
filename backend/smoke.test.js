@@ -37,6 +37,17 @@ test('Seatzo serves the split frontend, API and owner sign-in', async t => {
     assert.match(script.headers.get('content-type'),/javascript/)
     assert.ok((await script.text()).length>500)
   }
+  for(const [route,bundle] of [['/','welcome'],['/?s=eden-gardens','stadium'],['/events','events'],['/admin','login']]){
+    const html=await (await get(route)).text()
+    const links=Array.from(html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g),match=>match[1])
+    assert.deepEqual(links.map(link=>link.split('?')[0]),['/ui/'+bundle+'.css'])
+    const response=await get(links[0])
+    assert.equal(response.status,200)
+    assert.match(response.headers.get('content-type'),/text\/css/)
+    const css=await response.text()
+    assert.match(css,/tailwindcss v4/)
+    assert.doesNotMatch(css,/@apply|@source|@import/)
+  }
   const page=await (await get('/admin')).text()
   assert.match(page,/type="password"/)
   assert.doesNotMatch(page,/accounts.google.com/)

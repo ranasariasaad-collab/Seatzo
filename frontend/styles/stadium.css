@@ -1,0 +1,9 @@
+@import "./tokens.css";
+@import "./theme.css";
+@import "./seatzo.css";
+@import "./passes.css";
+@import "./matchday.css";
+@import "./arena.css";
+@import "./scene.css";
+
+.inside #eventLayers{@apply tw:hidden;}#eventLayers{@apply tw:absolute;top:calc(48% + 40px);left:10px;z-index:6;@apply tw:grid tw:gap-[5px];}#eventLayers button{font:bold 11px Arial;background:#0a1c2f;@apply tw:text-white;border:1px solid #486076;@apply tw:rounded-[15px] tw:min-h-[33px];}@media(max-height:610px){#eventLayers{@apply tw:flex;top:65%}}

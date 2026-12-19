@@ -1,0 +1,16 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme) prefix(tw);
+@import "tailwindcss/utilities.css" layer(utilities) prefix(tw) source(none);
+@source "../*.html";
+@source "../public/*.html";
+@source "../public/app.js";
+@source "../public/demo-ui.js";
+@theme {
+  --color-midnight: #06101e;
+  --color-navy: #071321;
+  --color-champagne: #efd398;
+  --color-ivory: #fcfaf4;
+  --color-steel: #afc0d4;
+  --font-sans: Manrope, M, sans-serif;
+  --font-display: Georgia, serif;
+}

@@ -1,0 +1,63 @@
+
+.wallet .card{width:min(490px,100%);padding:24px;background:#101622}
+.wallet #dialogTitle{@apply tw:text-[30px];}
+.stadiumPass{background:#f7f9fc;@apply tw:rounded-[20px] tw:overflow-hidden;margin:16px 0;color:#111a2d;font:600 14px/1.45 Manrope,M,sans-serif;border:1px solid #ffffff20;box-shadow:0 12px 36px #0002}
+.stadiumPass .passBanner{padding:20px;background:linear-gradient(105deg,#0c1322 4%,#111f33ed 42%,#11162688),url(/bowl.jpg) center/cover;@apply tw:text-white;}
+.passBanner>div:first-child{@apply tw:flex tw:items-center tw:justify-between;}
+.passBanner>div:first-child span{color:#caff61;background:#102519;padding:5px 10px;@apply tw:text-[10px];letter-spacing:.08em;@apply tw:uppercase tw:rounded-[20px];}
+.stadiumPass .passBanner img{@apply tw:m-0 tw:w-[106px] tw:h-auto tw:rounded-none;}
+.stadiumPass .passBanner h3{font:700 29px/1.12 Barlow,B,sans-serif;margin:19px 0 5px;@apply tw:text-white tw:wrap-anywhere;}
+.stadiumPass time{@apply tw:block;color:#d9e4ff;@apply tw:text-[12px];margin-top:6px}
+.stadiumPass .passPlaces,.stadiumPass .passGates{@apply tw:flex tw:text-center tw:justify-around;padding:16px 8px}
+.stadiumPass .passGates{padding:10px;background:#e7eef8}
+.passPlaces div,.passGates div{@apply tw:flex-1;}
+.passPlaces div+div,.passGates div+div{border-left:1px solid #c9d2df}
+.stadiumPass small{@apply tw:block;color:#526077;@apply tw:text-[11px];}
+.passPlaces small,.passGates small{@apply tw:uppercase;letter-spacing:.07em;@apply tw:font-extrabold;}
+.stadiumPass .passPlaces b{font:700 32px/1.1 Barlow,B,sans-serif}
+.stadiumPass .passGates b{@apply tw:text-[19px];}
+.stadiumPass .passStub{@apply tw:flex tw:items-center tw:justify-center tw:gap-[16px];border-top:2px dashed #c2ccd9;margin-top:12px;@apply tw:relative;padding:14px 18px;@apply tw:wrap-anywhere;}
+.passStub:before,.passStub:after{content:'';@apply tw:absolute tw:w-[20px] tw:h-[20px];border-radius:50%;background:#101622;left:-10px;top:-11px}
+.passStub:after{@apply tw:left-auto;right:-10px}
+.stadiumPass .passStub small{margin:5px 0}
+.stadiumPass .passStub .inlineCode{width:min(47%,158px);@apply tw:m-0 tw:flex-none tw:text-[11px];}
+.stadiumPass .inlineCode img{@apply tw:block tw:w-full tw:h-auto tw:m-0;image-rendering:pixelated}
+.passActions{@apply tw:flex tw:items-center tw:justify-between;padding:0 16px 16px;@apply tw:gap-[6px];}
+.passActions a,.passActions button{font:800 13px Manrope;color:#182a43}
+.boxOffice #panel .ticketCard:has(.stadiumPass){background:transparent;@apply tw:p-0;border:0;box-shadow:none}
+.ticketCard>.stadiumPass{@apply tw:mt-0;}
+.boxOffice .ticketCard .passStub:before,.boxOffice .ticketCard .passStub:after{background:#f3f5f8}
+#mc .practiceCheck,.boxOffice .practiceCheck{background:linear-gradient(135deg,#17283c,#111c2c);color:#f6f9ff;border:1px solid #3f536c;@apply tw:rounded-[18px];padding:18px;margin:18px 0}
+.practiceCheck>div:first-child{@apply tw:flex tw:items-center tw:justify-between;}
+#mc .practiceCheck b,.boxOffice #panel .practiceCheck b{@apply tw:text-[16px] tw:text-white;}
+#mc .practiceCheck p,.boxOffice .practiceCheck p,.practiceCheck small{@apply tw:text-[12px];color:#bac8da;@apply tw:block;}
+.practiceCheck .challenge small{@apply tw:font-extrabold;color:#d5fc87;margin:12px 0}
+.practiceCheck .challenge input{letter-spacing:.17em;@apply tw:min-h-[44px] tw:text-center;}
+#mc .practiceCheck .issue,.boxOffice .practiceCheck .issue{background:#e6efff!important;color:#13263b!important;border:none!important;@apply tw:w-full;}
+.practiceCheck .localId{border-top:1px solid #ffffff25;margin-top:15px}
+.practiceCheck .localId label,#mc .practiceCheck .localId label{@apply tw:block tw:text-white tw:font-bold;margin-top:14px}
+.practiceCheck .localId label span{background:none;color:#bdcce1;@apply tw:p-0;}
+.localId input[type=file],#mc .localId input[type=file]{@apply tw:block tw:max-w-full tw:text-[12px];letter-spacing:0;background:#0d1727;color:#c7d4e8;@apply tw:h-auto;padding:10px;margin-top:8px;border:1px dashed #6d85a4;@apply tw:rounded-[10px];}
+.localId input::file-selector-button{background:#c7fac5;color:#101e2b;border:0;@apply tw:rounded-[6px];padding:7px;margin-right:8px}
+.localId button{margin:6px 5px 0 0}
+.reviewOrder #mc .help{@apply tw:text-[12px];color:#b6c5d9}
+.reviewOrder #mc .pass{@apply tw:rounded-[18px];border-top:3px solid var(--lime);margin-top:12px}
+.reviewOrder #mc #pay{margin-top:4px}
+.reviewOrder #pm{@apply tw:rounded-[12px];}
+@media(max-width:480px){.wallet .card{padding:18px 13px}.passStub{@apply tw:gap-[10px];}.stadiumPass .passBanner h3{@apply tw:text-[25px];}.stadiumPass .passStub{padding:12px}}
+
+@media(max-width:1050px){.top #acct #mt.guestWallet span{@apply tw:hidden;}.top #acct #mt.guestWallet .icon{@apply tw:block;}.top #acct #mt.guestWallet{@apply tw:p-0 tw:w-[34px] tw:min-h-[34px];}}
+@media(max-width:390px){.top:has(.guestWallet) .homeNav .szBrand{@apply tw:w-[76px];}.top:has(.guestWallet) .homeNav .eventLink:before{@apply tw:hidden;}.top:has(.guestWallet) #su{padding:0 7px}.top:has(.guestWallet) #acct{@apply tw:gap-[6px];}}
+
+.paymentChoices{@apply tw:grid;grid-template-columns:1fr 1fr;@apply tw:gap-[8px];margin:10px 0 14px}
+.paymentChoices button,.boxOffice .paymentChoices button{padding:10px 6px;@apply tw:min-h-[42px];border:1px solid #8594ac69;@apply tw:rounded-[12px];background:#8298b80d;@apply tw:text-[13px] tw:font-bold;}
+.paymentChoices button[aria-pressed=true],.boxOffice .paymentChoices button[aria-pressed=true]{background:#ddf9a7;color:#172608;border-color:#b9eb5a}
+.paymentChoices button[aria-pressed=true]:before{content:'✓';margin-right:6px}
+.reviewOrder #pm[hidden],.boxOffice select[name=method][hidden]{@apply tw:hidden;}
+
+.seatFixture{@apply tw:grid tw:gap-[5px];margin-top:10px}
+.seatFixture select{@apply tw:w-full tw:min-w-0 tw:max-w-full tw:m-0;padding:8px 12px;@apply tw:h-[40px] tw:rounded-[10px];color:#f9fcff;background:#1d2f41;border:1px solid #ffffff38;font:800 13px Manrope}
+.seatFixture small,.seatHead .seatFixture small{@apply tw:text-[12px] tw:font-bold;color:#ffdc86;@apply tw:block;}
+.seatHead .seatFixture+.tabs{margin-top:9px}
+@media(max-width:760px),(max-height:650px){.seatFixture{margin-top:5px;@apply tw:gap-[2px];}.seatFixture select{@apply tw:h-[33px] tw:text-[12px];padding:5px 8px}.seatHead .seatFixture+.tabs{margin:5px 0}.inside:not(.panorama) #seatp:has(.seatFixture){top:min(var(--split),32dvh)}}
+@media(min-width:761px) and (max-height:650px){.inside:not(.panorama) #seatp:has(.seatFixture){@apply tw:top-0;}}

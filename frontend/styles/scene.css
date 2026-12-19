@@ -3,69 +3,69 @@
 :root{--flare:#e6c383;--peach:#f4dca6;--coal:#0a1625;--cream:#fff8eb;--volt:var(--flare)}
 body .szBrand{filter:none}
 body .top,body.discover header,body.boxOffice header{background:#071321;border-color:#ffffff18}
-body .homeNav a.eventLink,body.fans header a[href="/events"],body.discover.fans header a[href="/events"]{background:#ffffff0a;color:white;border:1px solid #ffffff24}
-.top .chooser{background:#1a191e;border-radius:30px;border-color:#ffffff21}
+body .homeNav a.eventLink,body.fans header a[href="/events"],body.discover.fans header a[href="/events"]{background:#ffffff0a;@apply tw:text-white;border:1px solid #ffffff24}
+.top .chooser{background:#1a191e;@apply tw:rounded-[30px];border-color:#ffffff21}
 .top #acct #mt,.top #acct #mt:hover,body #rail #askSeatzo{color:#1c100a;background:var(--flare)}
-body #rail>button:not(#askSeatzo),body #rail .zoom,#lightMode{background:#0d1c2cdc;border-color:#ffffff25;border-radius:50px}
-#rail #exterior span{display:none}
-#venueStepper:not([hidden]),.spotNav,#tourView{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--cream);font-weight:800}
-#venueStepper button,.spotNav button{display:grid;place-items:center;border-radius:50%;border:1px solid #ffffff3b;background:#0e1e30ba;color:white;width:38px;height:38px;min-height:0;padding:0;font:21px/1 Arial}
+body #rail>button:not(#askSeatzo),body #rail .zoom,#lightMode{background:#0d1c2cdc;border-color:#ffffff25;@apply tw:rounded-[50px];}
+#rail #exterior span{@apply tw:hidden;}
+#venueStepper:not([hidden]),.spotNav,#tourView{@apply tw:flex tw:items-center tw:gap-[12px] tw:text-[12px];color:var(--cream);@apply tw:font-extrabold;}
+#venueStepper button,.spotNav button{@apply tw:grid tw:place-items-center;border-radius:50%;border:1px solid #ffffff3b;background:#0e1e30ba;@apply tw:text-white tw:w-[38px] tw:h-[38px] tw:min-h-0 tw:p-0;font:21px/1 Arial}
 #venueStepper button:hover,.spotNav button:hover,#tourView:hover{border-color:var(--flare)}
 #venueIndex,.spotNav span{font:700 16px Barlow,B,sans-serif;letter-spacing:.1em}
-#tourView{position:fixed;z-index:2;right:var(--edge);top:148px;border:1px solid #ffffff40;border-radius:28px;padding:10px 15px;background:#0a1625d9;gap:7px}
+#tourView{@apply tw:fixed;z-index:2;right:var(--edge);top:148px;border:1px solid #ffffff40;@apply tw:rounded-[28px];padding:10px 15px;background:#0a1625d9;@apply tw:gap-[7px];}
 #tourView svg{color:var(--flare)}
 #tourView[aria-pressed=true]{color:var(--peach);border-color:var(--flare)}
-body.focused #tourView,body.focused #venueStepper{display:none}
+body.focused #tourView,body.focused #venueStepper{@apply tw:hidden;}
 body:not(.inside) #info h1 span{color:var(--flare)}
 body:not(.inside) #info .sport{color:var(--peach)}
 body:not(.inside) #info .sport i{background:var(--flare)}
-body #dockWrap #featured{background:linear-gradient(110deg,#192d42,#091623ec 65%);border:1px solid #ffc2a044;border-radius:18px}
+body #dockWrap #featured{background:linear-gradient(110deg,#192d42,#091623ec 65%);border:1px solid #ffc2a044;@apply tw:rounded-[18px];}
 #dockWrap #featured time,#dockWrap #featured a b{color:var(--peach);border-color:#e6bf8038}
 #dockWrap #featured a:hover b{background:#ecc784;color:#0a1625}
 @media(min-width:1000px) and (min-height:670px){
  body:not(.inside,.focused){--head:76px;--bar:0px;background:#071321}
- body:not(.inside,.focused) #c{left:auto;right:0;width:77%;top:0;height:100%}
- body:not(.inside,.focused) #shade{top:0;height:100%;width:100%;background:linear-gradient(90deg,#071321 0%,#071321 23%,#071321de 28%,transparent 47%),linear-gradient(0deg,#06101dfd,transparent 23%,transparent 77%,#06101df5),radial-gradient(ellipse at 68% 46%,transparent 39%,#120c185c)}
- body:not(.inside,.focused) .seatBoard{left:0;right:auto;top:var(--head);width:clamp(340px,32vw,550px);padding:clamp(20px,4vh,52px) 8px 22px clamp(26px,3vw,70px);background:none;border:0;scrollbar-width:thin;scrollbar-color:#ffffff25 transparent;display:flex;flex-direction:column;justify-content:center;justify-content:safe center}
- .seatBoard #info{padding:0;border:none;margin:clamp(14px,2.8vh,34px) 0 0}
+ body:not(.inside,.focused) #c{@apply tw:left-auto tw:right-0;width:77%;@apply tw:top-0 tw:h-full;}
+ body:not(.inside,.focused) #shade{@apply tw:top-0 tw:h-full tw:w-full;background:linear-gradient(90deg,#071321 0%,#071321 23%,#071321de 28%,transparent 47%),linear-gradient(0deg,#06101dfd,transparent 23%,transparent 77%,#06101df5),radial-gradient(ellipse at 68% 46%,transparent 39%,#120c185c)}
+ body:not(.inside,.focused) .seatBoard{@apply tw:left-0 tw:right-auto;top:var(--head);width:clamp(340px,32vw,550px);padding:clamp(20px,4vh,52px) 8px 22px clamp(26px,3vw,70px);background:none;border:0;scrollbar-width:thin;scrollbar-color:#ffffff25 transparent;@apply tw:flex tw:flex-col tw:justify-center;justify-content:safe center}
+ .seatBoard #info{@apply tw:p-0;border:none;margin:clamp(14px,2.8vh,34px) 0 0}
  .seatBoard #info .sport{letter-spacing:.22em}
  .seatBoard #info h1{font:700 clamp(48px,min(5.4vw,8.5vh),102px)/.93 Barlow;letter-spacing:-.025em;color:var(--cream);margin:12px 0 18px;text-wrap:balance}
  .seatBoard #info h1.longVenue{font-size:clamp(35px,3.6vw,65px)}
- .seatBoard #info .sub{color:#e1dce1;font-size:13px}
- .seatBoard .boardTitle{font:800 10px Manrope;letter-spacing:.18em;text-transform:uppercase;color:#afacb7;margin-top:clamp(18px,4vh,42px)}
+ .seatBoard #info .sub{color:#e1dce1;@apply tw:text-[13px];}
+ .seatBoard .boardTitle{font:800 10px Manrope;letter-spacing:.18em;@apply tw:uppercase;color:#afacb7;margin-top:clamp(18px,4vh,42px)}
  .seatBoard #tierSlot{width:min(100%,375px)}
- .seatBoard #dock{gap:0;padding-top:6px}
- .seatBoard #dock button:not(#list),.seatBoard #dock #vip:not(#list){background:none;box-shadow:none;min-height:0;padding:8px 0;border:0;border-bottom:1px solid #ffffff21;border-radius:0;gap:12px}
+ .seatBoard #dock{@apply tw:gap-0;padding-top:6px}
+ .seatBoard #dock button:not(#list),.seatBoard #dock #vip:not(#list){background:none;box-shadow:none;@apply tw:min-h-0;padding:8px 0;border:0;border-bottom:1px solid #ffffff21;@apply tw:rounded-none tw:gap-[12px];}
  .seatBoard #dock button:not(#list):hover{background:#ffffff08;transform:translateX(4px)}
- .seatBoard #dock button:not(#list)>span{flex:1;display:flex;justify-content:space-between;align-items:center;gap:5px}
- .seatBoard #dock button:not(#list):after{content:'↗';font-size:15px;color:#ccc5c3}
- .seatBoard #dock small{margin:0;font-size:12px;color:#e6e1dd}
- #tierSlot .tierModel{width:40px;height:34px}
- body .seatBoard #dock #list{margin:18px 0 0;padding:0 24px;border-radius:40px;justify-content:flex-start;min-height:50px;font-size:15px;font-weight:800;box-shadow:0 9px 36px #dfbd7d21}
- .seatBoard #dock #list:after{content:'→';margin-left:auto;font-size:22px}
- .seatBoard .boardTip{display:none}
+ .seatBoard #dock button:not(#list)>span{@apply tw:flex-1 tw:flex tw:justify-between tw:items-center tw:gap-[5px];}
+ .seatBoard #dock button:not(#list):after{content:'↗';@apply tw:text-[15px];color:#ccc5c3}
+ .seatBoard #dock small{@apply tw:m-0 tw:text-[12px];color:#e6e1dd}
+ #tierSlot .tierModel{@apply tw:w-[40px] tw:h-[34px];}
+ body .seatBoard #dock #list{margin:18px 0 0;padding:0 24px;@apply tw:rounded-[40px] tw:justify-start tw:min-h-[50px] tw:text-[15px] tw:font-extrabold;box-shadow:0 9px 36px #dfbd7d21}
+ .seatBoard #dock #list:after{content:'→';@apply tw:ml-auto tw:text-[22px];}
+ .seatBoard .boardTip{@apply tw:hidden;}
  body:not(.inside,.focused) #dockWrap{left:33%;width:61%;bottom:22px}
- body:not(.inside,.focused) #lightMode{left:auto;right:26px;top:98px}
- body:not(.inside,.focused) #tourView{top:98px;right:214px;min-height:42px}
+ body:not(.inside,.focused) #lightMode{@apply tw:left-auto;right:26px;top:98px}
+ body:not(.inside,.focused) #tourView{top:98px;right:214px;@apply tw:min-h-[42px];}
  body:not(.inside,.focused) #rail{right:24px;top:54%}
 }
 @media(max-width:999px),(max-height:669px){
- .seatBoard #venueStepper{display:none}
- body:not(.inside,.focused) #tourView{top:calc(50% - 194px);right:12px;font-size:10px;padding:8px;gap:4px}
- body:not(.inside,.focused) #tourView svg{width:15px;height:15px}
+ .seatBoard #venueStepper{@apply tw:hidden;}
+ body:not(.inside,.focused) #tourView{top:calc(50% - 194px);right:12px;@apply tw:text-[10px];padding:8px;@apply tw:gap-[4px];}
+ body:not(.inside,.focused) #tourView svg{@apply tw:w-[15px] tw:h-[15px];}
  body:not(.inside) #info h1{font-size:clamp(23px,6.4vw,36px);line-height:.98;letter-spacing:-.02em}
  body:not(.inside,.focused) #dockWrap:has(#dock),body:not(.inside) #dockWrap #dock{background:#0c1828}
  body #dockWrap #dock button:not(#list){background:#17273b}
- body #dockWrap #dock #list{background:var(--flare);color:#1e0c06!important;border-radius:30px}
+ body #dockWrap #dock #list{background:var(--flare);color:#1e0c06!important;@apply tw:rounded-[30px];}
 }
 @media(max-width:740px){
  body:not(.inside,.focused) #tourView{top:174px;right:14px}
  body:not(.inside) .seatBoard #info{top:120px}
- body:not(.inside) #info h1.longVenue{font-size:20px}
+ body:not(.inside) #info h1.longVenue{@apply tw:text-[20px];}
  body:not(.inside,.focused) #shade{background:linear-gradient(#061421e8 7%,transparent 36%,transparent 61%,#061421e6 83%)}
 }
 @media(max-height:720px) and (max-width:999px){body:not(.inside,.focused) #tourView{top:120px;padding:6px;right:106px}body:not(.inside) .seatBoard #info{top:158px}}
-@media(max-height:630px){body:not(.inside,.focused) #tourView{display:none}body:not(.inside) .seatBoard #info{top:105px}body:not(.inside) #info h1{font-size:18px}}
+@media(max-height:630px){body:not(.inside,.focused) #tourView{@apply tw:hidden;}body:not(.inside) .seatBoard #info{top:105px}body:not(.inside) #info h1{@apply tw:text-[18px];}}
 @media(max-height:500px) and (orientation:landscape){body:not(.inside) .seatBoard #info{top:64px}}
 body #cinema{background:#0b1929f5}
 body #cinema #previewPrice{color:var(--peach)}
@@ -74,12 +74,12 @@ body #seatp,body #modal .card:not(:has(.story)){background:linear-gradient(145de
 body #modal .pass,body .stadiumPass .passBanner{background:linear-gradient(105deg,#160e17,#251826dd 52%,#36181c40),url(/bowl.jpg) center/cover}
 body .stadiumPass .passGates{background:#fff0dc}
 body.discover,body.boxOffice{--paper:#f7f4ee;--blue:#285273;background:#f7f4ee}
-body.discover #stage{background:#0a1625;border-radius:22px}
+body.discover #stage{background:#0a1625;@apply tw:rounded-[22px];}
 body.discover #stage:after{background:linear-gradient(97deg,#061322 27%,#10253dce 43%,transparent 85%),linear-gradient(0deg,#0b0b1199,transparent 60%)}
 body.discover #stage .spotCopy h1{font-size:clamp(46px,5.7vw,90px);color:var(--cream);max-width:15ch}
 body.discover #stage .spotCopy small{color:var(--peach)}
-body.discover #stage .spotActions a{border-radius:32px}
-.spotNav{position:absolute;bottom:28px;right:32px;background:#121015cc;padding:5px;border-radius:32px}
+body.discover #stage .spotActions a{@apply tw:rounded-[32px];}
+.spotNav{@apply tw:absolute;bottom:28px;right:32px;background:#121015cc;padding:5px;@apply tw:rounded-[32px];}
 body.discover .fixtureFilters button[aria-pressed=true],body.discover .listing .primary{background:#102339}
 body.discover .listing .primary:hover{background:#244563}
 body.discover .listing>strong{color:#715524}
@@ -90,9 +90,9 @@ body.boxOffice .reservation .summaryCard{border-top-color:var(--flare)}
 body.boxOffice .reservation button.primary{background:#20181d}
 @media(max-width:760px){
  body.discover #stage:after{background:linear-gradient(16deg,#120f16 20%,#1e0d16bf 65%,#0a081158)}
- body.discover #stage .spotCopy h1{font-size:36px}
- .spotNav{position:static;width:max-content;margin:0 0 16px 16px;padding:0}
- .spotNav button{height:34px;width:34px}
+ body.discover #stage .spotCopy h1{@apply tw:text-[36px];}
+ .spotNav{@apply tw:static;width:max-content;margin:0 0 16px 16px;@apply tw:p-0;}
+ .spotNav button{@apply tw:h-[34px] tw:w-[34px];}
  .spotCopy{padding:25px 16px 14px}
  .spotActions{margin-top:16px}
 }
@@ -101,7 +101,7 @@ body.operations{--mint:var(--peach);--dim:#bfbac7;--line:#3a343d;background:#071
 .operations .overview>div,.operations .workspace>article,.operations #senderSettings,.operations #orders,.operations .metrics article{border-color:#37343e;background:#1a1821}
 .operations .overview>div:first-child{background:linear-gradient(121deg,#ffac71,#ff7849);color:#251208}
 .operations .overview>div:last-child{background:radial-gradient(ellipse at 90% 110%,#61354c,transparent 75%),#201a25}
-.overview meter{width:100%;height:8px;accent-color:var(--flare)}
+.overview meter{@apply tw:w-full tw:h-[8px];accent-color:var(--flare)}
 .overview meter::-webkit-meter-optimum-value{background:var(--flare)}
 .operations .opLinks button[aria-pressed=true],.operations.organizerEvent nav button.active{background:var(--flare);color:#1c0f06}
 .operations .workspace input:not([type=checkbox]),.operations #orders input,.operations #orderResults .row{background:#110f17;border-color:#423d4c}
@@ -119,66 +119,66 @@ body.ownerLogin .entryArt{background-image:linear-gradient(180deg,#15111870,tran
 }
 /* Keep the action area clear of safe areas and camera tools. */
 @media screen{
- body:not(.inside,.focused) #dockWrap{bottom:calc(16px + env(safe-area-inset-bottom,0px));align-items:center}
- body #dockWrap #featured{min-width:0;max-width:100%;overflow:hidden}
- body #dockWrap #featured a{min-width:0}
+ body:not(.inside,.focused) #dockWrap{bottom:calc(16px + env(safe-area-inset-bottom,0px));@apply tw:items-center;}
+ body #dockWrap #featured{@apply tw:min-w-0 tw:max-w-full tw:overflow-hidden;}
+ body #dockWrap #featured a{@apply tw:min-w-0;}
  body #dockWrap #featured :is(b,time,button){flex-shrink:0}
- body #dockWrap #featured :is(strong,small){white-space:nowrap;text-overflow:ellipsis}
+ body #dockWrap #featured :is(strong,small){@apply tw:whitespace-nowrap tw:text-ellipsis;}
  body #dockWrap #featured button{min-width:31px}
- body #dockWrap #featured a b{font-size:12px}
+ body #dockWrap #featured a b{@apply tw:text-[12px];}
  body #dockWrap #featured time{font-variant-numeric:tabular-nums}
- body #dockWrap #dock{min-width:0}
- body #dockWrap #dock button{min-width:0}
- body #dockWrap #hint{max-width:100%;white-space:normal;text-align:center}
+ body #dockWrap #dock{@apply tw:min-w-0;}
+ body #dockWrap #dock button{@apply tw:min-w-0;}
+ body #dockWrap #hint{@apply tw:max-w-full tw:whitespace-normal tw:text-center;}
  body:not(.inside) #rail button:active{scale:.95}
  @media(min-width:1000px) and (min-height:670px){
   body:not(.inside,.focused) #dockWrap{left:calc(61.5% - min(28vw,290px));width:min(56vw,580px);bottom:calc(18px + env(safe-area-inset-bottom,0px))}
-  body:not(.inside,.focused) #dockWrap #featured{width:100%;padding:6px 9px}
-  body:not(.inside,.focused) #dockWrap #featured a{gap:14px}
+  body:not(.inside,.focused) #dockWrap #featured{@apply tw:w-full;padding:6px 9px}
+  body:not(.inside,.focused) #dockWrap #featured a{@apply tw:gap-[14px];}
   body:not(.inside,.focused) #dockWrap #featured a b{padding:11px 17px}
   body:not(.inside,.focused) .seatBoard{padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}
  }
  @media(max-width:999px),(max-height:669px){
-  body:not(.inside,.focused) #dockWrap{display:flex;flex-flow:column nowrap;justify-content:center;align-items:stretch;left:50%;transform:translateX(-50%);width:min(600px,calc(100% - 24px));gap:6px;padding:7px;background:#0c1828f5;border:1px solid #ffffff23;border-radius:22px;box-shadow:0 12px 38px #02030b60;bottom:calc(10px + env(safe-area-inset-bottom,0px))}
-  body:not(.inside,.focused) #dockWrap #featured,body:not(.inside,.focused) #dockWrap #dock{width:100%;max-width:none;margin:0;box-shadow:none;backdrop-filter:none;border-radius:15px}
-  body:not(.inside,.focused) #dockWrap #dock{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(125px,1.1fr);padding:0;gap:4px;border:0;background:none}
-  body:not(.inside,.focused) #dockWrap #dock button{justify-content:center;padding:0 4px;font-size:12px;gap:6px;min-height:47px;margin:0;border-radius:12px}
-  body:not(.inside,.focused) #dockWrap #dock small{font-size:10px}
-  body:not(.inside,.focused) #dockWrap #dock #list{grid-column:auto;min-height:44px;color:#191009!important;background:var(--flare)}
-  body:not(.inside,.focused) #dockWrap #hint{justify-content:center;padding:4px 0}
-  body:not(.inside,.focused) #dockWrap #featured{padding:4px;gap:1px}
-  body:not(.inside,.focused) #dockWrap #featured strong{font-size:14px}
+  body:not(.inside,.focused) #dockWrap{@apply tw:flex;flex-flow:column nowrap;@apply tw:justify-center tw:items-stretch;left:50%;transform:translateX(-50%);width:min(600px,calc(100% - 24px));@apply tw:gap-[6px];padding:7px;background:#0c1828f5;border:1px solid #ffffff23;@apply tw:rounded-[22px];box-shadow:0 12px 38px #02030b60;bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+  body:not(.inside,.focused) #dockWrap #featured,body:not(.inside,.focused) #dockWrap #dock{@apply tw:w-full;max-width:none;@apply tw:m-0;box-shadow:none;backdrop-filter:none;@apply tw:rounded-[15px];}
+  body:not(.inside,.focused) #dockWrap #dock{@apply tw:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(125px,1.1fr);@apply tw:p-0 tw:gap-[4px];border:0;background:none}
+  body:not(.inside,.focused) #dockWrap #dock button{@apply tw:justify-center;padding:0 4px;@apply tw:text-[12px] tw:gap-[6px] tw:min-h-[47px] tw:m-0 tw:rounded-[12px];}
+  body:not(.inside,.focused) #dockWrap #dock small{@apply tw:text-[10px];}
+  body:not(.inside,.focused) #dockWrap #dock #list{grid-column:auto;@apply tw:min-h-[44px];color:#191009!important;background:var(--flare)}
+  body:not(.inside,.focused) #dockWrap #hint{@apply tw:justify-center;padding:4px 0}
+  body:not(.inside,.focused) #dockWrap #featured{padding:4px;@apply tw:gap-[1px];}
+  body:not(.inside,.focused) #dockWrap #featured strong{@apply tw:text-[14px];}
  }
  @media(min-width:741px) and (max-height:669px),(min-width:741px) and (max-width:999px){
-  body:not(.inside,.focused) #tourView{right:calc(var(--edge) + 185px);top:83px;height:42px}
+  body:not(.inside,.focused) #tourView{right:calc(var(--edge) + 185px);top:83px;@apply tw:h-[42px];}
  }
  @media(min-width:741px) and (max-width:899px){
   body:not(.inside,.focused) #tourView{top:128px}
  }
  @media(max-width:560px) and (min-height:501px){
-  body:not(.inside,.focused) #dockWrap{width:calc(100% - 16px);padding:6px;gap:5px;bottom:calc(7px + env(safe-area-inset-bottom,0px))}
-  body:not(.inside,.focused) #dockWrap #dock{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-  body:not(.inside,.focused) #dockWrap #dock #list{grid-column:1/-1;font-size:14px}
-  body:not(.inside,.focused) #dockWrap #featured strong{font-size:12px}
-  body:not(.inside,.focused) #dockWrap #featured small{font-size:10px}
+  body:not(.inside,.focused) #dockWrap{width:calc(100% - 16px);padding:6px;@apply tw:gap-[5px];bottom:calc(7px + env(safe-area-inset-bottom,0px))}
+  body:not(.inside,.focused) #dockWrap #dock{@apply tw:grid-cols-3 tw:gap-[5px];}
+  body:not(.inside,.focused) #dockWrap #dock #list{@apply tw:col-span-full tw:text-[14px];}
+  body:not(.inside,.focused) #dockWrap #featured strong{@apply tw:text-[12px];}
+  body:not(.inside,.focused) #dockWrap #featured small{@apply tw:text-[10px];}
   body:not(.inside,.focused) #dockWrap #featured a b{padding:8px 7px}
-  body:not(.inside,.focused) #dockWrap #featured button{width:32px;height:39px}
-  body:not(.inside,.focused) #dockWrap #dock button{gap:4px;font-size:11px}
+  body:not(.inside,.focused) #dockWrap #featured button{@apply tw:w-[32px] tw:h-[39px];}
+  body:not(.inside,.focused) #dockWrap #dock button{@apply tw:gap-[4px] tw:text-[11px];}
  }
  @media(max-width:370px){
-  body:not(.inside,.focused) #dockWrap #featured a b{display:none}
-  body:not(.inside,.focused) #dockWrap #dock .icon{width:15px}
+  body:not(.inside,.focused) #dockWrap #featured a b{@apply tw:hidden;}
+  body:not(.inside,.focused) #dockWrap #dock .icon{@apply tw:w-[15px];}
  }
  @media(max-height:500px) and (min-width:501px){
-  body:not(.inside,.focused) #dockWrap{width:min(590px,calc(100vw - 126px));bottom:calc(5px + env(safe-area-inset-bottom,0px));padding:4px;gap:3px}
-  body:not(.inside,.focused) #dockWrap #dock button,body:not(.inside,.focused) #dockWrap #dock #list{min-height:38px;font-size:11px}
+  body:not(.inside,.focused) #dockWrap{width:min(590px,calc(100vw - 126px));bottom:calc(5px + env(safe-area-inset-bottom,0px));padding:4px;@apply tw:gap-[3px];}
+  body:not(.inside,.focused) #dockWrap #dock button,body:not(.inside,.focused) #dockWrap #dock #list{@apply tw:min-h-[38px] tw:text-[11px];}
   body:not(.inside,.focused) #dockWrap #featured{padding:1px}
-  body:not(.inside,.focused) #rail{top:52%;gap:4px}
-  body:not(.inside,.focused) #rail button{height:31px}
+  body:not(.inside,.focused) #rail{top:52%;@apply tw:gap-[4px];}
+  body:not(.inside,.focused) #rail button{@apply tw:h-[31px];}
  }
  @media(max-height:500px) and (max-width:500px){
-  body:not(.inside,.focused) #dockWrap #dock{grid-template-columns:repeat(3,minmax(0,1fr))}
-  body:not(.inside,.focused) #dockWrap #dock #list{grid-column:1/-1}
+  body:not(.inside,.focused) #dockWrap #dock{@apply tw:grid-cols-3;}
+  body:not(.inside,.focused) #dockWrap #dock #list{@apply tw:col-span-full;}
  }
 }
 @media screen and (prefers-reduced-motion:no-preference){
@@ -197,8 +197,8 @@ body.ownerLogin .entryArt{background-image:linear-gradient(180deg,#15111870,tran
  #dock button:hover .tierModel g:last-of-type{translate:0 -3px}
  body.panorama.inside:not(.media,.checking,.approaching) #cinema,.stadiumPass,.ticketCard{animation:settleTicket .42s cubic-bezier(.18,.86,.33,1) backwards}
  #seatp .grid button.current{animation:seatLift .25s ease-out}
- #quickSelect,#dock #list{position:relative;overflow:hidden}
- #quickSelect:before,#dock #list:before{content:"";position:absolute;inset:0 auto 0 0;width:35%;pointer-events:none;background:linear-gradient(90deg,transparent,#ffffff55,transparent);transform:translateX(-160%) skewX(-20deg)}
+ #quickSelect,#dock #list{@apply tw:relative tw:overflow-hidden;}
+ #quickSelect:before,#dock #list:before{content:"";@apply tw:absolute;inset:0 auto 0 0;width:35%;@apply tw:pointer-events-none;background:linear-gradient(90deg,transparent,#ffffff55,transparent);transform:translateX(-160%) skewX(-20deg)}
  #quickSelect:hover:before,#dock #list:hover:before{animation:shine .68s ease-out}
  .discover #stage .spotImage,.entryArt{animation:artIn .65s cubic-bezier(.14,.78,.25,1) backwards}
  .discover .listing img.venueShot{transition:scale .55s cubic-bezier(.21,.75,.23,1)}
@@ -215,39 +215,39 @@ body.ownerLogin .entryArt{background-image:linear-gradient(180deg,#15111870,tran
 /* Layout only. Each child owns its own surface. */
 body:not(.inside,.focused) #dockWrap:has(#dock),
 body:not(.inside,.focused) #dockWrap{
- background:none;border:0;box-shadow:none;backdrop-filter:none;padding:0;gap:9px;border-radius:0;pointer-events:none
-}
+ background:none;border:0;box-shadow:none;backdrop-filter:none;@apply tw:p-0 tw:gap-[9px] tw:rounded-none tw:pointer-events-none
+;}
 body:not(.inside,.focused) #dockWrap #dock{
- pointer-events:auto;padding:8px;gap:6px;background:#131217f5;border:1px solid #ffffff30;border-radius:20px;
+ @apply tw:pointer-events-auto;padding:8px;@apply tw:gap-[6px];background:#131217f5;border:1px solid #ffffff30;@apply tw:rounded-[20px];
  box-shadow:0 8px 22px #0003
 }
 body:not(.inside,.focused) #dockWrap #featured{
- align-self:center;max-width:min(100%,515px);box-shadow:0 8px 22px #0003;pointer-events:auto
-}
+ align-self:center;max-width:min(100%,515px);box-shadow:0 8px 22px #0003;@apply tw:pointer-events-auto
+;}
 @media(max-width:560px){
- body:not(.inside,.focused) #dockWrap:has(#dock){gap:6px}
- body:not(.inside,.focused) #dockWrap #dock{padding:6px;gap:4px}
+ body:not(.inside,.focused) #dockWrap:has(#dock){@apply tw:gap-[6px];}
+ body:not(.inside,.focused) #dockWrap #dock{padding:6px;@apply tw:gap-[4px];}
  body:not(.inside,.focused) #dockWrap #featured{max-width:calc(100% - 10px)}
 }
 @media(min-width:741px) and (max-width:899px) and (max-height:720px){
  body:not(.inside,.focused) #lightMode{top:107px}
  body:not(.inside,.focused) #tourView{top:107px;right:calc(var(--edge) + 175px)}
- body:not(.inside,.focused) #rail{top:50%;gap:5px}
- body:not(.inside,.focused) #rail button{height:34px;width:34px}
+ body:not(.inside,.focused) #rail{top:50%;@apply tw:gap-[5px];}
+ body:not(.inside,.focused) #rail button{@apply tw:h-[34px] tw:w-[34px];}
 }
 @media(max-height:500px) and (min-width:501px){
- body:not(.inside,.focused) #dockWrap:has(#dock){gap:4px}
+ body:not(.inside,.focused) #dockWrap:has(#dock){@apply tw:gap-[4px];}
  body:not(.inside,.focused) #dockWrap #dock{padding:4px}
  body:not(.inside,.focused) #lightMode{top:56px}
- body:not(.inside,.focused) #rail{top:53%;gap:3px}
+ body:not(.inside,.focused) #rail{top:53%;@apply tw:gap-[3px];}
 }
 @media(min-width:900px) and (max-height:630px){
- body:not(.inside,.focused) #rail{gap:5px}
- body:not(.inside,.focused) #rail button{height:34px}
+ body:not(.inside,.focused) #rail{@apply tw:gap-[5px];}
+ body:not(.inside,.focused) #rail button{@apply tw:h-[34px];}
 }
 @media(max-width:560px) and (min-height:501px) and (max-height:620px){
- body:not(.inside,.focused) #rail{top:48%;gap:4px}
- body:not(.inside,.focused) #rail button{height:31px}
+ body:not(.inside,.focused) #rail{top:48%;@apply tw:gap-[4px];}
+ body:not(.inside,.focused) #rail button{@apply tw:h-[31px];}
 }
 /* Interaction feedback. Keep keyboard focus, codes and seat hit areas stationary. */
 button[aria-busy=true]{cursor:progress;outline:2px solid var(--flare);outline-offset:2px}
@@ -291,39 +291,39 @@ button[aria-busy=true]{cursor:progress;outline:2px solid var(--flare);outline-of
 @media screen{
  body header.top{background:transparent;border:0;box-shadow:none;backdrop-filter:none}
  body header.top .homeNav a.eventLink,body.fans header a[href="/events"]:is(:hover,:focus-visible),body.discover.fans header a[href="/events"]{
-  color:#edd19c;background:transparent;border-color:transparent;box-shadow:none;text-decoration:none
- }
+  color:#edd19c;background:transparent;border-color:transparent;box-shadow:none;@apply tw:no-underline
+ ;}
  body header.top .homeNav a.eventLink:is(:hover,:focus-visible){color:#fff7ec;background:transparent;border:0;box-shadow:none}
  body header.top .homeNav a.eventLink:is(:hover,:focus-visible):before{color:var(--flare)}
  body header.top .homeNav a.eventLink:focus-visible:after{scale:1}
- body .top .homeNav .eventLink{border:0;box-shadow:none;background:none;padding:0 5px;position:relative;color:#f8f5f4;gap:8px}
- .top .homeNav .eventLink:after{content:"";position:absolute;bottom:0;left:5px;right:5px;height:2px;border-radius:4px;background:var(--flare);scale:0 1;transform-origin:left}
- body .top .chooser{border:1px solid #ffffff24;background:#0e1e30e6;box-shadow:inset 0 1px #ffffff07;border-radius:15px;position:relative;padding:3px}
- body .top .chooser :is(#pick,#matchDate){height:100%;border-radius:11px;white-space:nowrap;color:#f2eef2}
- body .top .chooser #matchDate{border-left:0;position:relative}
- .top #matchDate:before{content:"";height:55%;position:absolute;left:0;width:1px;background:#ffffff26}
+ body .top .homeNav .eventLink{border:0;box-shadow:none;background:none;padding:0 5px;@apply tw:relative;color:#f8f5f4;@apply tw:gap-[8px];}
+ .top .homeNav .eventLink:after{content:"";@apply tw:absolute tw:bottom-0;left:5px;right:5px;@apply tw:h-[2px] tw:rounded-[4px];background:var(--flare);scale:0 1;transform-origin:left}
+ body .top .chooser{border:1px solid #ffffff24;background:#0e1e30e6;box-shadow:inset 0 1px #ffffff07;@apply tw:rounded-[15px] tw:relative;padding:3px}
+ body .top .chooser :is(#pick,#matchDate){@apply tw:h-full tw:rounded-[11px] tw:whitespace-nowrap;color:#f2eef2}
+ body .top .chooser #matchDate{border-left:0;@apply tw:relative;}
+ .top #matchDate:before{content:"";height:55%;@apply tw:absolute tw:left-0 tw:w-[1px];background:#ffffff26}
  .top .chooser .icon{color:#c7c1c8}
- body .top #acct #mt{position:relative;background:linear-gradient(110deg,#fff0c9,#e6c383);border:1px solid #f9dca470;color:#241006;border-radius:14px;box-shadow:inset 0 1px #ffffff26,0 3px 15px #fb622712;overflow:hidden;white-space:nowrap}
+ body .top #acct #mt{@apply tw:relative;background:linear-gradient(110deg,#fff0c9,#e6c383);border:1px solid #f9dca470;color:#241006;@apply tw:rounded-[14px];box-shadow:inset 0 1px #ffffff26,0 3px 15px #fb622712;@apply tw:overflow-hidden tw:whitespace-nowrap;}
  body .top #profile{background:linear-gradient(145deg,#24394f,#112033);color:#ffe5b3;border:1px solid #ffc9a94a}
  .top #profile[aria-expanded=true]{box-shadow:0 0 0 3px #e6c38339;border-color:var(--flare)}
  .top :is(button,a):focus-visible{outline:2px solid var(--peach);outline-offset:3px}
  .top .chooser:focus-within{border-color:#ffac776b}
  body .top :is(button,a):active{scale:.97}
  @media(min-width:900px) and (min-height:560px){
-  body .top .chooser,body .top #acct #mt,body .top #profile,body .top .homeNav .eventLink{height:44px;min-height:44px}
-  body .top #profile{width:44px}
-  body .top #acct{gap:11px}
+  body .top .chooser,body .top #acct #mt,body .top #profile,body .top .homeNav .eventLink{@apply tw:h-[44px] tw:min-h-[44px];}
+  body .top #profile{@apply tw:w-[44px];}
+  body .top #acct{@apply tw:gap-[11px];}
  }
  @media(max-width:1050px) and (min-width:741px){
-  body .top .homeNav{gap:13px}
-  body .top .homeNav .szBrand{width:108px}
-  body .top .chooser :is(#pick,#matchDate){padding-inline:10px;gap:7px}
+  body .top .homeNav{@apply tw:gap-[13px];}
+  body .top .homeNav .szBrand{@apply tw:w-[108px];}
+  body .top .chooser :is(#pick,#matchDate){padding-inline:10px;@apply tw:gap-[7px];}
   body .top #acct #mt{padding-inline:11px}
  }
  @media(max-width:410px){
-  body .top .homeNav{gap:8px}
-  body .top .homeNav .eventLink{gap:5px;padding:0 2px}
-  body .top #acct #mt{border-radius:11px}
+  body .top .homeNav{@apply tw:gap-[8px];}
+  body .top .homeNav .eventLink{@apply tw:gap-[5px];padding:0 2px}
+  body .top #acct #mt{@apply tw:rounded-[11px];}
  }
 }
 @media(prefers-reduced-motion:no-preference){
@@ -333,14 +333,14 @@ button[aria-busy=true]{cursor:progress;outline:2px solid var(--flare);outline-of
  .top .chooser{animation-delay:55ms}
  .top #acct{animation-delay:105ms}
  .top .brand,.top .eventLink:after,.top .eventLink:before,.top #acct button,.top .chooser,.top .chooser button,.top .icon{transition:color .18s,background-color .2s,box-shadow .25s,border-color .22s,scale .24s,rotate .24s,translate .24s,transform .24s}
- .top #mt:after{content:"";position:absolute;inset:-15% auto -15% 0;width:34%;background:linear-gradient(90deg,transparent,#ffffff63,transparent);transform:skewX(-22deg);translate:-155% 0;pointer-events:none}
+ .top #mt:after{content:"";@apply tw:absolute;inset:-15% auto -15% 0;width:34%;background:linear-gradient(90deg,transparent,#ffffff63,transparent);transform:skewX(-22deg);translate:-155% 0;@apply tw:pointer-events-none;}
  @media(hover:hover){
   .top .brand:hover{scale:1.035}
   body header.top .homeNav a.eventLink:hover{color:#fff7ec}
   .top .homeNav .eventLink:hover:after,.top .homeNav .eventLink:focus-visible:after{scale:1}
   .top .homeNav .eventLink:hover:before{rotate:-12deg}
   body .top .chooser:hover{border-color:#ffbd9152}
-  body .top .chooser :is(#pick,#matchDate):hover{background:#ffffff0e;color:white}
+  body .top .chooser :is(#pick,#matchDate):hover{background:#ffffff0e;@apply tw:text-white;}
   .top .chooser button:hover .icon{color:var(--peach);scale:1.09}
   .top .chooser #pick:hover .icon:last-child{translate:0 2px}
   body .top #acct #mt:hover{transform:translateY(-2px);box-shadow:0 6px 21px #dfbd7d31}
@@ -381,24 +381,24 @@ button[aria-busy=true]{cursor:progress;outline:2px solid var(--flare);outline-of
 }
 
 @media screen{
- #modal.compareDialog .card{width:min(740px,94vw);max-width:94vw;padding:clamp(16px,3vw,30px);border:1px solid #e7cb923b;border-radius:24px;background:linear-gradient(140deg,#182b40,#081423 70%);box-shadow:0 28px 100px #0008}
+ #modal.compareDialog .card{width:min(740px,94vw);max-width:94vw;padding:clamp(16px,3vw,30px);border:1px solid #e7cb923b;@apply tw:rounded-[24px];background:linear-gradient(140deg,#182b40,#081423 70%);box-shadow:0 28px 100px #0008}
  #modal.compareDialog .card:has(.viewGrid>div:only-child){width:min(490px,94vw)}
  #modal.compareDialog #dialogTitle{font-size:clamp(23px,3vw,30px);margin:0 42px 12px 0;letter-spacing:-.035em}
- .pinSummary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#c5d2de;font-size:13px;margin-bottom:18px}
- .pinSummary span{color:#f4daa6;background:#efd09c12;padding:5px 10px;border-radius:22px;font-weight:800}
- #modal .viewGrid{gap:14px}
- #modal .viewGrid>div{padding:10px;min-width:0;border:1px solid #ffffff24;border-radius:18px;background:#142438}
- #modal .viewGrid>div:only-child{grid-column:1/-1}
- .seatPhoto{position:relative;border-radius:11px;overflow:hidden}
- #modal .seatPhoto img{width:100%;aspect-ratio:13/8;margin:0;object-fit:cover}
- .seatPhoto span{position:absolute;bottom:10px;left:10px;background:#04101fe6;color:#ffe3ad;border:1px solid #f7d3944d;border-radius:20px;font-size:12px;font-weight:800;padding:6px 11px}
- .seatFacts,.seatActions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
- .seatFacts{margin:14px 4px 5px;font-size:15px}
- .seatFacts b{font-size:18px;color:#f7da9e}
- #modal .viewGrid small{color:#bccbde;margin:0 4px;font-size:12px}
+ .pinSummary{@apply tw:flex tw:items-center tw:gap-[10px] tw:flex-wrap;color:#c5d2de;@apply tw:text-[13px];margin-bottom:18px}
+ .pinSummary span{color:#f4daa6;background:#efd09c12;padding:5px 10px;@apply tw:rounded-[22px] tw:font-extrabold;}
+ #modal .viewGrid{@apply tw:gap-[14px];}
+ #modal .viewGrid>div{padding:10px;@apply tw:min-w-0;border:1px solid #ffffff24;@apply tw:rounded-[18px];background:#142438}
+ #modal .viewGrid>div:only-child{@apply tw:col-span-full;}
+ .seatPhoto{@apply tw:relative tw:rounded-[11px] tw:overflow-hidden;}
+ #modal .seatPhoto img{@apply tw:w-full;aspect-ratio:13/8;@apply tw:m-0 tw:object-cover;}
+ .seatPhoto span{@apply tw:absolute;bottom:10px;left:10px;background:#04101fe6;color:#ffe3ad;border:1px solid #f7d3944d;@apply tw:rounded-[20px] tw:text-[12px] tw:font-extrabold;padding:6px 11px}
+ .seatFacts,.seatActions{@apply tw:flex tw:items-center tw:justify-between tw:gap-[8px] tw:flex-wrap;}
+ .seatFacts{margin:14px 4px 5px;@apply tw:text-[15px];}
+ .seatFacts b{@apply tw:text-[18px];color:#f7da9e}
+ #modal .viewGrid small{color:#bccbde;margin:0 4px;@apply tw:text-[12px];}
  .seatActions{margin-top:14px}
- #modal .seatActions button{padding:0 14px;min-height:42px;border-radius:11px;font:800 13px Manrope,sans-serif;border:1px solid #ffffff26;color:#dae4f0}
- #modal .seatActions [data-open]{flex:1;display:flex;align-items:center;justify-content:center;gap:9px;background:linear-gradient(110deg,#ffedc2,#dfbd7c);color:#0b1826}
+ #modal .seatActions button{padding:0 14px;@apply tw:min-h-[42px] tw:rounded-[11px];font:800 13px Manrope,sans-serif;border:1px solid #ffffff26;color:#dae4f0}
+ #modal .seatActions [data-open]{@apply tw:flex-1 tw:flex tw:items-center tw:justify-center tw:gap-[9px];background:linear-gradient(110deg,#ffedc2,#dfbd7c);color:#0b1826}
  #modal .seatActions [data-drop]:hover{color:#ffccc5;background:#ff897916}
  #modal .seatActions button:focus-visible{outline:2px solid var(--peach);outline-offset:2px}
  @media(max-width:640px){#modal .viewGrid{grid-template-columns:1fr}#modal .viewGrid>div:not(:only-child) img{aspect-ratio:2.3}}
@@ -412,20 +412,20 @@ button[aria-busy=true]{cursor:progress;outline:2px solid var(--flare);outline-of
 
 @media screen{
  .gsapReady #profileMenu:not([hidden]){animation:none}
- body .top #acct #profileMenu{top:calc(100% + 12px);width:min(320px,calc(100vw - 26px));max-height:calc(100dvh - 94px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:10px;border-radius:22px;border:1px solid #e9d6ab3d;background:linear-gradient(145deg,#182a3d,#0a1523 65%);box-shadow:0 22px 66px #0009,inset 0 1px #fff1;text-align:left}
- #profileMenu .member{display:flex;align-items:center;gap:12px;padding:10px 8px 17px;border-bottom:1px solid #ffffff1c;margin-bottom:7px}
- #profileMenu .member>span{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#fff1ca,#d6ae6b);color:#142031;font:800 16px Manrope;box-shadow:0 0 0 3px #ebcb8b15}
- #profileMenu .member>div{min-width:0}
- #profileMenu .member strong,#profileMenu .member small{padding:0;border:0;margin:0;line-height:1.5;white-space:normal}
- #profileMenu .member strong{font-size:15px;color:#fff9ea}
- #profileMenu .member small{color:#afbed1;font-size:12px;font-weight:500}
- #profileMenu .exploreLabel{margin:6px 8px 3px;border-top:1px solid #ffffff1c;padding:14px 4px 4px;color:#a2b4c9;font:800 10px Manrope;letter-spacing:.18em;text-transform:uppercase}
- body .top #profileMenu button{min-height:44px;padding:8px 12px;gap:12px;font:650 14px Manrope;letter-spacing:0;color:#edf2f8;border-radius:12px;background:none;white-space:normal}
- body .top #profileMenu button .icon{flex:none;color:#dec28d;stroke-width:1.65}
- body .top #profileMenu button:not(#lo):after{content:'';width:6px;height:6px;border-top:1.5px solid;border-right:1.5px solid;rotate:45deg;color:#8da0b6;margin-left:auto;flex:none}
+ body .top #acct #profileMenu{top:calc(100% + 12px);width:min(320px,calc(100vw - 26px));max-height:calc(100dvh - 94px);@apply tw:overflow-auto tw:overscroll-contain;scrollbar-width:thin;padding:10px;@apply tw:rounded-[22px];border:1px solid #e9d6ab3d;background:linear-gradient(145deg,#182a3d,#0a1523 65%);box-shadow:0 22px 66px #0009,inset 0 1px #fff1;@apply tw:text-left;}
+ #profileMenu .member{@apply tw:flex tw:items-center tw:gap-[12px];padding:10px 8px 17px;border-bottom:1px solid #ffffff1c;margin-bottom:7px}
+ #profileMenu .member>span{@apply tw:flex-none tw:grid tw:place-items-center tw:w-[46px] tw:h-[46px];border-radius:50%;background:linear-gradient(135deg,#fff1ca,#d6ae6b);color:#142031;font:800 16px Manrope;box-shadow:0 0 0 3px #ebcb8b15}
+ #profileMenu .member>div{@apply tw:min-w-0;}
+ #profileMenu .member strong,#profileMenu .member small{@apply tw:p-0;border:0;@apply tw:m-0;line-height:1.5;@apply tw:whitespace-normal;}
+ #profileMenu .member strong{@apply tw:text-[15px];color:#fff9ea}
+ #profileMenu .member small{color:#afbed1;@apply tw:text-[12px] tw:font-medium;}
+ #profileMenu .exploreLabel{margin:6px 8px 3px;border-top:1px solid #ffffff1c;padding:14px 4px 4px;color:#a2b4c9;font:800 10px Manrope;letter-spacing:.18em;@apply tw:uppercase;}
+ body .top #profileMenu button{@apply tw:min-h-[44px];padding:8px 12px;@apply tw:gap-[12px];font:650 14px Manrope;letter-spacing:0;color:#edf2f8;@apply tw:rounded-[12px];background:none;@apply tw:whitespace-normal;}
+ body .top #profileMenu button .icon{@apply tw:flex-none;color:#dec28d;stroke-width:1.65}
+ body .top #profileMenu button:not(#lo):after{content:'';@apply tw:w-[6px] tw:h-[6px];border-top:1.5px solid;border-right:1.5px solid;rotate:45deg;color:#8da0b6;@apply tw:ml-auto tw:flex-none;}
  body .top #profileMenu button:is(:hover,:focus-visible){color:#ffe4af;background:linear-gradient(100deg,#ecc98021,#ecc98009)}
  body .top #profileMenu #lo{color:#f1b4ac;border:0;background:#f1988909;margin-top:7px}
- body .top #profileMenu #lo .icon{color:inherit}
+ body .top #profileMenu #lo .icon{@apply tw:text-inherit;}
  body .top #profileMenu #lo:hover{background:#ff927819}
  @media(prefers-reduced-motion:no-preference){
   #profileMenu button:after{transition:translate .24s,color .24s}

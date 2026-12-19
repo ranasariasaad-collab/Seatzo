@@ -3,12 +3,19 @@
 Open this folder in Antigravity. Use Node.js 24 and run these commands from the project root.
 
 ```sh
-npm ci --omit=optional
+npm ci
+npm run build
 npm test
 npm start
 ```
 
 Visit http://localhost:3000 for the stadium, /events for public bookings and /admin for owner sign-in. The server creates a local SQLite database at the project root if seatsphere.db is missing. The smoke test uses memory only.
+
+## Tailwind and Vite
+
+Use Node 24 and install development and optional dependencies for local builds. Run `npm run dev:styles` in a second terminal for continuous compilation while Express runs. The shared Tailwind theme lives in frontend/styles/tokens.css. Use the tw: prefix for utilities in templates or @apply in component styles. Keep the custom stadium, print and motion rules in frontend/styles.
+
+Run `npm run build` before committing style changes. Commit the generated frontend/public/ui bundles with the source. Render serves these files directly and does not need Vite or native build tools at runtime.
 
 ## Project map
 
