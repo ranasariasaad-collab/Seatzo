@@ -1,31 +1,31 @@
 /* Floodlights */
 @media screen {
-:root{--flare:#ff8048;--peach:#ffad77;--coal:#100f14;--cream:#fff8eb;--volt:var(--flare)}
-body .szBrand{filter:hue-rotate(-65deg) saturate(1.6)}
-body .top,body.discover header,body.boxOffice header{background:#0c0c10;border-color:#ffffff18}
+:root{--flare:#e6c383;--peach:#f4dca6;--coal:#0a1625;--cream:#fff8eb;--volt:var(--flare)}
+body .szBrand{filter:none}
+body .top,body.discover header,body.boxOffice header{background:#071321;border-color:#ffffff18}
 body .homeNav a.eventLink,body.fans header a[href="/events"],body.discover.fans header a[href="/events"]{background:#ffffff0a;color:white;border:1px solid #ffffff24}
 .top .chooser{background:#1a191e;border-radius:30px;border-color:#ffffff21}
 .top #acct #mt,.top #acct #mt:hover,body #rail #askSeatzo{color:#1c100a;background:var(--flare)}
-body #rail>button:not(#askSeatzo),body #rail .zoom,#lightMode{background:#141319dc;border-color:#ffffff25;border-radius:50px}
+body #rail>button:not(#askSeatzo),body #rail .zoom,#lightMode{background:#0d1c2cdc;border-color:#ffffff25;border-radius:50px}
 #rail #exterior span{display:none}
 #venueStepper:not([hidden]),.spotNav,#tourView{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--cream);font-weight:800}
-#venueStepper button,.spotNav button{display:grid;place-items:center;border-radius:50%;border:1px solid #ffffff3b;background:#17161cba;color:white;width:38px;height:38px;min-height:0;padding:0;font:21px/1 Arial}
+#venueStepper button,.spotNav button{display:grid;place-items:center;border-radius:50%;border:1px solid #ffffff3b;background:#0e1e30ba;color:white;width:38px;height:38px;min-height:0;padding:0;font:21px/1 Arial}
 #venueStepper button:hover,.spotNav button:hover,#tourView:hover{border-color:var(--flare)}
 #venueIndex,.spotNav span{font:700 16px Barlow,B,sans-serif;letter-spacing:.1em}
-#tourView{position:fixed;z-index:2;right:var(--edge);top:148px;border:1px solid #ffffff40;border-radius:28px;padding:10px 15px;background:#100f14d9;gap:7px}
+#tourView{position:fixed;z-index:2;right:var(--edge);top:148px;border:1px solid #ffffff40;border-radius:28px;padding:10px 15px;background:#0a1625d9;gap:7px}
 #tourView svg{color:var(--flare)}
 #tourView[aria-pressed=true]{color:var(--peach);border-color:var(--flare)}
 body.focused #tourView,body.focused #venueStepper{display:none}
 body:not(.inside) #info h1 span{color:var(--flare)}
 body:not(.inside) #info .sport{color:var(--peach)}
 body:not(.inside) #info .sport i{background:var(--flare)}
-body #dockWrap #featured{background:linear-gradient(110deg,#30211d,#17151bec 65%);border:1px solid #ffc2a044;border-radius:18px}
-#dockWrap #featured time,#dockWrap #featured a b{color:var(--peach);border-color:#ff9a6638}
-#dockWrap #featured a:hover b{background:#ff854d;color:#100f14}
+body #dockWrap #featured{background:linear-gradient(110deg,#192d42,#091623ec 65%);border:1px solid #ffc2a044;border-radius:18px}
+#dockWrap #featured time,#dockWrap #featured a b{color:var(--peach);border-color:#e6bf8038}
+#dockWrap #featured a:hover b{background:#ecc784;color:#0a1625}
 @media(min-width:1000px) and (min-height:670px){
- body:not(.inside,.focused){--head:76px;--bar:0px;background:#0e0d12}
+ body:not(.inside,.focused){--head:76px;--bar:0px;background:#071321}
  body:not(.inside,.focused) #c{left:auto;right:0;width:77%;top:0;height:100%}
- body:not(.inside,.focused) #shade{top:0;height:100%;width:100%;background:linear-gradient(90deg,#100e14 0%,#100e14 23%,#100e14de 28%,transparent 47%),linear-gradient(0deg,#0b0a0ffd,transparent 23%,transparent 77%,#0b0a0ff5),radial-gradient(ellipse at 68% 46%,transparent 39%,#120c185c)}
+ body:not(.inside,.focused) #shade{top:0;height:100%;width:100%;background:linear-gradient(90deg,#071321 0%,#071321 23%,#071321de 28%,transparent 47%),linear-gradient(0deg,#06101dfd,transparent 23%,transparent 77%,#06101df5),radial-gradient(ellipse at 68% 46%,transparent 39%,#120c185c)}
  body:not(.inside,.focused) .seatBoard{left:0;right:auto;top:var(--head);width:clamp(340px,32vw,550px);padding:clamp(20px,4vh,52px) 8px 22px clamp(26px,3vw,70px);background:none;border:0;scrollbar-width:thin;scrollbar-color:#ffffff25 transparent;display:flex;flex-direction:column;justify-content:center;justify-content:safe center}
  .seatBoard #info{padding:0;border:none;margin:clamp(14px,2.8vh,34px) 0 0}
  .seatBoard #info .sport{letter-spacing:.22em}
@@ -41,7 +41,7 @@ body #dockWrap #featured{background:linear-gradient(110deg,#30211d,#17151bec 65%
  .seatBoard #dock button:not(#list):after{content:'↗';font-size:15px;color:#ccc5c3}
  .seatBoard #dock small{margin:0;font-size:12px;color:#e6e1dd}
  #tierSlot .tierModel{width:40px;height:34px}
- body .seatBoard #dock #list{margin:18px 0 0;padding:0 24px;border-radius:40px;justify-content:flex-start;min-height:50px;font-size:15px;font-weight:800;box-shadow:0 9px 36px #ff713921}
+ body .seatBoard #dock #list{margin:18px 0 0;padding:0 24px;border-radius:40px;justify-content:flex-start;min-height:50px;font-size:15px;font-weight:800;box-shadow:0 9px 36px #dfbd7d21}
  .seatBoard #dock #list:after{content:'→';margin-left:auto;font-size:22px}
  .seatBoard .boardTip{display:none}
  body:not(.inside,.focused) #dockWrap{left:33%;width:61%;bottom:22px}
@@ -54,37 +54,37 @@ body #dockWrap #featured{background:linear-gradient(110deg,#30211d,#17151bec 65%
  body:not(.inside,.focused) #tourView{top:calc(50% - 194px);right:12px;font-size:10px;padding:8px;gap:4px}
  body:not(.inside,.focused) #tourView svg{width:15px;height:15px}
  body:not(.inside) #info h1{font-size:clamp(23px,6.4vw,36px);line-height:.98;letter-spacing:-.02em}
- body:not(.inside,.focused) #dockWrap:has(#dock),body:not(.inside) #dockWrap #dock{background:#121116}
- body #dockWrap #dock button:not(#list){background:#211e26}
+ body:not(.inside,.focused) #dockWrap:has(#dock),body:not(.inside) #dockWrap #dock{background:#0c1828}
+ body #dockWrap #dock button:not(#list){background:#17273b}
  body #dockWrap #dock #list{background:var(--flare);color:#1e0c06!important;border-radius:30px}
 }
 @media(max-width:740px){
  body:not(.inside,.focused) #tourView{top:174px;right:14px}
  body:not(.inside) .seatBoard #info{top:120px}
  body:not(.inside) #info h1.longVenue{font-size:20px}
- body:not(.inside,.focused) #shade{background:linear-gradient(#100d17e8 7%,transparent 36%,transparent 61%,#0f0b17e6 83%)}
+ body:not(.inside,.focused) #shade{background:linear-gradient(#061421e8 7%,transparent 36%,transparent 61%,#061421e6 83%)}
 }
 @media(max-height:720px) and (max-width:999px){body:not(.inside,.focused) #tourView{top:120px;padding:6px;right:106px}body:not(.inside) .seatBoard #info{top:158px}}
 @media(max-height:630px){body:not(.inside,.focused) #tourView{display:none}body:not(.inside) .seatBoard #info{top:105px}body:not(.inside) #info h1{font-size:18px}}
 @media(max-height:500px) and (orientation:landscape){body:not(.inside) .seatBoard #info{top:64px}}
-body #cinema{background:#161419f5}
+body #cinema{background:#0b1929f5}
 body #cinema #previewPrice{color:var(--peach)}
-body #cinema #quick #quickSelect:hover{background:#ffab81}
-body #seatp,body #modal .card:not(:has(.story)){background:linear-gradient(145deg,#29232b,#100f14 62%)}
+body #cinema #quick #quickSelect:hover{background:#ffe3a9}
+body #seatp,body #modal .card:not(:has(.story)){background:linear-gradient(145deg,#1c3146,#0a1625 62%)}
 body #modal .pass,body .stadiumPass .passBanner{background:linear-gradient(105deg,#160e17,#251826dd 52%,#36181c40),url(/bowl.jpg) center/cover}
 body .stadiumPass .passGates{background:#fff0dc}
-body.discover,body.boxOffice{--paper:#f7f4ee;--blue:#a33815;background:#f7f4ee}
-body.discover #stage{background:#171118;border-radius:22px}
-body.discover #stage:after{background:linear-gradient(97deg,#141016 27%,#23121cce 43%,transparent 85%),linear-gradient(0deg,#0b0b1199,transparent 60%)}
+body.discover,body.boxOffice{--paper:#f7f4ee;--blue:#285273;background:#f7f4ee}
+body.discover #stage{background:#0a1625;border-radius:22px}
+body.discover #stage:after{background:linear-gradient(97deg,#061322 27%,#10253dce 43%,transparent 85%),linear-gradient(0deg,#0b0b1199,transparent 60%)}
 body.discover #stage .spotCopy h1{font-size:clamp(46px,5.7vw,90px);color:var(--cream);max-width:15ch}
 body.discover #stage .spotCopy small{color:var(--peach)}
 body.discover #stage .spotActions a{border-radius:32px}
 .spotNav{position:absolute;bottom:28px;right:32px;background:#121015cc;padding:5px;border-radius:32px}
-body.discover .fixtureFilters button[aria-pressed=true],body.discover .listing .primary{background:#18161d}
-body.discover .listing .primary:hover{background:#972d0b}
-body.discover .listing>strong{color:#a33210}
-body.discover .listing .matchMark b:first-child{background:#ffc39f}
-body.boxOffice #stage{background:linear-gradient(105deg,#100f15 16%,#381920cb 48%,transparent),url(/bowl.jpg) center/cover}
+body.discover .fixtureFilters button[aria-pressed=true],body.discover .listing .primary{background:#102339}
+body.discover .listing .primary:hover{background:#244563}
+body.discover .listing>strong{color:#715524}
+body.discover .listing .matchMark b:first-child{background:#ecd39f}
+body.boxOffice #stage{background:linear-gradient(105deg,#100f15 16%,#132d48cb 48%,transparent),url(/bowl.jpg) center/cover}
 body.boxOffice.fans nav{background:var(--paper)}
 body.boxOffice .reservation .summaryCard{border-top-color:var(--flare)}
 body.boxOffice .reservation button.primary{background:#20181d}
@@ -96,7 +96,7 @@ body.boxOffice .reservation button.primary{background:#20181d}
  .spotCopy{padding:25px 16px 14px}
  .spotActions{margin-top:16px}
 }
-body.operations{--mint:var(--peach);--dim:#bfbac7;--line:#3a343d;background:#0e0d12}
+body.operations{--mint:var(--peach);--dim:#bfbac7;--line:#3a343d;background:#071321}
 .operations header,.operations.organizerHome .opLinks,.operations.organizerEvent nav{background:#17151c}
 .operations .overview>div,.operations .workspace>article,.operations #senderSettings,.operations #orders,.operations .metrics article{border-color:#37343e;background:#1a1821}
 .operations .overview>div:first-child{background:linear-gradient(121deg,#ffac71,#ff7849);color:#251208}
@@ -107,7 +107,7 @@ body.operations{--mint:var(--peach);--dim:#bfbac7;--line:#3a343d;background:#0e0
 .operations .workspace input:not([type=checkbox]),.operations #orders input,.operations #orderResults .row{background:#110f17;border-color:#423d4c}
 .operations .libraryRows .btn:before{border-color:var(--peach);border-radius:50%}
 .operations .libraryRows .btn:hover,.operations #venueButton{background:#302734}
-body.ownerLogin{background:#0e0d12}
+body.ownerLogin{background:#071321}
 body.ownerLogin main{background:#1b1820;border-color:#37343e}
 body.ownerLogin .entryArt{background-image:linear-gradient(180deg,#15111870,transparent 30%,#23121af7),url(/bowl.jpg)}
 @media(prefers-reduced-motion:no-preference){
@@ -139,7 +139,7 @@ body.ownerLogin .entryArt{background-image:linear-gradient(180deg,#15111870,tran
   body:not(.inside,.focused) .seatBoard{padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}
  }
  @media(max-width:999px),(max-height:669px){
-  body:not(.inside,.focused) #dockWrap{display:flex;flex-flow:column nowrap;justify-content:center;align-items:stretch;left:50%;transform:translateX(-50%);width:min(600px,calc(100% - 24px));gap:6px;padding:7px;background:#121116f5;border:1px solid #ffffff23;border-radius:22px;box-shadow:0 12px 38px #02030b60;bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+  body:not(.inside,.focused) #dockWrap{display:flex;flex-flow:column nowrap;justify-content:center;align-items:stretch;left:50%;transform:translateX(-50%);width:min(600px,calc(100% - 24px));gap:6px;padding:7px;background:#0c1828f5;border:1px solid #ffffff23;border-radius:22px;box-shadow:0 12px 38px #02030b60;bottom:calc(10px + env(safe-area-inset-bottom,0px))}
   body:not(.inside,.focused) #dockWrap #featured,body:not(.inside,.focused) #dockWrap #dock{width:100%;max-width:none;margin:0;box-shadow:none;backdrop-filter:none;border-radius:15px}
   body:not(.inside,.focused) #dockWrap #dock{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(125px,1.1fr);padding:0;gap:4px;border:0;background:none}
   body:not(.inside,.focused) #dockWrap #dock button{justify-content:center;padding:0 4px;font-size:12px;gap:6px;min-height:47px;margin:0;border-radius:12px}
@@ -255,7 +255,7 @@ button[aria-busy=true]{cursor:progress;outline:2px solid var(--flare);outline-of
  @keyframes popMenu{from{opacity:.25;translate:0 -6px;scale:.985}to{opacity:1;translate:0 0;scale:1}}
  @keyframes enterNotice{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
  @keyframes outlinePulse{50%{outline-color:transparent}}
- @keyframes glowField{from{box-shadow:0 0 0 0 #ff804858}to{box-shadow:0 0 0 5px #ff804800}}
+ @keyframes glowField{from{box-shadow:0 0 0 0 #e6c38358}to{box-shadow:0 0 0 5px #e6c38300}}
  @keyframes revealValue{from{opacity:0;translate:0 5px}to{opacity:1;translate:0 0}}
  @keyframes ticketScan{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
  .operations .opLinks button,.operations nav button,.fixtureFilters button,.viewSwitch button,.tierPills button,.pickModes button,#arenaTabs button{
@@ -283,7 +283,7 @@ button[aria-busy=true]{cursor:progress;outline:2px solid var(--flare);outline-of
   .operations .opLinks button:hover .workspaceIcon,.operations nav button:hover .workspaceIcon{rotate:-7deg;scale:1.12}
   .operations .libraryRows .btn,.operations #orderResults .row,#arenaList button,#availability button,.standPicker .numberTag,.discover .venues a{transition:color .2s,background-color .2s,box-shadow .2s,translate .2s}
   .operations .libraryRows .btn:hover,#arenaList button:hover,#availability button:hover{box-shadow:inset 3px 0 var(--flare)}
-  .operations #orderResults .row:hover{box-shadow:inset 0 0 0 1px #ff804858}
+  .operations #orderResults .row:hover{box-shadow:inset 0 0 0 1px #e6c38358}
   .discover .venues a:hover{translate:0 -3px}
  }
 }
@@ -291,21 +291,21 @@ button[aria-busy=true]{cursor:progress;outline:2px solid var(--flare);outline-of
 @media screen{
  body header.top{background:transparent;border:0;box-shadow:none;backdrop-filter:none}
  body header.top .homeNav a.eventLink,body.fans header a[href="/events"]:is(:hover,:focus-visible),body.discover.fans header a[href="/events"]{
-  color:#ffba8d;background:transparent;border-color:transparent;box-shadow:none;text-decoration:none
+  color:#edd19c;background:transparent;border-color:transparent;box-shadow:none;text-decoration:none
  }
  body header.top .homeNav a.eventLink:is(:hover,:focus-visible){color:#fff7ec;background:transparent;border:0;box-shadow:none}
  body header.top .homeNav a.eventLink:is(:hover,:focus-visible):before{color:var(--flare)}
  body header.top .homeNav a.eventLink:focus-visible:after{scale:1}
  body .top .homeNav .eventLink{border:0;box-shadow:none;background:none;padding:0 5px;position:relative;color:#f8f5f4;gap:8px}
  .top .homeNav .eventLink:after{content:"";position:absolute;bottom:0;left:5px;right:5px;height:2px;border-radius:4px;background:var(--flare);scale:0 1;transform-origin:left}
- body .top .chooser{border:1px solid #ffffff24;background:#17161ce6;box-shadow:inset 0 1px #ffffff07;border-radius:15px;position:relative;padding:3px}
+ body .top .chooser{border:1px solid #ffffff24;background:#0e1e30e6;box-shadow:inset 0 1px #ffffff07;border-radius:15px;position:relative;padding:3px}
  body .top .chooser :is(#pick,#matchDate){height:100%;border-radius:11px;white-space:nowrap;color:#f2eef2}
  body .top .chooser #matchDate{border-left:0;position:relative}
  .top #matchDate:before{content:"";height:55%;position:absolute;left:0;width:1px;background:#ffffff26}
  .top .chooser .icon{color:#c7c1c8}
- body .top #acct #mt{position:relative;background:linear-gradient(110deg,#ffac6f,#ff8048);border:1px solid #ffc89a70;color:#241006;border-radius:14px;box-shadow:inset 0 1px #ffffff26,0 3px 15px #fb622712;overflow:hidden;white-space:nowrap}
- body .top #profile{background:linear-gradient(145deg,#342a30,#221e24);color:#ffd4b6;border:1px solid #ffc9a94a}
- .top #profile[aria-expanded=true]{box-shadow:0 0 0 3px #ff804839;border-color:var(--flare)}
+ body .top #acct #mt{position:relative;background:linear-gradient(110deg,#fff0c9,#e6c383);border:1px solid #f9dca470;color:#241006;border-radius:14px;box-shadow:inset 0 1px #ffffff26,0 3px 15px #fb622712;overflow:hidden;white-space:nowrap}
+ body .top #profile{background:linear-gradient(145deg,#24394f,#112033);color:#ffe5b3;border:1px solid #ffc9a94a}
+ .top #profile[aria-expanded=true]{box-shadow:0 0 0 3px #e6c38339;border-color:var(--flare)}
  .top :is(button,a):focus-visible{outline:2px solid var(--peach);outline-offset:3px}
  .top .chooser:focus-within{border-color:#ffac776b}
  body .top :is(button,a):active{scale:.97}
@@ -343,10 +343,10 @@ button[aria-busy=true]{cursor:progress;outline:2px solid var(--flare);outline-of
   body .top .chooser :is(#pick,#matchDate):hover{background:#ffffff0e;color:white}
   .top .chooser button:hover .icon{color:var(--peach);scale:1.09}
   .top .chooser #pick:hover .icon:last-child{translate:0 2px}
-  body .top #acct #mt:hover{transform:translateY(-2px);box-shadow:0 6px 21px #ff743431}
+  body .top #acct #mt:hover{transform:translateY(-2px);box-shadow:0 6px 21px #dfbd7d31}
   .top #mt:hover:after{animation:headerSweep .67s ease-out}
   .top #mt:hover .icon{transform:rotate(3deg)}
-  body .top #profile:hover{border-color:var(--peach);box-shadow:0 0 0 4px #ff965019}
+  body .top #profile:hover{border-color:var(--peach);box-shadow:0 0 0 4px #e3bf7819}
  }
 }
 /* Native transitions remain available when GSAP cannot load. */
@@ -364,7 +364,18 @@ button[aria-busy=true]{cursor:progress;outline:2px solid var(--flare);outline-of
  .viewGrid button,#featured button{transition:color .2s,background-color .2s,scale .2s}
  @media(hover:hover){
   .viewGrid>div:hover,.viewGrid>div:focus-within{border-color:#ffaf80;box-shadow:0 10px 28px #0004}
-  .viewGrid button:hover,#featured button:hover{background:#ff88452b;color:#ffbd93}
+  .viewGrid button:hover,#featured button:hover{background:#e3bf782b;color:#f9dca4}
  }
  .viewGrid button:active,#featured button:active{scale:.9}
+}
+
+@media screen{
+ body #dock #list.cta,body #rail #askSeatzo,body #cinema #quick #quickSelect,body .top #acct #signup{
+  background:linear-gradient(110deg,#ffebbd,#dfb979);color:#091726!important;border-color:#f5dba8
+ }
+ body #dockWrap #featured{border-color:#eacf992f}
+ body #dockWrap #featured a b{background:#eacf990d}
+ body #dockWrap #featured a:hover b{background:#ebcb92;color:#091726}
+ body #lightMode button.active{background:#f6eddc;color:#0a1828}
+ body .viewGrid>div{background:#122337;border-color:#9fb8cc42}
 }

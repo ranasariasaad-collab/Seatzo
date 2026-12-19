@@ -193,6 +193,7 @@ app.post('/api/book',auth,A(async(q,s)=>{const{stadium,date,sec,seats,method,pay
  s.json({emailStatus,booking:shape({id,sec,stadium_name:st.name,addr:st.addr,event_date:date,sec_name:`${sc.no} · ${sc.name}`,seats:JSON.stringify(ids),total,method,last4})})}));
 
 // ---------- SEO ----------
+const welcome=fs.readFileSync(path.join(__dirname,'..','frontend','welcome.html'),'utf8').replace('{{BASE}}',BASE);
 const page=fs.readFileSync(path.join(__dirname,'..','frontend','public','index.html'),'utf8');
 const list='<ul>'+stadiums.map(x=>`<li><a href="/stadium/${x.id}">${esc(x.name)}, ${esc(x.city)}</a> – ${esc(x.addr)}</li>`).join('')+'</ul>';
 app.get('/index.html',(q,s)=>s.redirect(301,'/'));
@@ -201,6 +202,10 @@ app.get('/events',(req,res)=>res.sendFile(path.join(__dirname,'..','frontend','p
 app.get('/demo.html',(req,res)=>res.redirect(302,'/events'+(req.originalUrl.includes('?')?req.originalUrl.slice(req.originalUrl.indexOf('?')):'')));
 app.get('/vendor/gsap.min.js',(_,res)=>res.sendFile(require.resolve('gsap/dist/gsap.min.js')));
 app.use(express.static(path.join(__dirname,'..','frontend','public'),{index:false}));
+app.get('/',(q,s,next)=>{
+ if(['s','room','booking','stand','seat','map','picker'].some(key=>Object.hasOwn(q.query,key)))return next();
+ s.type('html').send(welcome);
+});
 app.get('/',(q,s)=>s.type('html').send(page.replace(/\{\{BASE\}\}/g,BASE).replace('<!--STADIUMS-->',list)));
 app.get('/robots.txt',(q,s)=>s.type('text').send(`User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${BASE}/sitemap.xml\n`));
 app.get('/sitemap.xml',(q,s)=>s.type('xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${BASE}/</loc><priority>1.0</priority></url>${stadiums.map(x=>`<url><loc>${BASE}/stadium/${x.id}</loc><priority>0.7</priority></url>`).join('')}</urlset>`));

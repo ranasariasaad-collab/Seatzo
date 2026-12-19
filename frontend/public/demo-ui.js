@@ -182,7 +182,7 @@ function offlinePass(t){
 
 function fanHome(){
  document.body.classList.add('discover');
- $('#stage').innerHTML='<div class="spotCopy"><small>ON THE CALENDAR</small><h1>Find your event</h1><a href="/">Explore stadiums in 3D ↗</a></div>';
+ $('#stage').innerHTML='<div class="spotCopy"><small>ON THE CALENDAR</small><h1>Find your event</h1><a href="/?s=narendra-modi-stadium">Explore stadiums in 3D ↗</a></div>';
  let featuredId;
  function spotlight(x){
   const el=$('#stage');

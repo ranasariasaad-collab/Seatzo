@@ -24,8 +24,14 @@ test('Seatzo serves the split frontend, API and owner sign-in', async t => {
     else assert.ok((await res.text()).length>0,path)
   }
   assert.ok((await (await get('/')).text()).includes('href="https://seatzo.example/"'))
+  const landing=await (await get('/')).text()
+  assert.match(landing,/Enter stadium/)
+  assert.doesNotMatch(landing,/three\.min\.js/)
+  for(const query of ['s=narendra-modi-stadium','booking=BKTEST','room=test','seat=1-1-1']){
+    assert.match(await (await get('/?'+query)).text(),/<canvas id="c"/)
+  }
   assert.equal((await (await get('/api/google')).json()).clientId,'seatzo-test.apps.googleusercontent.com')
-  for(const asset of ['/vendor/gsap.min.js','/motion.js']){
+  for(const asset of ['/vendor/gsap.min.js','/motion.js','/welcome.js']){
     const script=await get(asset)
     assert.equal(script.status,200)
     assert.match(script.headers.get('content-type'),/javascript/)

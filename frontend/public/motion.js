@@ -50,7 +50,9 @@
    sequence('venue',tl=>{
     enter(tl,all('#info .sport,#info .sub'),{x:-12},.04,.13);
     enter(tl,all('#info h1'),{clipPath:'inset(0% 100% 0% 0%)',duration:.72,ease:'power3.inOut'});
-    enter(tl,all('#tierSlot #dock button'),{x:-16},.18,.055)
+    enter(tl,all('#dock button'),{x:-16},.18,.055);
+    enter(tl,all('#rail>button,#rail>.zoom'),{x:10,scale:.9,duration:.38},.2,.04);
+    enter(tl,all('#lightMode button,#tourView svg'),{y:-7,duration:.38},.1,.06)
    })
   },
   panel(panel){
