@@ -333,13 +333,20 @@ function venuePicker(list,group,f){
 }
 
 
+function libraryEntry(key,title,event){
+ const date=event?new Date(event.date+'T12:00'):null;
+ const badge=date?'<time datetime="'+esc(event.date)+'"><b>'+date.getDate()+'</b>'+date.toLocaleDateString('en-GB',{month:'short'})+'</time>':'';
+ const meta=event?'<small>'+esc(event.venue)+' · '+esc(event.time)+' IST · '+date.getFullYear()+'</small>':'';
+ return '<div class="row"><a class="btn" href="?id='+encodeURIComponent(key)+'">'+badge+'<span>'+(localStorage['fav'+key]?'★ ':'')+esc(title)+' '+meta+'</span><i aria-hidden="true">↗</i></a></div>'
+}
 async function home(){
  if(!studio)return fanHome();
  document.body.classList.add('organizerHome');
+ const fixtures=fetch('/api/events').then(r=>r.ok?r.json():[]).then(rows=>new Map(rows.map(v=>[v.id,v]))).catch(()=>new Map());
  const owned=await api('owned');
  $('#stage').innerHTML='<small>ORGANIZER</small><h1>Event management</h1><div class="overview"><div><span>Events</span><strong>'+Object.keys(owned).length+'</strong></div><div><span>Active website bookings</span><strong id="activeCount">—</strong></div><div><span>Reserved website seats</span><strong id="seatCount">—</strong></div></div>';
- const list=await(await fetch('/api/stadiums')).json();const group=x=>categories().find(r=>r[0].toLowerCase()===x.name.toLowerCase())?.[1]||x.sport;
- $('#panel').innerHTML=`<div class="opLinks"><button data-section="eventLibrary">All events</button><button data-section="createBox">Create event</button><button data-section="orders">Bookings</button><button data-section="senderSettings">Ticket email</button></div><div class="cols workspace"><article id="createBox"><h2>Create event</h2>${form('create','<span style="color:var(--dim);font-size:14px">VENUE</span><input type="hidden" name="stadium"><button type="button" aria-haspopup="dialog" id="venueButton"></button>'+input('category','Event category','','text','required maxlength=60')+details(),'Create & publish')}</article><article id="eventLibrary"><h2>All events</h2><input id="filterLibrary" type="search" placeholder="Search by team or event" aria-label="Search admin events"><small id="libraryCount" role="status"></small><div class="libraryRows">${Object.entries(owned).map(([k,v])=>`<div class="row"><a class="btn" href="?id=${esc(k)}">${localStorage['fav'+k]?'★ ':''}${esc(v)} →</a></div>`).join('')||'<small>No events yet.</small>'}</div><small>Bookings close at start time. Tickets archive after seven days.</small></article></div>`
+ const [list,calendar]=await Promise.all([fetch('/api/stadiums').then(r=>r.json()),fixtures]);const group=x=>categories().find(r=>r[0].toLowerCase()===x.name.toLowerCase())?.[1]||x.sport;
+ $('#panel').innerHTML=`<div class="opLinks"><button data-section="eventLibrary">All events</button><button data-section="createBox">Create event</button><button data-section="orders">Bookings</button><button data-section="senderSettings">Ticket email</button></div><div class="cols workspace"><article id="createBox"><h2>Create event</h2>${form('create','<span style="color:var(--dim);font-size:14px">VENUE</span><input type="hidden" name="stadium"><button type="button" aria-haspopup="dialog" id="venueButton"></button>'+input('category','Event category','','text','required maxlength=60')+details(),'Create & publish')}</article><article id="eventLibrary"><h2>All events</h2><input id="filterLibrary" type="search" placeholder="Search by team or event" aria-label="Search admin events"><small id="libraryCount" role="status"></small><div class="libraryRows">${Object.entries(owned).map(([k,v])=>libraryEntry(k,v,calendar.get(k))).join('')||'<small>No events yet.</small>'}</div><small>Bookings close at start time. Tickets archive after seven days.</small></article></div>`
  const f=$('form').elements;
  const filterLibrary=$('#filterLibrary');
  filterLibrary.oninput=()=>{
@@ -360,7 +367,7 @@ async function home(){
    document.getElementById(button.dataset.section).hidden=!current
   }
   $('.workspace').hidden=!['eventLibrary','createBox'].includes(selected.dataset.section);
-  revealPanel(document.getElementById(selected.dataset.section))
+  revealPanel(document.getElementById(selected.dataset.section));window.SeatzoMotion?.activeTab(selected)
  }
  for(const button of sections)button.onclick=()=>showSection(button);
  workspaceNav('.opLinks button');
@@ -663,7 +670,10 @@ function render(){
  if(!tabs.includes(tab)&&(tab!=='Checkout'||!e.own||gateMode))tab=tabs[0];
  $('#stage').innerHTML=`<small>${gateMode?'GATE OPERATIONS':e.admin?'EVENT MANAGEMENT':'SEATZO'} / ${esc(e.category)}</small><h1>${esc(e.title)}</h1><p>${esc(e.venue)} · ${eventDate(e.date)} · ${e.time} IST</p>${gateMode?'':`<div class="row">${btn('share',hi?'फैन लिंक':'Share event')}${e.admin?btn('staff','Gate link'):''}${btn('fav',localStorage['fav'+id]?'★ Saved':'☆ Save event')}${view()}<a class="btn" target="_blank" rel="noreferrer" href="https://www.google.com/search?q=${encodeURIComponent(e.venue+' weather forecast '+e.date)}">Weather ↗</a></div>`}`;
  $('nav').innerHTML=tabs.map(k=>btn('tab',tr(k),k,k===tab?'active':'')).join('');
- if(studio)workspaceNav('nav button');
+ if(studio){
+  workspaceNav('nav button');
+  if(!lastPanel)window.SeatzoMotion?.dashboard()
+ }
  if(!studio&&!gateMode){
   document.body.classList.add('boxOffice');fanBanner();
   if(e.archived){$('nav').innerHTML='Archived event · Receipts only';$('.eventTools').replaceChildren()}
@@ -678,7 +688,11 @@ function render(){
   }catch{slot.textContent='QR unavailable. Tap Show QR to retry.'}
  });
  bindGuide();live();
- if(lastPanel!==tab){revealPanel($('#panel'));lastPanel=tab}
+ if(lastPanel!==tab){
+  revealPanel($('#panel'));
+  if(studio)window.SeatzoMotion?.activeTab($('nav button.active'));
+  lastPanel=tab
+ }
 }
 let seq=0;
 async function sync(){const n=++seq,x=await api('view');if(n!==seq)return false;e=x;if(e.admin&&e.sheet?.pairs?.length)localStorage.ssCategories=JSON.stringify(e.sheet.pairs);clock=e.now-Date.now();return true}

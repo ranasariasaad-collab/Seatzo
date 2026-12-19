@@ -1,0 +1,117 @@
+/* Organizer workspace and private sign-in */
+@media screen{
+ body:is(.operations,.ownerLogin){
+  --gold:#f1d59b;--gilt:linear-gradient(112deg,#ffebbc,#dfba79);--mint:var(--gold);--volt:var(--gold);
+  --dim:#afc0d4;--line:#293d53;--surface:linear-gradient(130deg,#122439,#0e1e31);
+  color:#f5f6fa;background:radial-gradient(ellipse at 80% 0%,#122942,transparent 65vw),#06111f;
+  min-height:100dvh;color-scheme:dark;accent-color:var(--gold)
+ }
+ body.ownerLogin main{background:var(--surface);border:1px solid #e6c38344;box-shadow:0 24px 90px #0007}
+ body.ownerLogin .entryArt{background-image:linear-gradient(#071421aa,transparent 35%,#051020 100%),url(/bowl.jpg)}
+ .ownerLogin .entryArt h2{font:italic clamp(48px,5vw,74px)/.96 Georgia,serif;letter-spacing:-.045em;text-transform:none;color:#ffe8bb}
+ .ownerLogin .entryArt p{color:#d7dfed;margin-top:8px}
+ body.ownerLogin main article{background:none}
+ body.ownerLogin #intro,.ownerLogin main label{color:#c4d2e2}
+ body.ownerLogin main a:not(.logo){color:var(--gold)}
+ body.operations header,body.operations.organizerHome .opLinks,body.operations.organizerEvent nav{
+  background:#0a192a;border-color:var(--line)
+ }
+ .operations #adminSignOut{color:#dfc99d;border:1px solid #d6b87644;background:transparent}
+ .operations #stage{padding-block:32px 24px}
+ .operations #stage:before{background:repeating-radial-gradient(ellipse,transparent 0 12px,#efcf921c 13px 14px)}
+ .operations #stage:after{border-color:#efcf9226;box-shadow:0 0 90px #efcf9212}
+ .operations #panel article h2{text-transform:none}
+ .operations #stats .metrics article:first-child{background:linear-gradient(120deg,#23374c,#102239);border-color:#d6b97870}
+ .operations #panel .metrics article{min-width:0;overflow-wrap:anywhere}
+ .operations #stats .trend>div>div{min-width:0}
+ .operations #stats .trend small{overflow-wrap:anywhere}
+ .operations #stats .trend>div>div i{background:var(--gilt)}
+ .operations #panel #eventLibrary .btn:focus-visible{outline-offset:-2px}
+ .operations #stage>small,.operations #libraryCount{color:var(--gold);font-size:11px;letter-spacing:.16em;font-weight:800;text-transform:uppercase}
+ .operations #stage>small{display:flex;align-items:center;gap:12px}
+ .operations #stage>small:before{content:'';height:1px;width:32px;background:currentColor}
+ .operations #stage h1{font:700 clamp(28px,3.3vw,52px)/1.12 M,sans-serif;color:#fff9eb;letter-spacing:-.055em;text-transform:none}
+ .operations h2{font:750 clamp(20px,2.2vw,27px)/1.25 M,sans-serif;letter-spacing:-.035em;text-transform:none;color:#fff9ed}
+ .operations .overview>div,.operations .overview>div:last-child,body.operations #panel article,
+ body.operations dialog,body.operations #orders,body.operations #senderSettings{
+  background:var(--surface);border:1px solid var(--line);border-radius:19px;box-shadow:0 8px 24px #01081320,inset 0 1px #fff05a05
+ }
+ body.operations .overview>div:first-child{background:var(--gilt);border-color:#ffe8b6;color:#0a192c}
+ .operations .overview>div:first-child span{color:#42341c}
+ .operations .overview>div:last-child{background:radial-gradient(ellipse at 98% 140%,#244667,transparent 78%),#102035}
+ .operations .overview strong,.operations .metrics strong{font:750 clamp(25px,3vw,41px)/1.08 M,sans-serif;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+ .operations .metrics strong,.operations .overview>div:last-child strong{color:var(--gold)}
+ .operations .overview>div{position:relative;min-width:0;overflow:hidden}
+ .operations .overview>div:first-child:after{content:'';position:absolute;width:44%;aspect-ratio:1;bottom:-48%;right:-12%;border:1px solid #775a2852;box-shadow:0 0 0 10px #775a2812,0 0 0 21px #775a2812,0 0 0 35px #775a2812;border-radius:50%;pointer-events:none}
+ .operations .overview meter{height:5px;position:absolute;inset:auto 7% 10px;width:86%}
+ body.operations :is(.opLinks,nav) button{display:flex;gap:9px;align-items:center;border-radius:12px;color:#c3d0df;background:none;font-weight:700}
+ body.operations :is(.opLinks,nav) button:is([aria-pressed=true],.active){color:#0b1b2c;background:var(--gilt);box-shadow:0 4px 18px #ebc48212}
+ .operations .workspaceIcon{color:inherit}
+ body.operations #panel :is(input:not([type=checkbox],[type=radio]),select,textarea),body.ownerLogin main input:not([type=checkbox]),.operations dialog :is(input,select,textarea){
+  background:#071524;border:1px solid #334960;color:#eff4ff;border-radius:11px;min-height:46px
+ }
+ body:is(.operations,.ownerLogin) :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+ .operations input::placeholder,.ownerLogin input::placeholder{color:#93a6be}
+ .operations #stage :is(button,.btn),.operations #panel :where(.scanBox,.reportPair,#senderSettings,.row) button:not(.primary,[data-i],[data-tier],[data-seat],[data-a=stand],.active,[aria-pressed=true]),.operations dialog button{
+  border-color:#34495e;background-color:#172b40;color:#e2eaf4
+ }
+ body.operations #panel :is(button,.btn).primary,body.operations dialog button.primary,body.ownerLogin form button[type=submit]{
+  background:var(--gilt);border-color:#ffebc4;color:#0a192a;font-weight:800;border-radius:12px
+ }
+ .operations #eventLibrary .libraryRows{max-height:60vh;scrollbar-color:#556c83 transparent;min-width:0}
+ .operations #eventLibrary .libraryRows .btn{display:flex;gap:16px;padding:14px 12px;color:#f5f5f5;background:none;line-height:1.4;font-size:15px;border:none;border-radius:12px;text-transform:none}
+ .operations .libraryRows .btn:before{display:none}
+ .operations .libraryRows .btn span{min-width:0;overflow-wrap:anywhere}
+ .operations .libraryRows time{flex:none;display:grid;place-content:center;text-align:center;width:50px;height:54px;background:#eacd9c0d;color:var(--gold);border:1px solid #f2d59b2b;border-radius:12px;font:800 10px M;text-transform:uppercase;letter-spacing:.1em}
+ .operations .libraryRows time b{font:800 19px M;letter-spacing:0}
+ .operations .libraryRows .btn small{margin-top:4px;font:500 12px/1.5 M;color:var(--dim)}
+ .operations .libraryRows i{margin-left:auto;color:var(--gold);font:20px Arial}
+ .operations #panel #orderResults .row,.operations #panel #venueButton,.operations dialog #arenaList button{background:#0a1a2b;border-color:#34495f}
+ .operations #panel #orderResults .row button,.operations #panel button[data-a=delete]{color:#ffc6bb;background:#432732;border-color:#683941}
+ .operations #panel .trend i{background:var(--gilt);transform-origin:center bottom}
+ .operations #venueButton .arenaThumb,.operations #arenaList .arenaThumb{object-fit:cover;max-width:22%}
+ .operations :is(#venueButton,#arenaList) .arenaText{min-width:0;flex:1;color:#fff8e8}
+ .operations dialog::backdrop{background:#020914be;backdrop-filter:blur(6px)}
+ .operations #arenaTabs button[aria-pressed=true]{background:var(--gilt);color:#081929}
+ .operations #panel .scanBox{border-top:2px solid var(--gold)}
+ .operations #panel :is(article,.cols,.metrics,.fields),.operations main{min-width:0}
+ @media(min-width:960px){
+  body.operations{--side:232px}
+  body.operations header{border-right:1px solid var(--line);padding-top:32px}
+  .operations header a:not(.logo){color:var(--gold);border-bottom:1px solid var(--line)}
+  body.operations.organizerHome .opLinks,body.operations.organizerEvent nav{background:transparent;gap:8px}
+  .operations #eventLibrary{padding:26px}
+ }
+ @media(max-width:959px){
+  body.operations header{width:100%;padding-inline:4%;gap:12px;border-bottom:1px solid var(--line)}
+  .operations header .szBrand{width:110px;height:auto}
+  .operations header .logo{margin-right:auto}
+  .operations #stage{padding:22px 0 16px}
+  .operations .overview{margin-top:18px}
+  body.operations.organizerEvent nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  body.operations :is(nav,.opLinks) button{justify-content:center;min-width:0;padding:7px 3px;gap:6px;min-height:44px;font-size:13px}
+  .operations #panel input:not([type=checkbox]),.operations #panel select,.operations dialog input{font-size:16px}
+ }
+ @media(max-width:540px){
+  .operations #stage .row{gap:6px}
+  .operations #stage .row :is(button,.btn){font-size:12px;padding:8px 10px}
+  body.operations header #adminSignOut{padding:7px 10px;font-size:12px}
+  .operations #eventLibrary .libraryRows .btn{gap:10px;padding:12px 3px;font-size:14px}
+  .operations .libraryRows time{width:42px;height:48px}
+  .operations .overview>div{padding:11px 8px 16px;gap:9px}
+  .operations .overview meter{bottom:6px}
+  .operations .overview span{font-size:11px}
+  .operations .workspaceIcon{width:16px;height:16px}
+  body.operations.organizerEvent nav button{flex-direction:column;font-size:12px}
+ }
+ @media(hover:hover){
+  .operations #eventLibrary .libraryRows a.btn:hover,body.operations :is(nav,.opLinks) button:not(.active,[aria-pressed=true]):hover{background:#ebcc9510;color:var(--gold)}
+  .operations #panel button.primary:hover,.ownerLogin main form button:hover{box-shadow:0 6px 25px #eac5852e;filter:brightness(1.05)}
+ }
+ @media(prefers-reduced-motion:no-preference){
+  .operations .libraryRows :is(time,i),.operations .overview>div{transition:translate .26s,border-color .26s}
+  .operations .libraryRows a:hover time{border-color:var(--gold)}
+  .operations .libraryRows a:hover i{translate:2px -2px}
+  .operations .overview>div:hover{translate:0 -3px}
+ }
+}

@@ -49,3 +49,29 @@ footer{font-size:11px;color:#99a9bc;padding:20px 0}
  .enter:hover{box-shadow:0 8px 32px #ffda8226;translate:0 -2px}
  .enter:hover span{translate:5px}
 }
+
+.scene img{mask-image:linear-gradient(90deg,transparent,#000 24%)}
+.beams{position:absolute;inset:0 0 0 35%;mix-blend-mode:screen;pointer-events:none;opacity:.75}
+.beams i{position:absolute;width:70%;height:85%;left:-10%;bottom:30%;background:radial-gradient(ellipse at 50% 98%,#ffebbcaa,transparent 12%),conic-gradient(from -22deg at 50% 100%,transparent,#ffedc435 21deg,transparent 44deg);transform-origin:50% 100%;opacity:0}
+.beams i+i{left:35%;bottom:41%;background:conic-gradient(from -22deg at 50% 100%,transparent,#bbe3ff40 21deg,transparent 44deg)}
+h1 em{position:relative}
+h1 svg{position:absolute;width:80%;bottom:-.13em;right:0;height:.16em;overflow:visible;fill:none;stroke:#eed197;stroke-linecap:round;stroke-width:2;stroke-dasharray:1}
+.enter{position:relative;overflow:hidden}
+@media(max-width:740px){
+ .scene img{mask-image:none}
+ .beams{inset:65px 0 auto;height:400px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .enter:before{content:"";position:absolute;inset:0 auto 0 0;width:30%;background:linear-gradient(90deg,transparent,#ffffff94,transparent);transform:skew(-18deg) translateX(-180%);animation:spark 6s 1s infinite}
+ @keyframes spark{20%,100%{transform:skew(-18deg) translateX(460%)}}
+ header svg,.venues img{transition:transform .45s cubic-bezier(.16,.83,.3,1),box-shadow .4s}
+ header a:hover svg{transform:rotate(-15deg) scale(1.14)}
+ .venues a:is(:hover,:focus-visible) img{transform:translateY(-3px) scale(1.06);box-shadow:0 8px 20px #02071473,0 0 0 1px #eed19777}
+}
+
+.pauseMotion{width:44px;height:44px;margin-left:14px;vertical-align:middle;border:1px solid #efd39855;color:var(--gold);border-radius:50%;background:#08182cbd;cursor:pointer}
+.pauseMotion:before{display:block;content:'';width:5px;height:12px;border-inline:2px solid;margin:auto}
+.still .pauseMotion:before{width:0;height:0;border:7px solid transparent;border-left:10px solid;margin-left:40%}
+.still .enter:before{animation:none}
+.pauseMotion:is(:hover,:focus-visible){border-color:var(--gold)}
+main .enter{display:inline-flex;vertical-align:middle}

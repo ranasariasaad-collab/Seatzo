@@ -64,15 +64,29 @@
   panel(panel){
    if(panel.id==='upcoming'&&panel.querySelector('.listing'))return watchListings();
    sequence('panel',tl=>{
+    if(panel.id==='eventLibrary'){
+     enter(tl,all('h2,input,#libraryCount',panel),{y:7,duration:.3});
+     enter(tl,all('.libraryRows .row:not([hidden])',panel).slice(0,7),{x:-10,duration:.32},.05,.035);
+     return
+    }
+    if(panel.closest('.operations')){
+     enter(tl,all('.trend i',panel),{scaleY:0,duration:.52},.08,.045);
+     enter(tl,all('.scanBox .row,.reportPair>article,.capacity .heat',panel).slice(0,6),{y:10,duration:.37},.09,.045)
+    }
     const cards=panel.querySelector('.metrics');
     const list=cards?cards.children:panel.children;
     enter(tl,Array.from(list).filter(n=>!n.hidden).slice(0,6),{y:12,duration:.34},0,.035)
    })
   },
+  activeTab(button){
+   if(!button)return;
+   sequence('tab',tl=>enter(tl,all('.workspaceIcon',button),{rotation:-18,scale:.7,duration:.34,ease:'back.out(1.7)'}))
+  },
   dashboard(){
    sequence('dashboard',tl=>{
     enter(tl,all('.overview>div'),{y:16,rotationX:-12,transformPerspective:800},0,.065);
-    enter(tl,all('.opLinks .workspaceIcon'),{scale:.6,rotation:-18},.05)
+    enter(tl,all('.operations #stage>small,.operations #stage>h1'),{x:-14},0,.06);
+    enter(tl,all('.operations .opLinks button,.operations nav button'),{y:7,duration:.32},.03,.035)
    })
   },
   featured(){
@@ -105,6 +119,7 @@
  document.documentElement.classList.add('gsapReady');
  sequence('header',tl=>{
   enter(tl,all('.top .homeNav,.top .chooser,.top #acct,body.fans header>a,.operations header>.logo'),{y:-9,duration:.48},0,.065);
+  enter(tl,all('.ownerLogin .entryArt>*'),{x:-16,duration:.65},.05,.09);
   enter(tl,all('.ownerLogin article>.logo,.ownerLogin h1,.ownerLogin #intro,.ownerLogin form'),{y:12},0,.055)
  });
  if(document.querySelector('#info h1'))motion.venue();
