@@ -38,6 +38,12 @@
  }
  const motion={
   watchListings,
+  account(menu){
+   sequence('account',tl=>{
+    enter(tl,[menu],{y:-7,duration:.24});
+    enter(tl,all('.member,button,.exploreLabel',menu),{x:-6,duration:.23},.025,.021)
+   })
+  },
   fixture(direction){
    sequence('fixture',tl=>{
     enter(tl,all('#featured time'),{y:12*direction,duration:.32});

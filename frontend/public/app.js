@@ -484,13 +484,15 @@ seatPanel.onclick=e=>{
 
 function acct(){
  const user=S.user;
- $('#acct').innerHTML=user?'<button id="mt">'+icon('ticket')+'My tickets</button><button id="profile" aria-label="Account menu" aria-expanded="false">'+esc(user.name.trim()[0]?.toUpperCase()||'A')+'</button><div id="profileMenu" hidden><strong>'+esc(user.name)+'</strong><button id="lo">Log out</button></div>':'<button id="li">Log in</button><button class="cta" id="su">Sign up</button>';
+ $('#acct').innerHTML=user?'<button id="mt">'+icon('ticket')+'My tickets</button><button id="profile" aria-label="Account menu" aria-controls="profileMenu" aria-expanded="false">'+esc(user.name.trim()[0]?.toUpperCase()||'A')+'</button><div id="profileMenu" hidden></div>':'<button id="li">Log in</button><button class="cta" id="su">Sign up</button>';
  if(user){
   const menu=$('#profileMenu');
  const item=(id,symbol,label)=>'<button id="'+id+'">'+icon(symbol)+label+'</button>';
- menu.innerHTML='<strong>'+esc(user.name)+'</strong><small>'+esc(user.email||user.phone||'')+'</small>'+
+ const initials=user.name.trim().split(/\s+/).slice(0,2).map(part=>Array.from(part)[0]).join('').toUpperCase();
+ menu.innerHTML='<div class="member"><span aria-hidden="true">'+esc(initials||'A')+'</span><div><strong>'+esc(user.name)+'</strong><small>'+esc(user.email||user.phone||'')+'</small></div></div>'+
  item('myProfile','people','My profile')+item('allTickets','ticket','My tickets')+
  item('myEvents','calendar','My events & saved tickets')+
+ '<div class="exploreLabel">Stadium</div>'+
  (room?'':item('findVenue','search','Find a stadium'))+
  item('standGuide','list','Stand guide & prices')+item('vipMenu','crown','VIP suites')+
  item('toggleMode','sun','Switch day / night')+item('lo','right','Log out');
@@ -503,7 +505,12 @@ function acct(){
  $('#toggleMode').onclick=()=>setLight(!night);
  menu.onkeydown=ev=>{if(ev.key==='Escape'){$('#profile').click();$('#profile').focus()}};
 
- $('#mt').onclick=tickets;$('#profile').onclick=()=>{const m=$('#profileMenu');m.hidden=!m.hidden;$('#profile').setAttribute('aria-expanded',String(!m.hidden))};
+ $('#mt').onclick=tickets;$('#profile').onclick=()=>{const m=$('#profileMenu');m.hidden=!m.hidden;$('#profile').setAttribute('aria-expanded',String(!m.hidden));
+ if(!m.hidden){
+  m.scrollTop=0;
+  $('#toggleMode').innerHTML=icon(night?'sun':'moon')+(night?'Switch to day':'Switch to night');
+  window.SeatzoMotion?.account(m)
+ }};
  $('#lo').onclick=()=>{T=null;S.user=null;try{localStorage.removeItem('t')}catch{}acct();toast('Logged out')}
   }else{
  if(localStorage.rooms){
@@ -511,7 +518,7 @@ function acct(){
  }
  $('#li').onclick=()=>authForm('login');$('#su').onclick=()=>authForm('signup')}
 }
-document.addEventListener('click',e=>{if($('#profileMenu')&&!e.target.closest('#profile')){$('#profileMenu').hidden=true;$('#profile').setAttribute('aria-expanded','false')}});
+document.addEventListener('click',e=>{if($('#profileMenu')&&!e.target.closest('#profile')&&(!e.target.closest('#profileMenu')||e.target.closest('button'))){$('#profileMenu').hidden=true;$('#profile').setAttribute('aria-expanded','false')}});
 async function me(){const ref=new URLSearchParams(location.search).get('booking');if(T)try{S.user=(await api('/me')).user}catch(err){if(/log in first/i.test(err.message)){localStorage.removeItem('t');T=null}else toast('Could not verify your session. Reload to retry.')}acct();if(ref&&/^BK[A-Z0-9]+$/.test(ref)){const open=async()=>{try{const b=(await api('/bookings')).find(b=>b.id===ref);if(b)ticket(b);else toast('No active reservation on this account.')}catch(err){toast(err.message)}};if(S.user)open();else authForm('login',open)}}
 let identityScript,googleConfig;
 async function googleButton(token,done){

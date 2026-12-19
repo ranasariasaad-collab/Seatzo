@@ -33,7 +33,7 @@ footer{font-size:11px;color:#99a9bc;padding:20px 0}
 }
 @media(max-width:740px){
  header img{width:108px;height:auto}header a{font-size:12px;gap:6px}
- .scene{height:650px}.scene img{top:64px;width:110%;right:-14%;height:400px}
+ .scene{height:650px}.scene img{top:64px;width:114%;right:-7%;height:400px}
  .scene:after{background:linear-gradient(#06101e 10%,transparent 29%,#06101e33 40%,#06101e 70%)}
  main{padding:220px 0 44px;margin:0}
  h1{font-size:clamp(51px,13vw,76px);margin:15px 0}
