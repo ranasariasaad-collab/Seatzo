@@ -988,6 +988,127 @@ function advanceFlight(f,now){
 }
 
 let previousView='',orbitStamp='';
+const quietLights=matchMedia('(prefers-reduced-motion: reduce)');
+quietLights.addEventListener('change',()=>{previousView=''});
+// Roof fixtures share the venue geometry. A single depth-tested mesh carries
+// the haze shafts and their soft footprints, with a separate ring of lamps.
+function stadiumLights(rim,disk,a,b){
+ const group=new THREE.Group();
+ G.add(group);
+ group.visible=false;
+ const count=8,quads=count+4;
+ const height=Math.max(a,b)*2.15,skyWidth=height*.135,radius=Math.min(a,b)*.17;
+ const geometry=new THREE.BufferGeometry(),indices=[],uv=[],tint=[];
+ const positions=new THREE.BufferAttribute(new Float32Array(quads*12),3).setUsage(THREE.DynamicDrawUsage);
+ for(let i=0;i<quads;i++){
+  const j=i*4;
+  indices.push(j,j+1,j+2,j,j+2,j+3);
+  const pool=i>=count+2;
+  const warm=(i<count?i:i-count)%2===0;
+  for(let k=0;k<4;k++){
+   // Interpolate physical width before normalizing to avoid a diagonal seam.
+   const width=pool||k<2?1:i<count?skyWidth:radius;
+   uv.push((k===0||k===3?-1:1)*width,k<2?(pool?-1:0):1,width);
+   tint.push(warm?1:.64,warm?.86:.82,warm?.6:1,pool?2:i<count?1:0)
+  }
+ }
+ geometry.setIndex(indices);
+ geometry.setAttribute('position',positions);
+ geometry.setAttribute('beamCoord',new THREE.Float32BufferAttribute(uv,3));
+ geometry.setAttribute('tint',new THREE.Float32BufferAttribute(tint,4));
+ const material=new THREE.ShaderMaterial({
+  transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:DS,
+  uniforms:{strength:{value:1}},
+  vertexShader:`
+   attribute vec4 tint;
+   attribute vec3 beamCoord;
+   varying vec4 lightTint;
+   varying vec3 pointUV;
+   void main(){
+    pointUV=beamCoord;
+    lightTint=tint;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+   }
+  `,
+  fragmentShader:`
+   varying vec4 lightTint;
+   varying vec3 pointUV;
+   uniform float strength;
+   void main(){
+    float falloff;
+    if(lightTint.w>1.5){
+     float r=dot(pointUV.xy,pointUV.xy);
+     falloff=0.48*exp(-3.4*r)*(1.-smoothstep(.48,1.,r));
+    }else{
+     float t=pointUV.y;
+     float profile=(1.-smoothstep(.06,1.,abs(pointUV.x)/pointUV.z));
+     float haze=lightTint.w>.5 ? 0.51*pow(max(0.,1.-t),1.45) : 0.17*(1.-0.72*t);
+     falloff=profile*haze;
+    }
+    gl_FragColor=vec4(lightTint.rgb,falloff*strength);
+   }
+  `
+ });
+ const shafts=new THREE.Mesh(geometry,material);
+ shafts.renderOrder=6;shafts.frustumCulled=false;group.add(shafts);
+ const bulbs=new THREE.BufferGeometry().setFromPoints(rim);
+ const brightness=new THREE.BufferAttribute(new Float32Array(rim.length*3),3).setUsage(THREE.DynamicDrawUsage);
+ bulbs.setAttribute('color',brightness);
+ const chase=new THREE.Points(bulbs,new THREE.PointsMaterial({map:disk,size:44,vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+ chase.renderOrder=7;group.add(chase);
+ const axis=V(),side=V(),eye=V(),end=V(),major=V(),minor=V();
+ // Face the soft cross-section towards the viewer without moving either endpoint.
+ function shaft(index,p,q,width){
+  axis.subVectors(q,p);eye.subVectors(cam.position,p);
+  side.crossVectors(axis,eye).normalize();
+  const j=index*4;
+  positions.setXYZ(j,p.x-side.x,p.y-side.y,p.z-side.z);
+  positions.setXYZ(j+1,p.x+side.x,p.y+side.y,p.z+side.z);
+  side.multiplyScalar(width);
+  positions.setXYZ(j+2,q.x+side.x,q.y+side.y,q.z+side.z);
+  positions.setXYZ(j+3,q.x-side.x,q.y-side.y,q.z-side.z)
+ }
+ const fixtures=Array.from({length:count},(_,i)=>{
+  const p=rim[Math.floor((i+.5)*rim.length/count)].clone();
+  p.y+=.35;
+  const angle=Math.atan2(p.z,p.x);
+  return {p,angle}
+ });
+ function update(time,inside){
+  material.uniforms.strength.value=inside?.72:1;
+  chase.material.size=inside?29:48;
+  for(let i=0;i<count;i++){
+   const {p,angle}=fixtures[i];
+   const sweep=Math.sin(time*.95+i*.72)*(i%2?1:-1);
+   const radial=.12+.13*Math.sin(time*.63+i);
+   const dx=Math.cos(angle),dz=Math.sin(angle);
+   end.set(p.x+height*(dx*radial-dz*sweep*.68),p.y+height,p.z+height*(dz*radial+dx*sweep*.68));
+   shaft(i,p,end,skyWidth)
+  }
+  // Project each follow spot onto the grass in its direction of incidence.
+  for(let i=0;i<2;i++){
+   const p=fixtures[1+i*4].p,angle=time*.68+i*Math.PI;
+   end.set(a*.46*Math.cos(angle),.11,b*.42*Math.sin(angle));
+   shaft(count+i,p,end,radius);
+   major.subVectors(end,p);major.y=0;major.normalize();
+   minor.set(-major.z,0,major.x).multiplyScalar(radius);
+   major.multiplyScalar(radius*Math.min(2.25,axis.length()/p.y));
+   for(let k=0;k<4;k++){
+    const u=k===0||k===3?-1:1,v=k<2?-1:1;
+    positions.setXYZ((count+2+i)*4+k,end.x+u*major.x+v*minor.x,end.y,end.z+u*major.z+v*minor.z)
+   }
+  }
+  positions.needsUpdate=true;
+  for(let i=0;i<rim.length;i++){
+   const phase=i*TAU*2/rim.length-time*1.85;
+   const source=i%13===6?.72:0;
+   const glow=source+Math.pow(.5+.5*Math.cos(phase),20);
+   brightness.setXYZ(i,glow,glow*.74,glow*.34)
+  }
+  brightness.needsUpdate=true
+ }
+ return {group,update,last:-Infinity}
+}
 // Never reallocate the drawing surface on pointer or camera transitions.
 function resolution(){
  const w=Math.max(1,cv.clientWidth),h=Math.max(1,cv.clientHeight);
@@ -1035,8 +1156,11 @@ function frame(stamp){requestAnimationFrame(frame);if(document.hidden)return;
   }
  }
  const view=[S.mode,venueSeq,S.sec,preview?.r,preview?.c,yaw.x,yaw.y,cv.width,cv.height,cam.fov].join('/');
- if(!tw&&S.mode==='seat'&&previousView===view)return;
- if(S.mode==='orbit'&&!tw&&previousView===view&&orbitStamp===[O.th,O.ph,O.r,hov,night].join('/'))return;
+ const rig=G?.userData.nightRig,now=stamp??performance.now();
+ const animateLights=night&&!quietLights.matches;
+ const refreshLights=rig&&(rig.group.visible!==night||(animateLights&&now-rig.last>=(cv.clientWidth<700?48:32)));
+ if(!tw&&!refreshLights&&S.mode==='seat'&&previousView===view)return;
+ if(!refreshLights&&S.mode==='orbit'&&!tw&&previousView===view&&orbitStamp===[O.th,O.ph,O.r,hov,night].join('/'))return;
  orbitStamp=[O.th,O.ph,O.r,hov,night].join('/');
  previousView=tw?'':view;
  if(tw?.route)advanceFlight(tw,stamp??performance.now());
@@ -1046,6 +1170,13 @@ function frame(stamp){requestAnimationFrame(frame);if(document.hidden)return;
  if(hideDetail)for(const m of far)m.visible=false;
  if(G?.userData.suite)G.userData.suite.visible=S.mode==='seat'&&S.sec>=40&&(!tw?.route||tw.elapsed/tw.d>.88);
  if(G?.userData.sectionEdges)G.userData.sectionEdges.visible=mapVisible();
+ if(rig){
+  rig.group.visible=night;
+  if(night){
+   rig.last=now;
+   rig.update(animateLights?now*.001:0,S.mode==='seat')
+  }
+ }
  R.render(sc,cam);
  if(hideDetail)for(const [i,m] of far.entries())m.visible=meshes[i].visible;
  markers()}
@@ -1429,6 +1560,7 @@ function grounds({add,mat,lit,box,beam,band,windows,edge,top,depth,H,deck,sill,i
  const t=j*TAU/104;
  fieldLights.push(P(t,profile.roof==='none'?edge-.5:inner,top+(profile.roof==='none'?1:3.5)));
  }
+ data.nightRig=stadiumLights(fieldLights.slice(),disk,A.a,A.b);
  const floodMat=tone(lit(0xffffff),0xc3d3da,0xf4fcff);
  for(let i=0;i<profile.poles;i++){
  const p=P((i+.5)*TAU/profile.poles,edge+5,0);
@@ -1463,6 +1595,7 @@ function setLight(value){document.body.classList.remove('sunset');
  const data=G.userData;
  for(const [m,a,b] of data.colours)m.color.set(night?b:a);
  for(const sprite of data.bloom)sprite.visible=night;
+ data.nightRig.group.visible=night;
  data.sky.material.uniforms.nightMix.value=night?1:0;
  hemi.color.set(night?0xb8d7ff:0xe7f0ff);hemi.groundColor.set(night?0x4e556e:0x706859);hemi.intensity=night?.88:.9;
  dl.color.set(night?0xd9eaff:0xfff0d9);dl.intensity=night?.43:.72;
