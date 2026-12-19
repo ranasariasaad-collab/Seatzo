@@ -1004,7 +1004,7 @@ function advanceEntrance(now){
  if(!entrance)return;
  if(tw||drag||S.mode!=='orbit'||reduceMotion()){entrance=null;return}
  const t=Math.min(1,Math.max(0,(now-entrance.start)/1350));
- const left=(1-t)**3*(1+2*t);
+ const left=window.SeatzoMotion?1-window.SeatzoMotion.flyIn(t):(1-t)**3*(1+2*t);
  O.th=entrance.angle-.54*left;
  O.ph=entrance.tilt+.31*left;
  O.r=entrance.radius*(1+.2*left);

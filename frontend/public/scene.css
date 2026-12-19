@@ -344,3 +344,10 @@ button[aria-busy=true]{cursor:progress;outline:2px solid var(--flare);outline-of
   body .top #profile:hover{border-color:var(--peach);box-shadow:0 0 0 4px #ff965019}
  }
 }
+/* Native transitions remain available when GSAP cannot load. */
+.gsapReady .top :is(.homeNav,.chooser,#acct),
+.gsapReady .ownerLogin article>:is(.logo,h1,#intro,form),
+.gsapReady .seatBoard #info h1,.gsapReady .seatBoard #tierSlot #dock button,
+.gsapReady .operations .overview,.gsapReady .operations .overview>div,
+.gsapReady .discover #stage .spotImage,.gsapReady .spotCopy,
+.gsapReady #rowNumber{animation:none}

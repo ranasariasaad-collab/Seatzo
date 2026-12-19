@@ -199,6 +199,7 @@ app.get('/index.html',(q,s)=>s.redirect(301,'/'));
 require('./admin')({app,Q,signedUser,PROD,A});
 app.get('/events',(req,res)=>res.sendFile(path.join(__dirname,'..','frontend','public','demo.html')));
 app.get('/demo.html',(req,res)=>res.redirect(302,'/events'+(req.originalUrl.includes('?')?req.originalUrl.slice(req.originalUrl.indexOf('?')):'')));
+app.get('/vendor/gsap.min.js',(_,res)=>res.sendFile(require.resolve('gsap/dist/gsap.min.js')));
 app.use(express.static(path.join(__dirname,'..','frontend','public'),{index:false}));
 app.get('/',(q,s)=>s.type('html').send(page.replace(/\{\{BASE\}\}/g,BASE).replace('<!--STADIUMS-->',list)));
 app.get('/robots.txt',(q,s)=>s.type('text').send(`User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${BASE}/sitemap.xml\n`));

@@ -26,7 +26,7 @@ function mod(title,body,type=''){
  modal.className=type;mc.onclick=null;mc.innerHTML='<h2 id="dialogTitle">'+title+'</h2>'+body;
  modal.hidden=false;modal.querySelector('.card').scrollTop=0;
  if(type==='auth')modal.querySelector('.card').scrollIntoView({block:'nearest'});
- $('#dismiss').focus({preventScroll:true})
+ $('#dismiss').focus({preventScroll:true});window.SeatzoMotion?.dialog(mc)
 }
 function dismiss(){
  if(booking)return;
@@ -78,7 +78,7 @@ async function pickStadium(st,date=S.date){
  const ev=room?{sections:show.stands}:await api('/event/'+st.id+'/'+date);if(id!==venueSeq)return;
  S.st=st;S.date=date;S.ev=ev;S.sec=null;S.sel.clear();S.mode='orbit';seatPanel.hidden=true;tw=null;exterior=false;
  savedViews.length=0;if(!sameVenue)build(st);cam.fov=45;cam.updateProjectionMatrix();info();setLight(night);resetOrbit(true);
- if(!sameVenue&&!room)startEntrance();
+ if(!sameVenue&&!room){startEntrance();window.SeatzoMotion?.venue()}
  document.title=st.name+' · Seatzo';if(!room)history.replaceState(null,'','?s='+st.id);
  }catch(e){if(id===venueSeq){$('#dt').value=S.date;toast(e.message);console.error(e)}}
  finally{if(id===venueSeq)$('#loading').hidden=true}
@@ -321,7 +321,8 @@ function stepSeat(delta){
  const [rows,cols]=dimOf(S.sec),n=preview.r*cols+preview.c+delta;
  if(n<0||n>=rows*cols)return;
  focusSeat(S.sec,Math.floor(n/cols),n%cols,reduceMotion()?.01:.34);quickSeat();
- if(!reduceMotion())$('#rowNumber').animate([{opacity:.45,transform:'translateX('+(delta*7)+'px)'},{opacity:1,transform:'translateX(0)'}],{duration:240})
+ if(window.SeatzoMotion)window.SeatzoMotion.seat(delta);
+ else if(!reduceMotion())$('#rowNumber').animate([{opacity:.45,transform:'translateX('+(delta*7)+'px)'},{opacity:1,transform:'translateX(0)'}],{duration:240})
 }
 $('#prevSeat').onclick=()=>stepSeat(-1);
 $('#nextSeat').onclick=()=>stepSeat(1);

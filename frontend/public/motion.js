@@ -1,0 +1,74 @@
+/* Shared motion for the stadium, event catalog and organizer. */
+(()=>{
+ const g=window.gsap;
+ if(!g)return;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const active=new Map();
+ const all=(selector,root=document)=>Array.from(root.querySelectorAll(selector));
+ function sequence(key,build){
+  active.get(key)?.progress(1);
+  if(reduced.matches||document.hidden)return;
+  const tl=g.timeline({paused:true,defaults:{duration:.46,ease:'power3.out'}});
+  build(tl);
+  if(!tl.duration())return;
+  active.set(key,tl);
+  tl.eventCallback('onComplete',()=>active.delete(key)).play()
+ }
+ function enter(tl,nodes,from,start=0,stagger=.045){
+  const targets=nodes.filter(node=>node&&node.getClientRects().length);
+  if(!targets.length)return;
+  // Revert only styles owned by this entrance, preserving existing CSS transforms.
+  tl.from(targets,{opacity:0,...from,stagger,immediateRender:true,
+   clearProps:from.clipPath?'opacity,clipPath':'opacity,transform'},start)
+ }
+ const motion={
+  flyIn:g.parseEase('power2.inOut'),
+  venue(){
+   sequence('venue',tl=>{
+    enter(tl,all('#info .sport,#info .sub'),{x:-12},.04,.13);
+    enter(tl,all('#info h1'),{clipPath:'inset(0% 100% 0% 0%)',duration:.72,ease:'power3.inOut'});
+    enter(tl,all('#tierSlot #dock button'),{x:-16},.18,.055)
+   })
+  },
+  panel(panel){
+   sequence('panel',tl=>{
+    const cards=panel.querySelector('.metrics');
+    const list=cards?cards.children:panel.children;
+    enter(tl,Array.from(list).filter(n=>!n.hidden).slice(0,6),{y:12,duration:.34},0,.035)
+   })
+  },
+  dashboard(){
+   sequence('dashboard',tl=>{
+    enter(tl,all('.overview>div'),{y:16,rotationX:-12,transformPerspective:800},0,.065);
+    enter(tl,all('.opLinks .workspaceIcon'),{scale:.6,rotation:-18},.05)
+   })
+  },
+  featured(){
+   sequence('feature',tl=>{
+    enter(tl,all('.spotImage'),{scale:1.065,duration:.95});
+    enter(tl,all('.spotCopy>*'),{x:-18},.04,.055)
+   })
+  },
+  seat(delta){
+   sequence('seat',tl=>{
+    enter(tl,all('#rowNumber'),{x:delta*10,duration:.24});
+    enter(tl,all('#previewPrice'),{y:5,duration:.22},.04)
+   })
+  },
+  dialog(root){
+   sequence('dialog',tl=>enter(tl,all('h2,.arenaHeader,.tabs,.passBanner',root).slice(0,4),{y:8,duration:.3}))
+  }
+ };
+ window.SeatzoMotion=motion;
+ function finish(){for(const t of [...active.values()])t.progress(1)}
+ reduced.addEventListener('change',finish);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)finish()});
+ document.documentElement.classList.add('gsapReady');
+ sequence('header',tl=>{
+  enter(tl,all('.top .homeNav,.top .chooser,.top #acct,body.fans header>a,.operations header>.logo'),{y:-9,duration:.48},0,.065);
+  enter(tl,all('.ownerLogin article>.logo,.ownerLogin h1,.ownerLogin #intro,.ownerLogin form'),{y:12},0,.055)
+ });
+ if(document.querySelector('#info h1'))motion.venue();
+ if(document.querySelector('.spotImage'))motion.featured();
+ if(document.querySelector('.overview'))motion.dashboard()
+})();

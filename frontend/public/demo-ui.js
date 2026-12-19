@@ -41,7 +41,7 @@ const form=(a,h,t)=>`<form data-form="${a}">${h}<div class="row">${submit(t)}</d
 const gate=i=>1+Math.floor(i%20/5),cnt=i=>i>=40?24:140,stand=()=>select('i','Stand',e.stands.map(s=>[s.i,s.no+' · '+s.name]));
 const label=k=>{const [i,r,c]=k.split('-').map(Number);return e.stands[i].no+' · Row '+(r+1)+' · Seat '+(c+1)};
 const view=(seat='',text='Explore in 3D')=>`<a class="btn" href="/?room=${id}&seat=${seat}">${text} ↗</a>`;
-const pop=h=>{$('#sheet').innerHTML=h;$('dialog').showModal();$('dialog').scrollTop=0};
+const pop=h=>{$('#sheet').innerHTML=h;$('dialog').showModal();$('dialog').scrollTop=0;window.SeatzoMotion?.dialog($('#sheet'))};
 $('#close').onclick=()=>$('dialog').close();
 $('dialog').onclose=()=>{stream?.getTracks().forEach(t=>t.stop());stream=null};
 function details(x={}){return input('title','Match or concert',x.title||'India vs Australia','text','required maxlength="55"')+`<div class="fields">${input('date','Date',x.date||new Date(Date.now()+86400000).toISOString().slice(0,10),'date')}${input('time','Time · IST',x.time||'19:30','time')}</div>`+check('age','Require age confirmation (18+)',x.age)}
@@ -84,6 +84,7 @@ let lastPanel;
 const panelEffects=new WeakMap();
 function revealPanel(panel){
  if(!panel||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ if(window.SeatzoMotion)return window.SeatzoMotion.panel(panel);
  const children=Array.from(panel.children).filter(node=>!node.hidden).slice(0,6);
  children.forEach((node,i)=>{
   if(!node.animate)return;
@@ -200,6 +201,7 @@ function fanHome(){
    });
    el.append(tools)
   }
+  window.SeatzoMotion?.featured()
  }
  const venues=[['wembley-stadium','Wembley Stadium','London'],['eden-gardens','Eden Gardens','Kolkata'],['santiago-bernabeu','Santiago Bernabéu','Madrid']];
  const recent=Object.entries(saved()).reverse().filter(([k])=>/^[a-f0-9]{32}$/.test(k)).map(([k,v])=>'<article><h2>'+(localStorage['fav'+k]?'★ ':'')+esc(v)+'</h2><div class="row"><a class="btn" href="?id='+k+'">Open event</a><a class="btn" href="?id='+k+'&tab=Inbox">My tickets</a></div></article>').join('');
@@ -362,6 +364,7 @@ async function home(){
  }
  for(const button of sections)button.onclick=()=>showSection(button);
  workspaceNav('.opLinks button');
+ window.SeatzoMotion?.dashboard();
  showSection(sections[0])
 }
 const busy=()=>new Set([...e.held,...e.blocked,...e.sold]);

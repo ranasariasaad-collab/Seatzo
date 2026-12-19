@@ -25,6 +25,12 @@ test('Seatzo serves the split frontend, API and owner sign-in', async t => {
   }
   assert.ok((await (await get('/')).text()).includes('href="https://seatzo.example/"'))
   assert.equal((await (await get('/api/google')).json()).clientId,'seatzo-test.apps.googleusercontent.com')
+  for(const asset of ['/vendor/gsap.min.js','/motion.js']){
+    const script=await get(asset)
+    assert.equal(script.status,200)
+    assert.match(script.headers.get('content-type'),/javascript/)
+    assert.ok((await script.text()).length>500)
+  }
   const page=await (await get('/admin')).text()
   assert.match(page,/type="password"/)
   assert.doesNotMatch(page,/accounts.google.com/)
