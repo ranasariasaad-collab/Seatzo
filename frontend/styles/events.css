@@ -9,3 +9,49 @@
 @import "./operations.css";
 @import "./premium.css";
 @import "./deck.css";
+
+@media screen {
+ .organizerHome #eventLibrary :is(.libHeading,.libTools,.libTotals) {
+    @apply tw:grid tw:items-center tw:gap-3;
+ }
+ .organizerHome #eventLibrary .libHeading {
+    grid-template-columns:auto minmax(0,1fr) minmax(250px,40%);
+ }
+ .organizerHome #eventLibrary .libHeading :is(h2,#libraryCount,#filterLibrary) {margin:0;min-width:0}
+ .organizerHome #eventLibrary #libraryCount {justify-self:start;letter-spacing:.08em;font-size:11px;line-height:1.4;padding:5px 10px;border-radius:20px;color:#edd19a;background:#e8c98d12;white-space:nowrap}
+ .organizerHome #eventLibrary .libTools {grid-template-columns:repeat(2,minmax(0,1fr));margin:18px 0 12px;gap:10px}
+ .organizerHome #eventLibrary .libTools button {
+    display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;
+    min-width:0;text-align:left;background:#0b192b;border:1px solid #35465b;color:#f5f7fa;
+    font-size:14px;font-weight:700;line-height:1.4;padding:14px 16px;border-radius:13px;
+ }
+ .organizerHome #eventLibrary .libTools button span {color:#abbfd3;font-size:12px;font-weight:500}
+ .organizerHome #eventLibrary .libTools button:after {
+    content:'';width:7px;height:7px;border-right:2px solid #eccd91;border-bottom:2px solid #eccd91;
+    transform:rotate(45deg);transition:transform .18s;margin:0 2px 4px;
+ }
+ .organizerHome #eventLibrary .libTools button[aria-expanded=true]:after {transform:rotate(225deg);margin:4px 2px 0}
+ .organizerHome #eventLibrary .libTools button:is(:hover,[aria-expanded=true]){color:#f6d799;border-color:#bf9f65;background:#192b40}
+ body #eventLibrary .szPanel[hidden],body #eventLibrary:not(.showLedger) .libraryRows small.libRecord{display:none!important}
+ body #eventLibrary .szPanel {margin:0 0 12px;padding:16px;min-width:0;border-radius:14px}
+ body #eventLibrary .szPanel p{margin-top:0}
+ .libException{display:block;padding:10px 0;color:#efcf8d;overflow-wrap:anywhere}
+ body #eventLibrary .libTotals {grid-template-columns:repeat(4,minmax(0,1fr));color:#b8cadd;font-size:12px}
+ .libTotals b{display:block;color:#f8f6f0;font-size:21px;margin-top:4px}
+ body #eventLibrary .libraryRows small.libRecord{color:#edce91}
+ body #eventLibrary #libMove .szResults{max-height:180px;scrollbar-color:#556c83 transparent}
+ @media(max-width:860px){
+   .organizerHome #eventLibrary .libHeading {grid-template-columns:auto 1fr;gap:10px}
+   .libHeading #filterLibrary{grid-column:1/-1}
+   .organizerHome #eventLibrary .libTools button{grid-template-columns:1fr auto;gap:3px;padding:12px;font-size:13px}
+   .libTools button span{grid-column:1/-1}
+   .libTools button:after{grid-row:1;grid-column:2}
+   body #eventLibrary .libTotals {grid-template-columns:repeat(2,minmax(0,1fr))}
+ }
+ @media(max-width:420px){
+   .organizerHome #eventLibrary .libTools {gap:6px;margin-top:10px}
+   .organizerHome #eventLibrary .libTools button{font-size:12px;padding:10px 7px}
+   .organizerHome #eventLibrary .libTools button span{font-size:10px}
+ }
+ @media(max-width:355px){.organizerHome #eventLibrary .libTools{grid-template-columns:1fr}}
+}

@@ -753,19 +753,7 @@
             opacity: .6;
         }
 
-        .operations .workspace #eventLibrary {
-            @apply tw:grid;
-            grid-template-columns: 1fr minmax(230px,40%);
-            @apply tw:items-center tw:gap-[6px];
-        }
 
-        .operations #eventLibrary h2,.operations #eventLibrary input {
-            @apply tw:m-0;
-        }
-
-        .operations #eventLibrary :is(.libraryRows,small) {
-            @apply tw:col-span-full;
-        }
     }
 
     @media(max-width:959px) {

@@ -4,19 +4,33 @@ window.SeatzoOps=(()=>{
   const {events,counts,overlaps}=data,library=one('#eventLibrary')
   const sums=k=>events.reduce((total,x)=>total+x[k],0)
   const extras=events.filter(x=>x.state!=='Public')
-  const section=document.createElement('details');section.className='szPanel'
-  section.innerHTML=`<summary>Reconciliation · ${counts.Public||0} public / ${events.length} total</summary>
-   <p>${extras.length} outside public listings · ${overlaps} venue time conflicts</p>
-   ${extras.map(x=>`<a href="?id=${encodeURIComponent(x.id)}">${safe(x.title)} · ${safe(x.date)} · ${safe(x.state)} · #${safe(x.id.slice(-6))}</a>`).join('<br>')}
-   <p>Event orders ${sums('orders')} · Active event seats ${sums('seats')} · Duplicate seat assignments ${sums('duplicates')}</p>
-   <small>Standalone stadium orders are counted separately in Bookings. Started events stay in this library until archive.</small>
-   <div class="szResults" id="szLedger"></div>`
-  library.querySelector('h2').after(section)
-  section.ontoggle=()=>{if(section.open)one('#szLedger').innerHTML=events.map(x=>`<a href="?id=${encodeURIComponent(x.id)}">${safe(x.title)} · ${x.orders} orders · ${x.seats} seats · ${x.duplicates} conflicts</a>`).join('')}
-  const list=library.querySelector('.libraryRows');section.open=extras.length>0
-  const schedule=document.createElement('details');schedule.className='szPanel'
-  schedule.innerHTML='<summary>Schedule · move a match</summary><p>Drag a fixture onto a date or select a fixture and tap the date. Times stay in IST. Ticketed and held events are locked.</p><label>Week starting<input type="date"></label><div class="szResults"></div><div class="szWeek"></div><output role="status"></output>'
-  section.after(schedule)
+  const list=library.querySelector('.libraryRows')
+  const heading=document.createElement('div')
+  heading.className='libHeading'
+  const title=library.querySelector('h2')
+  library.prepend(heading)
+  heading.append(title,one('#libraryCount'),filter)
+  const bar=document.createElement('div')
+  bar.className='libTools'
+  bar.innerHTML=`<button type='button' aria-controls='libAudit' aria-expanded='false'>Reconciliation <span>${counts.Public||0} public · ${extras.length} other</span></button><button type='button' aria-controls='libMove' aria-expanded='false'>Schedule <span>Move a match</span></button>`
+  const [auditBtn,moveBtn]=bar.querySelectorAll('button')
+  const section=document.createElement('section'),schedule=document.createElement('section')
+  section.id='libAudit';schedule.id='libMove'
+  section.className=schedule.className='szPanel'
+  section.hidden=schedule.hidden=true
+  section.innerHTML=`<div class='libTotals'><span>Event orders <b>${sums('orders')}</b></span><span>Active seats <b>${sums('seats')}</b></span><span>Duplicate seats <b>${sums('duplicates')}</b></span><span>Venue conflicts <b>${overlaps}</b></span></div>${extras.map(x=>`<a class='libException' href='?id=${encodeURIComponent(x.id)}'>${safe(x.title)} · ${safe(x.date)} · ${safe(x.state)} · #${safe(x.id.slice(-6))}</a>`).join('')}<small>Event totals appear beside each match below. See Bookings for standalone stadium orders.</small>`
+  schedule.innerHTML='<p>Drag a match onto a date or select a match and tap a date. Times stay in IST. Events with tickets or holds are locked.</p><label>Week starting<input type="date"></label><div class="szResults"></div><div class="szWeek"></div><output role="status"></output>'
+  heading.after(bar,section,schedule)
+  function selectPanel(panel){
+   for(const [el,btn] of [[section,auditBtn],[schedule,moveBtn]]){
+    el.hidden=panel!==el
+    btn.setAttribute('aria-expanded',String(!el.hidden))
+   }
+   library.classList.toggle('showLedger',panel===section)
+   if(panel&&motion())gsap.fromTo(panel,{opacity:.6,y:-4},{opacity:1,y:0,duration:.18,clearProps:'opacity,transform',overwrite:true})
+  }
+  auditBtn.onclick=()=>selectPanel(section.hidden?section:null)
+  moveBtn.onclick=()=>selectPanel(schedule.hidden?schedule:null)
   const date=schedule.querySelector('input'),picker=schedule.querySelector('.szResults'),week=schedule.querySelector('.szWeek'),message=schedule.querySelector('output')
   let selected
   date.value=events.filter(x=>x.state==='Public').map(x=>x.date).sort()[0]||new Date().toISOString().slice(0,10)
@@ -53,6 +67,12 @@ window.SeatzoOps=(()=>{
   date.onchange=draw;draw()
   for(const node of list.querySelectorAll('a')){
    const x=events.find(t=>t.id===new URL(node.href).searchParams.get('id'))
+   if(x){
+    const count=document.createElement('small')
+    count.className='libRecord'
+    count.textContent=x.orders+' orders · '+x.seats+' seats · '+x.duplicates+' conflicts'
+    node.querySelector('span').append(count)
+   }
    if(x&&x.state!=='Public'){const small=document.createElement('small');small.textContent=x.state;node.querySelector('span').append(small)}
   }
   filter.oninput()
@@ -66,7 +86,7 @@ window.SeatzoOps=(()=>{
   }
   f.addEventListener('input',validate);f.addEventListener('change',validate)
   f.addEventListener('submit',e=>{if(!validate()){e.preventDefault();e.stopImmediatePropagation()}})
-  actions.unshift(['Reconciliation',()=>{one('[data-section=eventLibrary]').click();section.open=true;section.scrollIntoView()}],['Move a match',()=>{one('[data-section=eventLibrary]').click();schedule.open=true;schedule.scrollIntoView()}])
+  actions.unshift(['Reconciliation',()=>{one('[data-section=eventLibrary]').click();selectPanel(section);bar.scrollIntoView({block:'center'})}],['Move a match',()=>{one('[data-section=eventLibrary]').click();selectPanel(schedule);bar.scrollIntoView({block:'center'})}])
  }
  function dashboard(box,e){
   const records=e.records.filter(t=>!t.cancelled),end=Date.parse(e.date+'T'+e.time+'+05:30')
