@@ -387,3 +387,14 @@
         @apply tw:top-0;
     }
 }
+
+/* Light paper needs its own ink even in Easy read and dark dialogs. */
+html body #mc .stadiumPass :is(.passPlaces,.passGates,.passStub) small,
+html body.fans.boxOffice #panel article.ticketCard .stadiumPass :is(.passPlaces,.passGates,.passStub) small {
+ color:#394b60;display:block;font-size:12px;line-height:1.45;letter-spacing:.045em;overflow-wrap:anywhere
+}
+html body :is(#mc,#panel) .stadiumPass :is(.passPlaces,.passGates,.passStub) b {color:#0b2035}
+html body :is(#mc,#panel) .stadiumPass .passBanner>div:first-child span {background:#09182c;color:#ffe09d;border:1px solid #ab8a52}
+html body :is(#mc,#panel) .stadiumPass .passGates {background:#f8ebd2}
+html body :is(#mc,#panel) .stadiumPass .passPlaces {background:#f7f9fc}
+html body :is(#mc,#panel) .stadiumPass .passStub>div {min-width:0;overflow-wrap:anywhere}

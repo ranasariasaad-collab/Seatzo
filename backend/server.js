@@ -96,19 +96,30 @@ const mobileLogin=(!PROD&&DEV_OTP)||(process.env.SMS_PROVIDER==='twilio'&&['TWIL
 app.get('/api/google',(_,s)=>s.json({clientId:googleClient?clientId:null,mobileLogin}));
 app.post('/api/google',A(async(q,s)=>{
  if(!googleClient)return s.status(503).json({error:'Google sign-in is unavailable.'});
- const {credential,password,newPassword}=q.body||{};
+ const {credential,password,newPassword,recover}=q.body||{};
  if(!q.is('application/json')||typeof credential!=='string'||credential.length>7000)return s.status(400).json({error:'Invalid sign-in request'});
  let p;
  try{p=(await googleClient.verifyIdToken({idToken:credential,audience:clientId})).getPayload()}
  catch{return s.status(401).json({error:'Please sign in with Google again.'})}
  if(!p?.sub||p.email_verified!==true||!p.email||(!p.hd&&!/@gmail\.com$/i.test(p.email)))return s.status(403).json({error:'Use a verified Gmail or Google Workspace account.'});
  const [linked]=await Q('SELECT users.* FROM users JOIN google_accounts ON users.id=google_accounts.uid WHERE google_accounts.subject=?',[p.sub]);
- if(linked)return s.json(sess(linked));
  const email=p.email.toLowerCase();
+ const fresh=Number.isInteger(p.iat)&&Math.abs(Date.now()/1000-p.iat)<300;
+ if(linked){
+  if(recover!==true)return s.json(sess(linked));
+  if(!fresh||linked.email?.toLowerCase()!==email)return s.status(401).json({error:'Verify the original Google account again.'});
+  if(newPassword===undefined)return s.json({link:true,email,canReset:true});
+  if(typeof newPassword!=='string'||newPassword.length<10||Buffer.byteLength(newPassword)>72)return s.status(400).json({error:'Use at least 10 characters and at most 72 bytes.'});
+  const next=await bcrypt.hash(newPassword,10);
+  const changed=await Q("UPDATE users SET hash=? WHERE id=? AND COALESCE(hash,'')=? AND EXISTS (SELECT 1 FROM google_accounts WHERE subject=? AND uid=?) RETURNING id",[next,linked.id,linked.hash||'',p.sub,linked.id]);
+  if(!changed.length)return s.status(409).json({error:'Account changed. Sign in again.'});
+  return s.json(sess({...linked,hash:next}))
+ }
  const [existing]=await Q('SELECT * FROM users WHERE email=?',[email]);
  if(existing){
   if(!existing.hash)return s.status(409).json({error:'Please use your original sign-in method.'});
-  const canReset=/@gmail\.com$/i.test(email)&&Number.isInteger(p.iat)&&Math.abs(Date.now()/1000-p.iat)<300;
+  const canReset=/@gmail\.com$/i.test(email)&&fresh;
+  if(recover===true&&!canReset)return s.status(401).json({error:'Verify your original Gmail account again.'});
   if(newPassword!==undefined){
    if(!canReset)return s.status(401).json({error:'Sign in again with your Gmail account to reset.'});
    if(typeof newPassword!=='string'||newPassword.length<10||Buffer.byteLength(newPassword)>72)return s.status(400).json({error:'Choose a new Seatzo password of at least 10 characters and at most 72 bytes.'});
@@ -123,6 +134,7 @@ app.post('/api/google',A(async(q,s)=>{
   await Q('INSERT INTO google_accounts(subject,uid) VALUES(?,?)',[p.sub,existing.id]);
   return s.json(sess(existing))
  }
+ if(recover===true)return s.status(404).json({error:'No Seatzo account for this Google address. Choose the email you originally used.'});
  const u={id:'g_'+crypto.createHash('sha256').update(p.sub).digest('hex'),email,name:String(p.name||email.split('@')[0]).slice(0,60)};
  await Q('INSERT INTO users(id,name,email) VALUES(?,?,?) ON CONFLICT(id) DO NOTHING',[u.id,u.name,email]);
  await Q('INSERT INTO google_accounts(subject,uid) VALUES(?,?) ON CONFLICT(subject) DO NOTHING',[p.sub,u.id]);
@@ -142,8 +154,8 @@ app.post('/api/signup',A(async(q,s)=>{const{name,email,password}=q.body||{};
  if(!name||String(name).trim().length<2||!/^\S+@\S+\.\S+$/.test(email||'')||String(password||'').length<8)return s.status(400).json({error:'Enter your name, a valid email and a password of 8+ characters'});
  const em=email.toLowerCase();if((await Q('SELECT id FROM users WHERE email=?',[em])).length)return s.status(409).json({error:'This email is already registered'});
  const u={id:newId(),name:String(name).trim().slice(0,60),email:em,hash:await bcrypt.hash(String(password),10)};await Q('INSERT INTO users(id,name,email,hash) VALUES(?,?,?,?)',[u.id,u.name,em,u.hash]);s.json(sess(u))}));
-app.post('/api/login',A(async(q,s)=>{const{email,password}=q.body||{},[u]=await Q('SELECT * FROM users WHERE email=?',[String(email||'').toLowerCase()]);
- if(!u||!u.hash||!(await bcrypt.compare(String(password||''),u.hash)))return s.status(401).json({error:'Wrong email or password'});s.json(sess(u))}));
+app.post('/api/login',A(async(q,s)=>{const{email,password}=q.body||{},[u]=await Q('SELECT * FROM users WHERE email=?',[String(email||'').trim().toLowerCase()]);
+ if(!u||!u.hash||!(await bcrypt.compare(String(password||''),u.hash)))return s.status(401).json({error:'Check your email and Seatzo password. If you joined with Google, continue with Google or set a Seatzo password.'});s.json(sess(u))}));
 // ---------- Mobile number + OTP ----------
 // Production SMS: SMS_PROVIDER=twilio + TWILIO_SID, TWILIO_TOKEN, TWILIO_FROM (India: DLT-registered sender/template, e.g. MSG91 – swap the fetch below).
 // Local testing: OTP is printed in the console and returned to the page (automatic when not in production).

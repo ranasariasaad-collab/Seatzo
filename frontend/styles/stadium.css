@@ -132,3 +132,20 @@ body #seatGuide[open] {
  #seatGuide .ideas { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));flex-shrink:0;gap:6px }
  #seatGuide .ideas button { padding:7px 3px;font-size:12px }
 }
+
+body #rail #gyroMode { @apply tw:text-champagne tw:text-[12px] tw:font-bold tw:p-0; }
+body #rail #gyroMode[aria-pressed=true] { background:#f1d398;color:#071321 }
+#modal.auth #mc #dialogTitle {font:800 clamp(28px,4vw,40px)/1.14 Manrope,sans-serif;letter-spacing:-.045em}
+#modal.auth #mc #authForm { display:grid;gap:13px;margin:18px 0 0 }
+#modal.auth #authForm :is(#go,.cta){width:100%;border:0;background:linear-gradient(110deg,#ffedc0,#deb36b);color:#071321;border-radius:14px;min-height:48px;font-weight:800}
+#modal.auth #authForm #er {margin:0;color:#ffb4a6;line-height:1.5;font-size:14px}
+#modal.auth #authForm #er:empty {display:none}
+#modal.auth #mc :is(#recoverSeatzo,#backLogin,.loginHelp button) {background:none;border:0;color:#f2cf8b;font-size:14px;padding:6px;min-height:36px;overflow-wrap:anywhere}
+#modal.auth #mc .googleHost {margin:12px 0;min-width:0;text-align:center}
+#modal.auth #mc .googleSlot {color-scheme:light;display:flex;justify-content:center;margin:auto;max-width:100%;overflow:hidden;border-radius:40px}
+#modal.auth #mc .googleSlot iframe {color-scheme:light}
+#modal.auth #mc .loginHelp {text-align:center;color:#c4d4e6;font-size:13px;line-height:1.5;margin:10px 0}
+#modal.auth #mc .loginHelp summary {cursor:pointer;color:#d6e2ef;padding:6px}
+#modal.auth #mc .authLinks[hidden] {display:none}
+#modal.auth #mc input {font-size:16px;min-width:0}
+#modal.auth #mc .pw input {padding-right:66px}
