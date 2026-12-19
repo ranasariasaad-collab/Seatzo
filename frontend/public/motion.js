@@ -7,7 +7,7 @@
  const all=(selector,root=document)=>Array.from(root.querySelectorAll(selector));
  function sequence(key,build){
   active.get(key)?.progress(1);
-  if(reduced.matches||document.hidden)return;
+  if(reduced.matches||document.hidden||document.documentElement.classList.contains("easyRead"))return;
   const tl=g.timeline({paused:true,defaults:{duration:.46,ease:'power3.out'}});
   build(tl);
   if(!tl.duration())return;
@@ -112,6 +112,43 @@
   }
  };
  window.SeatzoMotion=motion;
+ // Animate feedback independently of form rendering, so typing keeps its focus.
+ document.addEventListener('click',ev=>{
+  const control=ev.target.closest?.('button,.opLinks a,.venues a,.listing a')
+  if(!control||!control.isConnected||control.disabled||control.closest('#seatScroll,.heat,.bowlPlan')||reduced.matches||document.documentElement.classList.contains('easyRead'))return
+  const bounds=control.getBoundingClientRect()
+  if(!bounds.width)return
+  const ring=document.createElement('span')
+  Object.assign(ring.style,{position:'fixed',pointerEvents:'none',zIndex:2147483000,left:bounds.left+'px',top:bounds.top+'px',width:bounds.width+'px',height:bounds.height+'px',borderRadius:getComputedStyle(control).borderRadius,boxShadow:'0 0 0 1.5px #ffda92',opacity:.78})
+  control.closest('dialog')?.open?control.closest('dialog').append(ring):document.body.append(ring)
+  g.to(ring,{scaleX:1+10/bounds.width,scaleY:1+10/bounds.height,opacity:0,duration:.38,ease:'power2.out',onComplete:()=>ring.remove()})
+ })
+ document.addEventListener('click',ev=>{
+  const btn=ev.target.closest?.('button[aria-controls],.fixtureFilters button,.viewSwitch button,.szTiers button')
+  if(!btn)return
+  const panel=document.getElementById(btn.getAttribute('aria-controls'))
+  if(panel&&!panel.hidden)sequence('tool',tl=>enter(tl,[panel],{y:-10,duration:.33}))
+  else if(btn.matches('[aria-pressed=true]'))sequence('switch',tl=>enter(tl,[btn],{scale:.93,duration:.28}))
+ })
+ document.addEventListener('toggle',ev=>{
+  if(ev.target.matches('details[open]'))sequence('details',tl=>enter(tl,all(':scope > :not(summary)',ev.target).slice(0,6),{y:7,duration:.28}))
+ },true)
+ if(window.IntersectionObserver){
+  const seen=new WeakSet(),reveal=new IntersectionObserver(entries=>{
+   for(const {target,isIntersecting} of entries)if(isIntersecting){
+    reveal.unobserve(target)
+    if(!target.isConnected||target.matches(':focus-within'))continue
+    sequence(target,tl=>enter(tl,[target],{y:10,duration:.38}))
+   }
+  })
+  const selector='.venues a,.stadiumPass,.libException,.libRecord,.szResults>a,.szResults>button,.passPlaces>div,.ownerLogin form,.szStamp,.libTools button,.szDays button:enabled,.szPanel output,.reportPair h3'
+  function watch(root){
+   if(root.nodeType!==1)return
+   for(const el of [root,...root.querySelectorAll(selector)])if(!seen.has(el)&&el.matches(selector)){seen.add(el);reveal.observe(el)}
+  }
+  watch(document.body)
+  new MutationObserver(changes=>{for(const c of changes)for(const n of c.addedNodes)if(n.nodeType===1&&(n.childElementCount||n.matches(selector)))watch(n)}).observe(document.body,{childList:true,subtree:true})
+ }
  function finish(){for(const t of [...active.values()])t.progress(1)}
  reduced.addEventListener('change',()=>{finish();catalog?.disconnect()});
  if(document.querySelector('#upcoming .listing'))watchListings();

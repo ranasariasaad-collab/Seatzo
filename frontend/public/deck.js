@@ -32,15 +32,85 @@ window.SeatzoDeck=(()=>{
    tl.to(p,spark?{x:r*Math.cos(a),y:r*Math.sin(a),scale:.2,opacity:0,duration:1.05,ease:'power2.out'}:{y:innerHeight*.85,x:Math.random()*180-90,rotation:560,opacity:0,duration:1.9,ease:'power1.in'},spark?(i<24?.1:.38):Math.random()*.45)
   }
  }
+ // Fold a solid seat into the pass. The booking and QR remain ordinary DOM.
+ let stopFlight
  function ticketFlight(){
   const card=one('.stadiumPass,.pass')
-  if(!motion()||!card)return
-  const icon=document.createElement('div')
-  icon.id='szChair';icon.setAttribute('aria-hidden','true')
-  icon.innerHTML='<svg viewBox="0 0 64 64"><path fill="currentColor" d="M13 8Q32 0 51 8L48 37H16Z M9 39H55L60 49H4Z M12 51H18V61H12Z M46 51H52V61H46Z"/></svg>'
-  document.body.append(icon)
-  const rect=card.getBoundingClientRect()
-  gsap.timeline({onComplete:()=>icon.remove()}).fromTo(icon,{x:innerWidth/2-32,y:innerHeight-100,rotationY:85},{x:rect.left+rect.width/2-32,y:rect.top+38,rotationY:360,duration:.48,ease:'power2.out'}).to(icon,{opacity:0,scale:.4,duration:.16}).from(card,{rotationX:-60,transformPerspective:850,y:18,duration:.5,clearProps:'transform'},.43)
+  if(!motion()||!card||document.hidden)return
+  stopFlight?.()
+  const fallback=()=>gsap.from(card,{opacity:.65,y:9,duration:.3,clearProps:'opacity,transform'})
+  if(!window.THREE)return fallback()
+  const canvas=document.createElement('canvas'),resources=new Set()
+  let renderer,tl,done=false
+  function clean(){
+   if(done)return
+   done=true;tl?.kill();canvas.remove()
+   document.removeEventListener('visibilitychange',clean)
+   window.removeEventListener('pagehide',clean)
+   for(const item of resources)item.dispose()
+   renderer?.dispose();renderer?.forceContextLoss?.()
+   stopFlight=null
+  }
+  try{
+   const T=window.THREE,scene=new T.Scene(),camera=new T.PerspectiveCamera(33,1,.1,30)
+   const store=item=>{resources.add(item);return item}
+   renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
+   const size=Math.min(370,innerWidth*.85,innerHeight*.56)
+   renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(size,size)
+   camera.position.z=7
+   canvas.id='szChair';canvas.setAttribute('aria-hidden','true')
+   canvas.style.left=(innerWidth-size)/2+'px';canvas.style.top=(innerHeight-size)/2+'px'
+   const chair=new T.Group(),box=store(new T.BoxGeometry()),parts=[]
+   scene.add(chair,new T.HemisphereLight(0xfff6dc,0x859abe,1.45))
+   const light=new T.DirectionalLight(0xffedcc,1.8)
+   light.position.set(3,5,4);scene.add(light)
+   const gold=0xe6b965,blue=0x234363,steel=0x708296
+   function part(color,from,to){
+    const mesh=new T.Mesh(box,store(new T.MeshPhongMaterial({color,shininess:38})))
+    parts.push({mesh,from,to});chair.add(mesh)
+   }
+   // x, y, z, width, height, depth, pitch. Final panels meet edge to edge.
+   part(blue,[0,.57,-.48,1.58,1.52,.23,-.17],[0,.34,0,2.98,.92,.07,0])
+   part(blue,[0,-.28,.12,1.59,.29,1.42,.04],[0,-.46,0,2.98,.68,.07,0])
+   part(gold,[0,1.19,-.23,1.25,.07,.04,-.17],[0,-.12,.04,2.98,.024,.01,0])
+   for(const side of [-1,1]){
+    part(gold,[side*.88,.08,.08,.15,.14,1.17,0],[side*1.51,0,0,.04,1.6,.08,0])
+    part(steel,[side*.86,-.35,.4,.1,.8,.12,0],[0,side*.82,0,3.06,.04,.08,0])
+    part(steel,[side*.57,-.85,0,.15,1,.2,0],[side*1.4,0,-.02,.07,1.5,.012,0])
+    part(steel,[side*.57,-1.31,0,.32,.09,1.16,0],[side*.69,0,-.03,1.35,1.5,.012,0])
+   }
+   const label=document.createElement('canvas');label.width=900;label.height=480
+   const ctx=label.getContext('2d')
+   const place=Array.from(card.querySelectorAll('.passPlaces b'),n=>n.textContent)
+   const seat=place.length?'Stand '+place[0]+'    Row '+place[1]+'    Seat '+place[2]:card.querySelector('p')?.firstChild?.textContent
+   ctx.fillStyle='#ffda8c';ctx.font='italic 900 70px Arial';ctx.fillText('SEATZO',48,98)
+   ctx.fillStyle='#ffffff';ctx.font='bold 49px Arial';ctx.fillText(card.querySelector('h3')?.textContent||'Reservation',48,188,802)
+   ctx.font='bold 51px Arial';ctx.fillText(seat||'Reserved',48,376,802)
+   const ink=store(new T.CanvasTexture(label))
+   const face=new T.Mesh(store(new T.PlaneGeometry(2.98,1.6)),store(new T.MeshBasicMaterial({map:ink,transparent:true})))
+   face.position.z=.06;chair.add(face)
+   const v={fold:0,turn:-.8,tilt:.42,scale:.3,land:0}
+   function render(){
+    if(!card.isConnected||!card.getClientRects().length||!motion())return clean()
+    for(const {mesh,from,to} of parts){
+     const mix=i=>from[i]+(to[i]-from[i])*v.fold
+     mesh.position.set(mix(0),mix(1),mix(2));mesh.scale.set(mix(3),mix(4),mix(5));mesh.rotation.x=mix(6)
+    }
+    chair.rotation.set(v.tilt,v.turn,0);chair.scale.setScalar(v.scale)
+    face.material.opacity=Math.max(0,(v.fold-.86)/.14)
+    const r=card.getBoundingClientRect()
+    canvas.style.transform='translate3d('+((r.left+r.width/2-innerWidth/2)*v.land)+'px,'+((r.top+Math.min(90,r.height/2)-innerHeight/2)*v.land)+'px,0)'
+    canvas.style.opacity=1-v.land
+    renderer.render(scene,camera)
+   }
+   stopFlight=clean;document.body.append(canvas)
+   document.addEventListener('visibilitychange',clean);window.addEventListener('pagehide',clean)
+   tl=gsap.timeline({onUpdate:render,onComplete:clean})
+   tl.to(v,{scale:1,turn:.52,duration:.47,ease:'back.out(1.35)'})
+     .to(v,{fold:1,turn:Math.PI*2,tilt:0,duration:.78,ease:'power2.inOut'})
+     .to(v,{land:1,scale:.74,duration:.39,ease:'power2.in'},'+=.23')
+     .fromTo(card,{boxShadow:'0 0 36px #f4cd7977'},{boxShadow:'0 0 0px #f4cd7900',clearProps:'boxShadow',duration:.32},1.8)
+  }catch{clean();fallback()}
  }
  function popup(title,markup){
   one('#szDialog')?.remove()

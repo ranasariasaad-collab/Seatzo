@@ -62,9 +62,74 @@ window.SeatzoExplore=(()=>{
   if(!btn||!preview||S.sec==null)return
   const sec=S.ev.sections[S.sec],angle=(sec.p+.5)*Math.PI/10,radius=[18,30,24][sec.t]
   const x=42+Math.cos(angle)*radius,y=34+Math.sin(angle)*radius*.78
-  btn.innerHTML=`<svg width="54" height="42" viewBox="0 0 84 68" aria-hidden="true"><g fill="none" stroke="#839dbc" stroke-width="4">${[18,24,30].map(r=>'<ellipse cx="42" cy="34" rx="'+r+'" ry="'+r*.78+'"/>').join('')}</g><rect x="38" y="26" width="8" height="16" fill="#34d399"/><circle cx="${x}" cy="${y}" r="5" fill="#ffe09d" stroke="#06101e" stroke-width="2"/></svg><span>Upgrade</span>`
-  btn.setAttribute('aria-label','Stand '+sec.no+' · Compare seat upgrades')
-  btn.onclick=upgrade
+  btn.innerHTML=`<svg width="54" height="42" viewBox="0 0 84 68" aria-hidden="true"><g fill="none" stroke="#839dbc" stroke-width="4">${[18,24,30].map(r=>'<ellipse cx="42" cy="34" rx="'+r+'" ry="'+r*.78+'"/>').join('')}</g><rect x="38" y="26" width="8" height="16" fill="#34d399"/><circle cx="${x}" cy="${y}" r="5" fill="#ffe09d" stroke="#06101e" stroke-width="2"/></svg><span>Map</span>`
+  btn.setAttribute('aria-label','Stand '+sec.no+' · Open stadium map and upgrades')
+  btn.onclick=openMap
+ }
+  function openMap(){
+  if(!preview||S.sec==null||!canExplore())return
+  const current=S.sec,sections=S.ev.sections
+  let target=current
+  const d=popup('Stadium map',`<section id="szAtlas">
+   <small class="szHere"></small>
+   <div class="szTiers"><button data-tier="0">Lower</button><button data-tier="1">Upper</button><button data-tier="2">VIP</button></div>
+   <svg viewBox="-162 -135 324 270" aria-label="Stadium stands" role="group"></svg>
+   <div class="szCoords"><label>Stand<select></select></label><label>Row<select></select></label><label>Seat<select></select></label></div>
+   <output aria-live="polite"></output>
+   <div class="szNav"><button id="szUpgrade">Upgrades</button><button id="szJump">Preview seat</button></div>
+  </section>`)
+  const a=d.querySelector('#szAtlas'),svg=a.querySelector('svg'),[stand,row,col]=a.querySelectorAll('select')
+  const jump=a.querySelector('#szJump'),status=a.querySelector('output')
+  a.querySelector('.szHere').textContent='You are here · '+sections[current].no+' · Row '+(preview.r+1)+' · Seat '+(preview.c+1)
+  a.querySelector('#szUpgrade').onclick=()=>{d.close();upgrade()}
+  const polar=(angle,r)=>[Math.cos(angle)*r,Math.sin(angle)*r*.82]
+  function draw(){
+   const sec=sections[target],tier=sec.t
+   for(const b of a.querySelectorAll('[data-tier]'))b.setAttribute('aria-pressed',+b.dataset.tier===tier)
+   let html='<ellipse rx="62" ry="49" fill="#124a44" stroke="#5e9484"/><rect x="-6" y="-21" width="12" height="42" rx="2" fill="#dab981"/><path stroke="white" d="M-9 -15h18M-9 15h18"/>'
+   for(const [i,s] of sections.entries()){
+    const [lo,hi]=rng(s.p),r=[67,127,100][s.t],end=r+[31,31,25][s.t]
+    const path=`M${polar(lo,r)} A${r} ${r*.82} 0 0 1 ${polar(hi,r)} L${polar(hi,end)} A${end} ${end*.82} 0 0 0 ${polar(lo,end)} Z`
+    const [x,y]=polar((lo+hi)/2,(end+r)/2)
+    html+=`<g data-stand="${i}" class="${i===target?'picked':s.t===tier?'level':''}"><path d="${path}"/><text x="${x}" y="${y+3}">${Number(s.no)}</text></g>`
+   }
+   const home=sections[current],[lo,hi]=rng(home.p),[rows,cols]=dimOf(current)
+   const [x,y]=polar(lo+(hi-lo)*(preview.c+.5)/cols,[67,127,100][home.t]+(preview.r+.5)/rows*[31,31,25][home.t])
+   svg.innerHTML=html+`<circle cx="${x}" cy="${y}" r="4.5" fill="#66f3d5" stroke="#051626" stroke-width="2" pointer-events="none"/>`
+   if(motion())gsap.from(svg.querySelector('.picked'),{opacity:.35,duration:.28})
+  }
+  function describe(){
+   const s=sections[target],id=row.value+'-'+col.value
+   const locked=current!==target&&(S.sel.size||inPicker)
+   status.textContent=locked?(inPicker?'Return to the event to change stands.':'Clear selected seats before switching stands.'):
+    s.name+' · '+rs(priceOf(s,+row.value))+' · '+(target!==current?'Nearest available seat':S.taken.has(id)?'Sold · view only':S.sel.has(id)?'Selected':'Available')
+   jump.disabled=!!locked
+  }
+  function choose(i){
+   target=i
+   const [nr,nc]=dimOf(i)
+   stand.replaceChildren()
+   sections.forEach((s,k)=>{if(s.t===sections[i].t)stand.add(new Option(s.no,k))})
+   stand.value=i
+   for(const [el,n,v] of [[row,nr,preview.r],[col,nc,preview.c]]){
+    const old=el.value
+    el.replaceChildren(...Array.from({length:n},(_,k)=>new Option(k+1,k)))
+    el.value=Math.min(n-1,old===''?v:+old)
+   }
+   draw();describe()
+  }
+  svg.onclick=e=>{const g=e.target.closest('[data-stand]');if(g)choose(+g.dataset.stand)}
+  a.querySelectorAll('[data-tier]').forEach(b=>b.onclick=()=>choose(sections.findIndex(s=>s.t===+b.dataset.tier&&s.p===sections[target].p)))
+  stand.onchange=()=>choose(+stand.value)
+  row.onchange=col.onchange=describe
+  jump.onclick=()=>{
+   if(jump.disabled||current!==S.sec||!canExplore())return
+   const r=+row.value,c=+col.value
+   d.close()
+   if(target===current){focusSeat(current,r,c,motion()?.55:.01);quickSeat()}
+   else if(!S.sel.size&&!inPicker){backAll();selectSec(target,{r,c})}
+  }
+  choose(current)
  }
  function upgrade(){
   if(!preview||S.sec==null)return
@@ -130,7 +195,7 @@ window.SeatzoExplore=(()=>{
   if(inPicker)return
   const btn=document.createElement('button');btn.id='szXray';btn.textContent='X-ray';btn.type='button';btn.setAttribute('aria-pressed','false');btn.onclick=xray
   one('#rail').prepend(btn)
-  const mini=document.createElement('button');mini.id='szMap';mini.type='button';mini.title='Seat upgrades'
+  const mini=document.createElement('button');mini.id='szMap';mini.type='button';mini.title='Stadium map and seat upgrades'
   one('#viewTools').prepend(mini)
   actions.push(['X-ray · separate tiers',xray],['Replay stadium build',buildUp],['Seat upgrades',()=>S.mode==='seat'?upgrade():toast('Choose a stand first')],['My tickets',()=>tickets()],['Choose a stand',()=>S.mode==='orbit'&&showSections(-1)],['Search stadiums',()=>one('#pick').click()])
   const id=new URLSearchParams(location.search).get('poll')

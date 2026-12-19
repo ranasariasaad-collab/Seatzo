@@ -43,6 +43,19 @@ let passed=0,failed=0;
 function check(label,result,detail=''){if(result)passed++;else failed++;console.log(result?'PASS':'FAIL',label,detail)}
 
 async function main(){
+ for(const [title,day,expected] of [
+  ['RCB vs GT · IPL Final (Practice)','2031-06-10',2000],
+  ['IPL Qualifier 2','2031-06-10',1600],['IPL Eliminator','2031-06-10',1600],
+  ['GT vs MI · IPL 30 (Practice)','2031-06-10',1200],['IPL 33','2031-06-14',1300],
+  ['India vs Australia (Practice booking)','2031-06-10',1500]]){
+  await fresh({title,date:day,prices:{'0-0':2500}});
+  const listing=(await ok(a,'list')).find(x=>x.id===id),view=await ok(a,'view');
+  check(title+' catalog and seats',listing?.price===expected&&view.stands[0].rowPrices[1]===expected&&view.stands[0].rowPrices[0]===2500);
+  const held=await hold(a,'0-1-0');check(title+' checkout',held.prices[0]===expected);
+  await buy(a,held);check(title+' wallet',(await wallet(a))[0].price===expected);
+ }
+ await Q('DELETE FROM judge_events',[]);sent.length=0;
+
  await fresh();
  const listing=await ok(a,'list');
  check('public listing',listing.length===1&&listing[0].date===date&&listing[0].time===time&&listing[0].venue===venue.name&&listing[0].available===6080);

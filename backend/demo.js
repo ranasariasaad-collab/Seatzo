@@ -5,6 +5,16 @@ const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
 const check=(v,msg='Invalid request')=>{if(!v)throw Object.assign(Error(msg),{demo:true})};
 const clean=(v,max=55)=>{check(typeof v==='string'&&v.trim()&&v.length<=max&&!/[\x00-\x1f]/.test(v),'Check text fields');return v.trim()};
 const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
+// Match premiums apply only to default inventory. Holds and issued tickets
+// already contain their agreed prices and are never recalculated.
+function matchPercent({title,date}){
+ if(/\bIPL\s+Final\b/i.test(title))return 200;
+ if(/\bIPL\s+(Qualifier|Eliminator)\b/i.test(title))return 160;
+ if(/\bIPL\b/i.test(title))return [0,6].includes(new Date(date+'T12:00:00Z').getUTCDay())?130:120;
+ if(/^(India|Australia)\s+vs\.?\s+(India|Australia)\b/i.test(title))return 150;
+ return 100
+}
+const rowFare=(event,percent,i,r,base)=>event.prices[i+'-'+r]??Math.round(base*percent/100);
 const gate=i=>1+Math.floor(i%20/5);
 // Portals are at the end of each section. Seats 1-7 are closer to the
 // preceding portal in the 14-column bowl. VIP suites use the rear door.
@@ -70,11 +80,12 @@ module.exports=({app,Q,find,sections,dims,okDate,signedUser,delivery,withInvento
     const e=JSON.parse(row.data),venue=find(e.stadium);
     if(listingStatus(e,venue,now)!=='Public')continue;
     const used=new Set([...(legacy.get(e.stadium+"/"+e.date)||[]),...e.blocked,...e.tickets.filter(t=>!t.cancelled).map(t=>t.seat),...e.holds.filter(h=>h.until>now).flatMap(h=>h.seats)]);
+    const percent=matchPercent(e);
     let price=null;
     for(const s of sections(venue)){
      const [,cols]=dims(s.i);
      s.rowPrices.forEach((normal,r)=>{
-      const p=e.prices[s.i+'-'+r]??normal;
+      const p=rowFare(e,percent,s.i,r,normal);
       if(price!==null&&price<=p)return;
       for(let c=0;c<cols;c++)if(!used.has([s.i,r,c].join('-'))){price=p;break}
      })
@@ -143,8 +154,8 @@ module.exports=({app,Q,find,sections,dims,okDate,signedUser,delivery,withInvento
  check(row,'Event expired or unavailable');
  const e=JSON.parse(row.data),admin=studio,staff=admin||key===e.gate;
  // The server requires an active owner session for every studio request.
- const stands=sections(find(e.stadium));
- for(const s of stands){s.guide=e.guides?.[s.i]||null;s.rowPrices=s.rowPrices.map((p,r)=>e.prices[s.i+'-'+r]??p);s.price=Math.min(...s.rowPrices)}
+ const stands=sections(find(e.stadium)),percent=matchPercent(e);
+ for(const s of stands){s.guide=e.guides?.[s.i]||null;s.rowPrices=s.rowPrices.map((p,r)=>rowFare(e,percent,s.i,r,p));s.price=Math.min(...s.rowPrices)}
  e.holds=e.holds.filter(h=>h.until>now);
  const active=e.tickets.filter(t=>!t.cancelled),held=e.holds.flatMap(h=>h.seats);
  const legacy=['view','hold','buy','block','release','cancel','wait'].includes(a)?await legacySeats(e):[];
