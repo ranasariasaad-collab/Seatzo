@@ -25,6 +25,7 @@
  }
  function step(n){if(list.length){index=(index+n+list.length)%list.length;show();
   if(list.length>1&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   if(window.SeatzoMotion)return window.SeatzoMotion.fixture(n);
    book.getAnimations().forEach(a=>a.cancel());
    book.animate([{opacity:.35,transform:'translateX('+(n*18)+'px)'},{opacity:1,transform:'translateX(0)'}],{duration:310,easing:'cubic-bezier(.2,.8,.2,1)'})
   }}}

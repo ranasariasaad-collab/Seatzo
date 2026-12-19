@@ -21,7 +21,30 @@
   tl.from(targets,{opacity:0,...from,stagger,immediateRender:true,
    clearProps:from.clipPath?'opacity,clipPath':'opacity,transform'},start)
  }
+ // Reveal newly visible rows once. Rebuilt filters discard the previous observers.
+ let catalog;
+ function watchListings(){
+  catalog?.disconnect();
+  if(reduced.matches||!window.IntersectionObserver)return;
+  catalog=new IntersectionObserver(entries=>{
+   const visible=entries.filter(e=>e.isIntersecting).map(e=>e.target);
+   visible.forEach((card,i)=>{
+    catalog.unobserve(card);
+    if(!card.isConnected||card.matches(':focus-within')||card.getBoundingClientRect().top<0)return;
+    sequence(card,tl=>enter(tl,[card],{y:18,duration:.42},Math.min(i,3)*.055))
+   })
+  },{rootMargin:'0px 0px 24px'});
+  all('#upcoming .listing').forEach(card=>catalog.observe(card))
+ }
  const motion={
+  watchListings,
+  fixture(direction){
+   sequence('fixture',tl=>{
+    enter(tl,all('#featured time'),{y:12*direction,duration:.32});
+    enter(tl,all('#featured strong,#featured small'),{x:22*direction,duration:.4},.025,.055);
+    enter(tl,all('#featured b'),{scale:.9,duration:.36,ease:'back.out(1.6)'},.09)
+   })
+  },
   flyIn:g.parseEase('power2.inOut'),
   venue(){
    sequence('venue',tl=>{
@@ -31,6 +54,7 @@
    })
   },
   panel(panel){
+   if(panel.id==='upcoming'&&panel.querySelector('.listing'))return watchListings();
    sequence('panel',tl=>{
     const cards=panel.querySelector('.metrics');
     const list=cards?cards.children:panel.children;
@@ -56,12 +80,16 @@
    })
   },
   dialog(root){
-   sequence('dialog',tl=>enter(tl,all('h2,.arenaHeader,.tabs,.passBanner',root).slice(0,4),{y:8,duration:.3}))
+   sequence('dialog',tl=>{
+    enter(tl,all('h2,.arenaHeader,.tabs,.passBanner',root).slice(0,4),{y:8,duration:.3});
+    enter(tl,all('.viewGrid>div',root),{y:18,scale:.965,duration:.42},.06,.07)
+   })
   }
  };
  window.SeatzoMotion=motion;
  function finish(){for(const t of [...active.values()])t.progress(1)}
- reduced.addEventListener('change',finish);
+ reduced.addEventListener('change',()=>{finish();catalog?.disconnect()});
+ if(document.querySelector('#upcoming .listing'))watchListings();
  document.addEventListener('visibilitychange',()=>{if(document.hidden)finish()});
  document.documentElement.classList.add('gsapReady');
  sequence('header',tl=>{

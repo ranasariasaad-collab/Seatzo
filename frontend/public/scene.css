@@ -356,3 +356,15 @@ button[aria-busy=true]{cursor:progress;outline:2px solid var(--flare);outline-of
 .gsapReady .operations .overview,.gsapReady .operations .overview>div,
 .gsapReady .discover #stage .spotImage,.gsapReady .spotCopy,
 .gsapReady #rowNumber{animation:none}
+
+@media(prefers-reduced-motion:no-preference){
+ @keyframes ticketFlip{from{rotate:-18deg;scale:.92}55%{rotate:9deg;scale:1.14}to{rotate:-12deg;scale:1}}
+ .top .homeNav .eventLink:is(:hover,:focus-visible):before{animation:ticketFlip .44s ease-out both}
+ .viewGrid>div{transition:box-shadow .28s,border-color .28s}
+ .viewGrid button,#featured button{transition:color .2s,background-color .2s,scale .2s}
+ @media(hover:hover){
+  .viewGrid>div:hover,.viewGrid>div:focus-within{border-color:#ffaf80;box-shadow:0 10px 28px #0004}
+  .viewGrid button:hover,#featured button:hover{background:#ff88452b;color:#ffbd93}
+ }
+ .viewGrid button:active,#featured button:active{scale:.9}
+}

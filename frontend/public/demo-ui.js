@@ -227,12 +227,12 @@ function fanHome(){
  for(const chip of document.querySelectorAll('[data-kind]'))chip.onclick=()=>{
   kind=chip.dataset.kind;
   for(const item of document.querySelectorAll('[data-kind]'))item.setAttribute('aria-pressed',String(item===chip));
-  draw();revealPanel($('#upcoming'))
+  draw()
  };
  function draw(){
   const matches=events.filter(fixtureFilter).filter(x=>(!filter.value||x.category===filter.value)&&[x.title,x.venue,x.category,x.city].join(' ').toLowerCase().includes(query.value.trim().toLowerCase()));
   $('#summary').textContent=matches.length+' upcoming · All times in IST';
-  $('#upcoming').innerHTML=matches.map(x=>`<article class="listing"><img class="venueShot" loading="lazy" alt="3D venue preview" src="/venues/${encodeURIComponent(x.stadium)}.webp">${matchBadge(x)}<div class="row spread"><b>${new Date(x.date+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} · ${x.time} IST</b><small>${esc(x.category)}${x.age?' · 18+':''}</small></div><h2>${esc(x.title)}</h2><p>${esc(x.venue)} · ${esc(x.city)}</p><strong>${x.available?'From '+rs(x.price):'Sold out'}</strong><small>${x.available.toLocaleString('en-IN')} seats available</small><div class="row"><a class="btn primary" href="?id=${x.id}">${x.available?'Book tickets':'Join waitlist'}</a><a class="btn" href="/?room=${x.id}">3D preview ↗</a></div></article>`).join('')||'<article class="emptyDates"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2v6m8-6v6M8 15h4"/></svg><div><h2>'+(events.length?'No matches':'No events scheduled yet')+'</h2><p>'+(events.length?'Try another category or search term.':'New events will appear here automatically.')+'</p></div></article>';countdown()
+  $('#upcoming').innerHTML=matches.map(x=>`<article class="listing"><img class="venueShot" loading="lazy" alt="3D venue preview" src="/venues/${encodeURIComponent(x.stadium)}.webp">${matchBadge(x)}<div class="row spread"><b>${new Date(x.date+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} · ${x.time} IST</b><small>${esc(x.category)}${x.age?' · 18+':''}</small></div><h2>${esc(x.title)}</h2><p>${esc(x.venue)} · ${esc(x.city)}</p><strong>${x.available?'From '+rs(x.price):'Sold out'}</strong><small>${x.available.toLocaleString('en-IN')} seats available</small><div class="row"><a class="btn primary" href="?id=${x.id}">${x.available?'Book tickets':'Join waitlist'}</a><a class="btn" href="/?room=${x.id}">3D preview ↗</a></div></article>`).join('')||'<article class="emptyDates"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2v6m8-6v6M8 15h4"/></svg><div><h2>'+(events.length?'No matches':'No events scheduled yet')+'</h2><p>'+(events.length?'Try another category or search term.':'New events will appear here automatically.')+'</p></div></article>';countdown();window.SeatzoMotion?.watchListings()
  }
  async function refresh(){
   if(document.hidden||pending)return;
@@ -249,7 +249,7 @@ function fanHome(){
   }catch{failed=true;$('#summary').textContent='Update failed. Tap Refresh.'}finally{pending=false}
  }
  query.oninput=draw;
- filter.onchange=()=>{draw();revealPanel($('#upcoming'))};
+ filter.onchange=()=>{draw()};
  $('#refreshEvents').onclick=async function(){
   if(pending)return;
   this.setAttribute('aria-busy','true');
