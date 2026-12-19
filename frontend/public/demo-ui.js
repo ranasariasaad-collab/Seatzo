@@ -615,19 +615,26 @@ function stats(){
 
 function settings(){return offers()+standEditor()+`<div class="cols"><article><h2>Event controls</h2><div class="row"><b>${e.published?'Public listing':'Unlisted'}</b>${btn('publish',e.published?'Unlist event':'Publish to homepage')}</div><small>Unlisting keeps direct links working. Past events are hidden automatically.</small><hr>${form('edit',details(e)+input('notice','Public announcement',e.notice,'text','maxlength=120'),'Update event')}<small>Only announcements can change during active reservations.</small><hr>${btn('gateKey','Revoke gate link')} ${btn('delete','Delete event')}</article><article><h2>Price editor</h2>${form('price',stand()+input('row','Row · 0 for entire stand',0,'number','required min=0 max=10')+input('price','Price in ₹',1500,'number','required min=0 max=100000'),'Apply price')}<small>Existing holds retain the original price.</small><hr><h2>Block or reopen</h2>${form('block',stand()+`<div class="fields">${input('row','Row',1,'number')}${input('seat','Seat',1,'number')}</div>`,'Toggle availability')}${e.blocked.map(label).join(', ')}</article></div>`}
 function scanner(){
- return `<article class="scanBox"><h2>Ticket scanner</h2><p>Select the gate. Scanning a valid ticket checks the guest in immediately.</p>
+ return `<article class="scanBox"><h2>Ticket scanner</h2><p>Use this scanner for event tickets. A regular camera only reads the code. A valid scan at the correct gate checks the guest in immediately.</p>
  ${select('gate','Current gate',[1,2,3,4].map(g=>[g,'Gate '+g]))}
  <div class="row">${btn('camera','Use camera','','primary')}${btn('image','Scan QR image')}<input type="file" hidden accept="image/png,image/jpeg,image/webp" id="qrFile"></div>
  <div id="result" aria-live="polite"></div><video hidden playsinline muted></video><hr>
  ${form('scan',input('code','Or paste ticket code'),'Check in')}</article>`
 }
-let decoding=false,reader;
+let decoding=false,reader,clearScan;
 async function scan(code){
  const result=$('#result');if(!result||decoding)return;
- decoding=true;stop();result.textContent='Checking ticket…';
+ decoding=true;clearTimeout(clearScan);stop();result.textContent='Checking ticket…';
  try{
   const r=await api('scan',{code,gate:+$('[name=gate]').value});
   result.innerHTML=`<h2 class="${r.ok?'good':'bad'}">${esc(r.status)}</h2>`;
+  if(r.details&&result.isConnected){
+   const d=r.details;
+   const fields=[['Stand',d.stand],['Row',d.row],['Seat',d.seat],['Entry gate',d.entryGate],['Nearest exit',d.exitGate]];
+   const stamp=d.checkedAt?new Date(d.checkedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' IST':'';
+   result.insertAdjacentHTML('beforeend','<section class="gateGuest"><small>Ticket holder</small><h3>'+esc(d.name||'Guest')+'</h3><dl>'+fields.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl><p>'+(stamp?'Checked in · '+esc(stamp):'Not checked in')+'</p></section>');
+   clearScan=setTimeout(()=>result.replaceChildren(),20000)
+  }
   if(result.isConnected)$('[name=code]').value=''
  }catch(err){result.textContent='Check-in failed. '+err.message}
  finally{decoding=false}

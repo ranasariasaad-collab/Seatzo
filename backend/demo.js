@@ -152,7 +152,7 @@ module.exports=({app,Q,find,sections,dims,okDate,signedUser,delivery,withInvento
  const archived=row&&+row.expires<=now;
  check(!archived||['pdf','view'].includes(a),'This event is archived. Download your receipt from My tickets.');
  check(row,'Event expired or unavailable');
- const e=JSON.parse(row.data),admin=studio,staff=admin||key===e.gate;
+ const e=JSON.parse(row.data),admin=studio,staff=admin||!!e.gate&&key===e.gate;
  // The server requires an active owner session for every studio request.
  const stands=sections(find(e.stadium)),percent=matchPercent(e);
  for(const s of stands){s.guide=e.guides?.[s.i]||null;s.rowPrices=s.rowPrices.map((p,r)=>rowFare(e,percent,s.i,r,p));s.price=Math.min(...s.rowPrices)}
@@ -292,9 +292,10 @@ if(a==='linkQR'){
  check(staff&&integer(b.gate,1,4),'Gate access required');
  const code=clean(b.code,100),t=e.tickets.find(x=>x.code===code);
  if(!t||t.cancelled)return res.json({status:/^[a-f0-9]{8}-[a-f0-9]{32}$/.test(code)&&!code.startsWith(e.id.slice(0,8))?'Wrong event':'Invalid or cancelled',ok:false});
- if(t.entry){out={status:'Duplicate entry',ok:false};audit('Duplicate scan • '+t.order)}
- else if(gate(t.i)!==b.gate)return res.json({status:'Go to gate '+gate(t.i),ok:false});
- else{t.entry=now;out={status:'Entry allowed • '+t.no+' / R'+(t.r+1)+' / S'+(t.c+1),ok:true};audit('Checked in • '+t.order)}
+ const details={name:t.name,stand:t.no,row:t.r+1,seat:t.c+1,...module.exports.ticketGates(t)};
+ if(t.entry){out={details:{...details,checkedAt:t.entry},status:'Duplicate entry',ok:false};audit('Duplicate scan • '+t.order)}
+ else if(gate(t.i)!==b.gate)return res.json({details,status:'Go to gate '+gate(t.i),ok:false});
+ else{t.entry=now;out={details:{...details,checkedAt:now},status:'Entry allowed',ok:true};audit('Checked in • '+t.order)}
  }
  if(a==='pdf'||a==='mail'||a==='qr'){
  const items=mine.filter(t=>!t.cancelled&&t.order===b.order);

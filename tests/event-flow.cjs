@@ -185,7 +185,13 @@ async function main(){
  await buy(b,testHold);
  check('booked event protected',(await admin('delete')).status===400);
  const pass=(await ok(b,'view')).mine[0];
+ const denied=await call(b,'scan',{code:pass.code,gate:pass.entryGate});
+ check('no guest details without staff access',denied.status===400&&!denied.data.details);
+ const wrong=await admin('scan',{code:pass.code,gate:pass.entryGate%4+1});
+ check('wrong gate redirects without check-in',!wrong.data.ok&&wrong.data.details.entryGate===pass.entryGate&&!wrong.data.details.checkedAt);
  const gate=await admin('scan',{code:pass.code,gate:pass.entryGate});
+ const detail=gate.data.details;
+ check('authorized guest card',detail.name===pass.name&&detail.row===pass.r+1&&detail.seat===pass.c+1&&detail.stand===pass.no&&detail.exitGate===pass.exitGate&&detail.checkedAt===clock&&!detail.owner&&!detail.code);
  check('gate scan succeeds',gate.data.ok);
  check('wallet reflects check-in',(await wallet(b))[0]?.entry);
  check('used QR unavailable',(await call(b,'qr',{order:pass.order,ticket:pass.id})).status===400);
