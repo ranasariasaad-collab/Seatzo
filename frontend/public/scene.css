@@ -24,8 +24,8 @@ body #dockWrap #featured{background:linear-gradient(110deg,#30211d,#17151bec 65%
 #dockWrap #featured a:hover b{background:#ff854d;color:#100f14}
 @media(min-width:1000px) and (min-height:670px){
  body:not(.inside,.focused){--head:76px;--bar:0px;background:#0e0d12}
- body:not(.inside,.focused) #c{left:auto;right:0;width:77%;top:var(--head);height:calc(100% - var(--head))}
- body:not(.inside,.focused) #shade{width:100%;background:linear-gradient(90deg,#100e14 0%,#100e14 23%,#100e14de 28%,transparent 47%),linear-gradient(0deg,#0b0a0ffd,transparent 23%,transparent 83%,#0b0a0f9e),radial-gradient(ellipse at 68% 46%,transparent 39%,#120c185c)}
+ body:not(.inside,.focused) #c{left:auto;right:0;width:77%;top:0;height:100%}
+ body:not(.inside,.focused) #shade{top:0;height:100%;width:100%;background:linear-gradient(90deg,#100e14 0%,#100e14 23%,#100e14de 28%,transparent 47%),linear-gradient(0deg,#0b0a0ffd,transparent 23%,transparent 77%,#0b0a0ff5),radial-gradient(ellipse at 68% 46%,transparent 39%,#120c185c)}
  body:not(.inside,.focused) .seatBoard{left:0;right:auto;top:var(--head);width:clamp(340px,32vw,550px);padding:clamp(20px,4vh,52px) 8px 22px clamp(26px,3vw,70px);background:none;border:0;scrollbar-width:thin;scrollbar-color:#ffffff25 transparent;display:flex;flex-direction:column;justify-content:center;justify-content:safe center}
  .seatBoard #info{padding:0;border:none;margin:clamp(14px,2.8vh,34px) 0 0}
  .seatBoard #info .sport{letter-spacing:.22em}
@@ -289,11 +289,16 @@ button[aria-busy=true]{cursor:progress;outline:2px solid var(--flare);outline-of
 }
 /* Stadium navigation */
 @media screen{
- body header.top{background:linear-gradient(105deg,#141116,#0c0c10 42%,#141015);border-bottom:1px solid #ffffff14;box-shadow:0 6px 30px #0002}
- .top:after{content:"";position:absolute;inset:auto 0 -1px;height:1px;pointer-events:none;background:linear-gradient(90deg,transparent,#ff804855 24%,#ffc7aa30 50%,#ff804855 76%,transparent)}
+ body header.top{background:transparent;border:0;box-shadow:none;backdrop-filter:none}
+ body header.top .homeNav a.eventLink,body.fans header a[href="/events"]:is(:hover,:focus-visible),body.discover.fans header a[href="/events"]{
+  color:#ffba8d;background:transparent;border-color:transparent;box-shadow:none;text-decoration:none
+ }
+ body header.top .homeNav a.eventLink:is(:hover,:focus-visible){color:#fff7ec;background:transparent;border:0;box-shadow:none}
+ body header.top .homeNav a.eventLink:is(:hover,:focus-visible):before{color:var(--flare)}
+ body header.top .homeNav a.eventLink:focus-visible:after{scale:1}
  body .top .homeNav .eventLink{border:0;box-shadow:none;background:none;padding:0 5px;position:relative;color:#f8f5f4;gap:8px}
  .top .homeNav .eventLink:after{content:"";position:absolute;bottom:0;left:5px;right:5px;height:2px;border-radius:4px;background:var(--flare);scale:0 1;transform-origin:left}
- body .top .chooser{border:1px solid #ffffff24;background:#ffffff09;box-shadow:inset 0 1px #ffffff07;border-radius:15px;position:relative;padding:3px}
+ body .top .chooser{border:1px solid #ffffff24;background:#17161ce6;box-shadow:inset 0 1px #ffffff07;border-radius:15px;position:relative;padding:3px}
  body .top .chooser :is(#pick,#matchDate){height:100%;border-radius:11px;white-space:nowrap;color:#f2eef2}
  body .top .chooser #matchDate{border-left:0;position:relative}
  .top #matchDate:before{content:"";height:55%;position:absolute;left:0;width:1px;background:#ffffff26}
@@ -331,7 +336,7 @@ button[aria-busy=true]{cursor:progress;outline:2px solid var(--flare);outline-of
  .top #mt:after{content:"";position:absolute;inset:-15% auto -15% 0;width:34%;background:linear-gradient(90deg,transparent,#ffffff63,transparent);transform:skewX(-22deg);translate:-155% 0;pointer-events:none}
  @media(hover:hover){
   .top .brand:hover{scale:1.035}
-  body .top .homeNav .eventLink:hover{color:var(--peach)}
+  body header.top .homeNav a.eventLink:hover{color:#fff7ec}
   .top .homeNav .eventLink:hover:after,.top .homeNav .eventLink:focus-visible:after{scale:1}
   .top .homeNav .eventLink:hover:before{rotate:-12deg}
   body .top .chooser:hover{border-color:#ffbd9152}
