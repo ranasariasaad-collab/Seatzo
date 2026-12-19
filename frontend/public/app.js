@@ -448,7 +448,7 @@ function drawSeats(initial=false){
  }
  html+='</div><div class="pitch">'+(S.st.sport==='cricket'?'Cricket pitch':'Football pitch')+'</div><p class="help">'+(previewOnly?'Look around any seat without changing your tickets.':vip?'Premium seats in the gold middle tier.':'Front rows cost more. Choose up to 8 seats.')+'</p></div>';
  html+='<div class="buyBar">'+(S.sel.size?'<div class="chips">'+selected().map(x=>'<button data-remove="'+x.id+'" aria-label="Remove '+x.label+'">'+x.label+' &middot; Nearest exit '+nearestExit(s,x.r,x.c)+icon('close')+'</button>').join('')+'</div>':'')+'<div class="buyLine"><span><small>'+S.sel.size+' seat'+(S.sel.size===1?'':'s')+'</small><strong>'+money(total())+'</strong></span><button class="cta" id="buy" '+(!S.sel.size?'disabled':'')+'>Continue '+icon('right')+'</button></div></div>';
- seatPanel.innerHTML=html;seatFixture();$('#seatScroll').scrollTop=initial?0:prevScroll;
+ seatPanel.innerHTML=html;seatFixture();SeatzoUI.seats(seatPanel,initial);$('#seatScroll').scrollTop=initial?0:prevScroll;
  showLocator(s);
  if(soldOut){
   $('.seatHead h2').textContent='Preview seats';
@@ -496,7 +496,7 @@ function acct(){
  (room?'':item('findVenue','search','Find a stadium'))+
  item('standGuide','list','Stand guide & prices')+item('vipMenu','crown','VIP suites')+
  item('toggleMode','sun','Switch day / night')+item('lo','right','Log out');
- $('#myProfile').onclick=()=>mod('My profile','<div class="pass"><h3>'+esc(user.name)+'</h3><p>'+esc(user.email||'No email linked')+'</p><p>'+esc(user.phone||'No mobile number linked')+'</p></div>');
+ $('#myProfile').onclick=()=>SeatzoUI.profile(user,mod,api,eventRequest,esc,tickets);
  $('#allTickets').onclick=tickets;
  $('#myEvents').onclick=()=>location.href='/events';
  if(!room)$('#findVenue').onclick=()=>$('#pick').click();
@@ -616,6 +616,7 @@ function pay(){
  mod('Review tickets','<div class="pass"><div class="sport">'+esc(S.st.sport)+' · '+shortDate(S.date)+'</div><h3>'+esc(S.st.name)+'</h3><small>'+s.no+' · '+esc(s.name)+'</small><hr>'+selected().map(x=>'<div class="spread"><span>Row '+(x.r+1)+' · Seat '+(x.c+1)+'</span><b>'+money(x.price)+'</b></div>').join('')+'<hr><div class="spread"><b>Total</b><strong>'+money(sum)+'</strong></div></div><label>Payment preference<select id="pm"><option value="upi">UPI</option><option value="card">Credit / debit card</option><option value="netbanking">Net banking</option><option value="wallet">Wallet</option></select></label><p class="help">No payment will be collected. This reservation does not grant venue entry.</p><p id="er" role="alert"></p><button id="pay" class="cta">Confirm reservation · '+money(sum)+'</button>','reviewOrder');
  paymentButtons($("#pm"));const emailBox=document.createElement('div');$('#pay').before(emailBox);ticketDelivery.mount(emailBox);
  const practiceDone=practiceCheck(emailBox.parentElement);$('#pay').before(emailBox.parentElement.querySelector('.practiceCheck'));
+ SeatzoUI.checkout(mc,practiceDone,true);
  $('#pay').onclick=async()=>{
  if(!practiceDone())return;
  booking=true;$('#pay').disabled=true;

@@ -455,7 +455,9 @@ function build(st){
  const sign=(label,bg,ink)=>lit(0xffffff,tex(1024,80,x=>{x.fillStyle=bg;x.fillRect(0,0,1024,80);x.fillStyle=ink;x.font='bold 46px Arial';x.textAlign='center';x.fillText(label,512,56,945)}));
  G.userData.fieldNight=night;const field=G.userData.field=add(new THREE.PlaneGeometry(a*2,b*2),lit(0xffffff,turf(cr)),V(0,.05,0));field.rotation.x=-Math.PI/2;field.renderOrder=-5;
 
- band(0,0,0,1.04,sign('SEATZO     /     '+st.city.toUpperCase(),'#19293b','#dbe6f4'),30);
+ const ribbon=sign('SEATZO     /     '+st.city.toUpperCase()+'     •     MATCH DAY','#072447','#ffe1a4');
+ ribbon.map.wrapS=THREE.RepeatWrapping;G.userData.ribbon=ribbon.map;
+ band(0,0,0,1.04,ribbon,30);
  band(0,0,1.04,1.65,concrete);band(depth,depth,H-.15,H+.8,dark);
  band(depth,depth+1,H+.8,H+.8,metal);
  const windows=lit(0xffffff,tex(512,112,x=>{
@@ -734,6 +736,9 @@ function build(st){
     }`
  }));
  hover.visible=false;hover.renderOrder=95;G.add(hover);G.userData.hover=hover;
+ // Decorative spectators appear only in the aerial view.
+ const supporters=SeatzoUI.crowd(THREE,S.ev.sections,rowPoint,dimOf);
+ G.add(supporters);G.userData.supporters=supporters;
  paint();resize();
  const venue=G;
  const prepare=()=>{
@@ -1166,7 +1171,7 @@ function frame(stamp){requestAnimationFrame(frame);if(document.hidden)return;
  orbitStamp=[O.th,O.ph,O.r,hov,night].join('/');
  previousView=tw?'':view;
  if(tw?.route)advanceFlight(tw,stamp??performance.now());
- else if(tw){let k=Math.min(1,(performance.now()-tw.t0)/tw.d);k=k*k*(3-2*k);cam.position.lerpVectors(tw.p0,tw.p1,k);look.lerpVectors(tw.l0,tw.l1,k);cam.fov=tw.f0+(tw.f1-tw.f0)*k;cam.updateProjectionMatrix();if(tw.lift)cam.position.y+=tw.lift*Math.sin(Math.PI*k);if(k===1)tw=null}
+ else if(tw){let k=Math.min(1,(performance.now()-tw.t0)/tw.d);k=k*k*k*(k*(6*k-15)+10);cam.position.lerpVectors(tw.p0,tw.p1,k);look.lerpVectors(tw.l0,tw.l1,k);cam.fov=tw.f0+(tw.f1-tw.f0)*k;cam.updateProjectionMatrix();if(tw.lift)cam.position.y+=tw.lift*Math.sin(Math.PI*k);if(k===1)tw=null}
  else if(S.mode==='orbit'){cam.position.copy(orbitPos());look.set(0,O.y,0)}
  cam.lookAt(look);if(S.mode==='seat'){cam.rotateY(yaw.x);cam.rotateX(yaw.y)}const hideDetail=(!!tw||drag)&&S.mode==='seat';
  if(hideDetail)for(const m of far)m.visible=false;
@@ -1178,6 +1183,10 @@ function frame(stamp){requestAnimationFrame(frame);if(document.hidden)return;
    rig.last=now;
    rig.update(animateLights?now*.001:0,S.mode==='seat')
   }
+ }
+ if(G?.userData.supporters){
+  G.userData.supporters.visible=S.mode==='orbit'&&!tw;
+  G.userData.ribbon.offset.x=animateLights?(now/18000)%1:0
  }
  R.render(sc,cam);
  if(hideDetail)for(const [i,m] of far.entries())m.visible=meshes[i].visible;

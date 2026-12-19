@@ -5,6 +5,7 @@
 @import "./matchday.css";
 @import "./arena.css";
 @import "./scene.css";
+@import "./premium.css";
 
 .inside #eventLayers {
     @apply tw:hidden;

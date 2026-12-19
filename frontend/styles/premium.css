@@ -1,0 +1,68 @@
+@media screen {
+ body .flowHide,body .flowActions [hidden]{display:none!important}
+ .progressRail {@apply tw:grid tw:grid-cols-3 tw:gap-2 tw:my-4; font:700 12px/1.4 inherit}
+ .progressRail span {border-top:3px solid #29405c;padding-top:9px;color:#afc0d4;font-size:12px;font-weight:700;transition:border-color .35s,color .35s}
+ .progressRail .reached{color:#e8c98d;border-color:#e8c98d}
+ .flowActions {@apply tw:mt-4 tw:flex-wrap}
+ body .flowActions>button,body .tierTabs button,body .clubList button {@apply tw:rounded-full tw:px-4 tw:py-3 tw:text-xs tw:font-bold tw:cursor-pointer; background:#11233a;color:#f8f6f0;border:1px solid #829ab550;transition:background .25s,transform .25s}
+ body .flowActions>button:nth-child(2),body .tierTabs [aria-pressed=true]{background:linear-gradient(105deg,#ffeac0,#e8c98d);color:#06101e}
+ body .flowActions button:hover,body .tierTabs button:hover{transform:translateY(-2px)}
+ .reservation:has(.summaryCard.flowHide)>article:first-child{grid-column:1/-1;width:min(100%,680px);margin:auto;box-sizing:border-box}
+ .memberHub .pass{background:radial-gradient(ellipse at top right,#295071,#0a1828 75%);border-color:#e8c98d5c}
+ .memberHub .pass small{letter-spacing:2px;color:#e8c98d}
+ .memberHub .history p{border-left:2px solid #34d399;padding-left:14px;color:#afc0d4}
+ .memberHub .history b{color:#f8f6f0}
+ .memberHub a{color:#e8c98d;font-weight:700}
+ .memberHub .clubList{margin:14px 0}
+ .clubMark{width:39px;height:42px;filter:drop-shadow(0 4px 6px #0005);transition:transform .32s}
+ body .clubList button{padding:6px;border-radius:14px;opacity:.78}
+ body .clubList [aria-pressed=true]{background:#e8c98d30;border-color:#e8c98d;opacity:1}
+ .clubList button:hover svg,.listing:hover .clubMark{transform:translateY(-3px) rotate(-5deg)}
+ .discover #stage .gameClock{display:block;color:#34d399;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:8px;letter-spacing:.06em}
+ .discover .listing{background:linear-gradient(155deg,#132a42,#091727 70%);box-shadow:0 10px 32px #0002}
+ body .stadiumPass{box-shadow:inset 0 1px #ffeac042,0 20px 38px #01081255;border-color:#e8c98d45}
+ body .passBanner{isolation:isolate;overflow:hidden;position:relative}
+ body .passBanner:after{content:"";pointer-events:none;position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,#85f2db28,#ffdf9d52,#a3aff832,transparent 70%);transform:translateX(-110%)}
+ body .passStub{border-top:1px dashed #e8c98d70}
+ body header.top :is(.chooser,.homeNav>a:not(.brand)),body:has(.stadiumArt) header a{background:#091829b8;backdrop-filter:blur(18px);border-radius:28px;border:1px solid #829ab539}
+ body:has(.stadiumArt) header a{padding:12px 18px}
+ body header.top .homeNav>a:not(.brand):hover,body:has(.stadiumArt) header a:hover{color:#ffe4aa;background:#152b43;border-color:#e8c98d88}
+ #seatScroll button[data-id]:not(:disabled):is(:focus-visible,:hover){outline:2px solid #e8c98d;outline-offset:2px;scale:1.12;z-index:2}
+ body .trend [data-count]{cursor:pointer;border-radius:10px;transition:background .2s}
+ body .trend [data-count]:is(:hover,.picked,:focus-visible){background:#e8c98d1f;outline:1px solid #e8c98d66}
+ body .trend [data-count].picked i{background:#34d399}
+ .trendRead{display:block;color:#e8c98d;margin-top:18px;font-size:14px}
+ .tierTabs{margin:14px 0}
+ body .heat button:hover{outline:2px solid #e8c98d;scale:1.06}
+ #upcoming:empty:before,#walletList:empty:before{content:"";display:block;min-height:174px;grid-column:1/-1;border-radius:20px;background:linear-gradient(110deg,#102238 32%,#203955 48%,#102238 62%);background-size:250% 100%}
+ #loading img{display:block;margin:12px auto}
+}
+@media screen and (prefers-reduced-motion:no-preference){
+ .stadiumPass .passBanner:after,.stadiumPass:hover .passBanner:after{animation:foil 1.6s ease .3s}
+ .stadiumPass:hover .passBanner:after{animation-name:foilHover}
+ #upcoming:empty:before,#walletList:empty:before{animation:shimmerLoad 1.35s infinite linear}
+ body .trend [data-count] i{animation:barRise .55s ease-out;transform-origin:bottom}
+ #loading img{animation:brandPulse 1.4s infinite alternate}
+ body .inlineCode img,dialog.qrPass img{animation:revealCode .4s ease-out}
+}
+@keyframes foil{to{transform:translateX(110%)}}
+@keyframes foilHover{to{transform:translateX(110%)}}
+@keyframes brandPulse{to{filter:drop-shadow(0 0 12px #efce8c88);scale:1.05}}
+@keyframes revealCode{from{clip-path:inset(0 0 100%)}to{clip-path:inset(0)}}
+@keyframes barRise{from{transform:scaleY(.01)}}
+@keyframes shimmerLoad{to{background-position:-250% 0}}
+@media screen and (max-width:740px){
+ body:is(.organizerHome,.organizerEvent,.boxOffice){padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+ body.operations.organizerHome #panel .opLinks,body.operations.organizerEvent main nav,body.fans.boxOffice main nav{
+ position:fixed;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));left:3vw;right:3vw;width:94vw;box-sizing:border-box;z-index:24;background:#08172af5;border:1px solid #e8c98d4d;box-shadow:0 9px 40px #0009;border-radius:24px;display:flex;flex-wrap:nowrap;padding:7px;overflow-x:auto;backdrop-filter:blur(20px);margin:0;gap:4px}
+ body.operations.organizerHome #panel .opLinks button,body:is(.organizerEvent,.boxOffice) main nav button{flex:1 0 auto;min-height:44px;padding:8px 12px;font-size:12px;border-radius:19px}
+ body .flowActions>button,body .tierTabs button{padding:12px 10px}
+ body .matchMark .clubMark{width:32px;height:36px}
+}
+
+
+.routeCurtain{position:fixed;inset:0;z-index:2147483600;pointer-events:none;background:#06101e url('/seatzo.svg?v=gold') center / 140px auto no-repeat;border-top:2px solid #e8c98d}
+#seatScroll .seatPeek:not([hidden]){display:block;position:sticky;bottom:5px;z-index:4;width:fit-content;margin:0 auto -32px;background:#06101ef5;padding:8px 16px;font-size:12px;color:#e8c98d;border-radius:20px;pointer-events:none}
+#walletList:has(> :first-child){min-width:0}
+#walletList:not(:has(> *)){min-height:80px;background:linear-gradient(110deg,#102238 32%,#203955 48%,#102238 62%);background-size:250% 100%;border-radius:18px;padding:14px}
+@media(prefers-reduced-motion:no-preference){#walletList:not(:has(> *)){animation:shimmerLoad 1.35s infinite linear}}

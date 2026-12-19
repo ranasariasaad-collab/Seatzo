@@ -6,6 +6,7 @@
 @import "./arena.css";
 @import "./scene.css";
 @import "./operations.css";
+@import "./premium.css";
 
 .ownerLogin form label:not(.toggle,[hidden]) {
     @apply tw:grid tw:gap-1.5;

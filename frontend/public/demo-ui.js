@@ -109,7 +109,7 @@ function countdown(){
 setInterval(countdown,30000);
 function matchBadge(x){
  const teams=x.title.split(/\s+v(?:s\.?)?\s+/i);
- return '<div class="matchMark">'+teams.slice(0,2).map(t=>'<b>'+esc(t.trim().slice(0,3).toUpperCase())+'</b>').join('<small>VS</small>')+'<time data-start="'+esc(x.date+'T'+x.time)+'"></time></div>'
+ return '<div class="matchMark">'+teams.slice(0,2).map(t=>SeatzoUI.crest(t)).join('<small>VS</small>')+'<time data-start="'+esc(x.date+'T'+x.time)+'"></time></div>'
 }
 function askSeats(){
  const f=$('[data-form=recommend]'),text=$('#ask').value.toLowerCase().replaceAll(',','');
@@ -127,7 +127,7 @@ function askSeats(){
 function healthMap(){
  const counts=Array(60).fill(0),blocks=counts.slice(),holds=counts.slice();
  for(const [arr,source] of [[counts,e.sold],[blocks,e.blocked],[holds,e.held]])for(const k of source)arr[+k.split('-')[0]]++;
- return '<article class="capacity"><div class="row spread"><h2>Stand occupancy</h2><small>Reserved % · Grey means blocked</small></div>'+['Lower','Upper','VIP'].map((name,t)=>'<h3>'+name+'</h3><div class="heat">'+e.stands.slice(t*20,t*20+20).map(s=>{
+ return '<article class="capacity"><div class="row spread"><h2>Stand occupancy</h2><small>Reserved % · Grey means blocked</small></div><div class="tierTabs tw:flex tw:flex-wrap tw:gap-2">'+['All','Lower','Upper','VIP'].map((label,i)=>'<button type=button data-tier='+i+' aria-pressed='+(i===0)+'>'+label+'</button>').join('')+'</div>'+['Lower','Upper','VIP'].map((name,t)=>'<h3>'+name+'</h3><div class="heat">'+e.stands.slice(t*20,t*20+20).map(s=>{
  const i=s.i,n=cnt(i)-blocks[i],pc=n?Math.round(counts[i]/n*100):0;
  return '<button data-a="breakdown" data-v="'+i+'" style="background:'+(n?'hsl('+(166-pc*1.35)+' 53% '+(17+pc*.15)+'%)':'#303542')+'">'+s.no+'<small>'+(n?pc+'%':'—')+'</small></button>'
  }).join('')+'</div>').join('')+'</article>'
@@ -154,12 +154,13 @@ function standInfo(s){
  return '<aside class="guide"><b>'+esc(g.title||s.name)+'</b><p>'+esc(g.directions)+'</p><small>'+esc([g.perks,g.access?'Step-free':'',g.food?'Food nearby':'',g.shade?'Covered':'',g.family?'Family section':''].filter(Boolean).join(' · '))+'</small>'+(g.warning?'<p class="warn">View advisory · '+esc(g.warning)+'</p>':'')+'</aside>'
 }
 function trend(records){
+ const totals=[];
  const days=Array.from({length:7},(_,j)=>{
   const start=e.now-(7-j)*86400000;
-  return records.filter(t=>t.at>start&&t.at<=start+86400000).reduce((sum,t)=>sum+t.price,0)
+  const group=records.filter(t=>t.at>start&&t.at<=start+86400000);totals.push(group.length);return group.reduce((sum,t)=>sum+t.price,0)
  });
  const max=Math.max(1,...days);
- return '<article class="trend"><h2>Booking value · 7 days</h2><small>Rolling 24-hour periods · excludes cancellations</small><div>'+days.map((v,j)=>'<div><small>'+rs(v)+'</small><i style="height:'+Math.max(2,78*v/max)+'px"></i><small>'+(j===6?'Latest':(6-j)+'d ago')+'</small></div>').join('')+'</div></article>'
+ return '<article class="trend"><h2>Booking value · 7 days</h2><small>Rolling 24-hour periods · excludes cancellations</small><div>'+days.map((v,j)=>'<div role="button" tabindex="0" data-count="'+totals[j]+'" data-value="'+v+'"><small>'+rs(v)+'</small><i style="height:'+Math.max(2,78*v/max)+'px"></i><small>'+(j===6?'Latest':(6-j)+'d ago')+'</small></div>').join('')+'</div><output class="trendRead">Select a day for details</output></article>'
 }
 let registerSearch='';
 function searchRegister(){
@@ -190,7 +191,7 @@ function fanHome(){
   if(el.dataset.feature===x.id)return;
   featuredId=x.id;
   el.dataset.feature=x.id;
-  el.innerHTML=`<img class="spotImage" src="/venues/${encodeURIComponent(x.stadium)}.webp" alt=""><div class="spotCopy"><small>FEATURED · ${esc(x.category)}</small><h1>${esc(x.title)}</h1><p>${esc(x.venue)} · ${esc(x.city)}</p><p>${eventDate(x.date)} · ${esc(x.time)} IST</p><div class="spotActions"><a href="?id=${x.id}">View event →</a><a href="/?room=${x.id}">Explore in 3D ↗</a></div></div>`;
+  el.innerHTML=`<img class="spotImage" src="/venues/${encodeURIComponent(x.stadium)}.webp" alt=""><div class="spotCopy"><small>FEATURED · ${esc(x.category)}</small><time class="gameClock" data-kick="${esc(x.date+'T'+x.time)}"></time><h1>${esc(x.title)}</h1><p>${esc(x.venue)} · ${esc(x.city)}</p><p>${eventDate(x.date)} · ${esc(x.time)} IST</p><div class="spotActions"><a href="?id=${x.id}">View event →</a><a href="/?room=${x.id}">Explore in 3D ↗</a></div></div>`;
   if(events.length>1){
    const tools=document.createElement('div');
    tools.className='spotNav';
@@ -205,18 +206,20 @@ function fanHome(){
  }
  const venues=[['wembley-stadium','Wembley Stadium','London'],['eden-gardens','Eden Gardens','Kolkata'],['santiago-bernabeu','Santiago Bernabéu','Madrid']];
  const recent=Object.entries(saved()).reverse().filter(([k])=>/^[a-f0-9]{32}$/.test(k)).map(([k,v])=>'<article><h2>'+(localStorage['fav'+k]?'★ ':'')+esc(v)+'</h2><div class="row"><a class="btn" href="?id='+k+'">Open event</a><a class="btn" href="?id='+k+'&tab=Inbox">My tickets</a></div></article>').join('');
- $('#panel').innerHTML=`<div class="catalogTitle"><h2>Explore events</h2><div class="viewSwitch"><button type="button" aria-pressed="true" id="cardsView">Grid</button><button type="button" aria-pressed="false" id="rowsView">List</button></div></div><div class="eventSearch"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="searchEvents" type="search" aria-label="Search events" placeholder="Search match, venue or city"><select id="sportFilter" aria-label="Event category"><option value="">All categories</option></select></div><div class="fixtureFilters" aria-label="Fixture filters"><button data-kind="all" aria-pressed="true">All events</button><button data-kind="ipl" aria-pressed="false">IPL</button><button data-kind="playoffs" aria-pressed="false">Playoffs</button><button data-kind="weekend" aria-pressed="false">Weekend</button><button data-kind="available" aria-pressed="false">Available</button></div><div class="eventHeading"><div><h2>Upcoming events</h2><span id="summary" role="status">Loading events...</span></div><button id="refreshEvents">Refresh</button></div><div class="cards" id="upcoming"></div>${recent?'<h2>Recently opened</h2><div class="cards">'+recent+'</div>':''}<h2>Explore stadiums</h2><div class="venues">${venues.map(([id,name,city])=>'<a href="/?s='+id+'"><img src="/venues/'+id+'.webp" alt=""><i>3D ↗</i><b>'+name+'</b><small>'+city+'</small></a>').join('')}</div>`;
+ $('#panel').innerHTML=`<div class="catalogTitle"><h2>Explore events</h2><div class="viewSwitch"><button type="button" aria-pressed="true" id="cardsView">Grid</button><button type="button" aria-pressed="false" id="rowsView">List</button></div></div><div class="eventSearch"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="searchEvents" type="search" aria-label="Search events" placeholder="Search match, venue or city"><select id="sportFilter" aria-label="Event category"><option value="">All categories</option></select></div><div class="fixtureFilters" aria-label="Fixture filters"><button data-kind="all" aria-pressed="true">All events</button><button data-kind="ipl" aria-pressed="false">IPL</button><button data-kind="playoffs" aria-pressed="false">Playoffs</button><button data-kind="following" aria-pressed="false">My teams</button><button data-kind="weekend" aria-pressed="false">Weekend</button><button data-kind="available" aria-pressed="false">Available</button></div><div class="eventHeading"><div><h2>Upcoming events</h2><span id="summary" role="status">Loading events...</span></div><button id="refreshEvents">Refresh</button></div><div class="cards" id="upcoming"></div>${recent?'<h2>Recently opened</h2><div class="cards">'+recent+'</div>':''}<h2>Explore stadiums</h2><div class="venues">${venues.map(([id,name,city])=>'<a href="/?s='+id+'"><img src="/venues/'+id+'.webp" alt=""><i>3D ↗</i><b>'+name+'</b><small>'+city+'</small></a>').join('')}</div>`;
  const layout=list=>{
   $('#upcoming').classList.toggle('listMode',list);
   $('#cardsView').setAttribute('aria-pressed',String(!list));
   $('#rowsView').setAttribute('aria-pressed',String(list));revealPanel($('#upcoming'))
  };
+ SeatzoUI.loadTeams().then(()=>{if(new URLSearchParams(location.search).has('following'))document.querySelector('[data-kind=following]')?.click()});
  $('#cardsView').onclick=()=>layout(false);
  $('#rowsView').onclick=()=>layout(true);
  const query=$('#searchEvents'),filter=$('#sportFilter');
  let events=[],pending=false,kind='all',loaded=false,failed=false;
  function fixtureFilter(x){
   switch(kind){
+   case 'following':return SeatzoUI.follows(x.title);
    case 'ipl':return /\bIPL\b/i.test(x.title);
    case 'playoffs':return /\b(qualifier|eliminator|final)\b/i.test(x.title);
    case 'weekend':return [0,6].includes(new Date(x.date+'T12:00').getDay());
@@ -232,7 +235,7 @@ function fanHome(){
  function draw(){
   const matches=events.filter(fixtureFilter).filter(x=>(!filter.value||x.category===filter.value)&&[x.title,x.venue,x.category,x.city].join(' ').toLowerCase().includes(query.value.trim().toLowerCase()));
   $('#summary').textContent=matches.length+' upcoming · All times in IST';
-  $('#upcoming').innerHTML=matches.map(x=>`<article class="listing"><img class="venueShot" loading="lazy" alt="3D venue preview" src="/venues/${encodeURIComponent(x.stadium)}.webp">${matchBadge(x)}<div class="row spread"><b>${new Date(x.date+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} · ${x.time} IST</b><small>${esc(x.category)}${x.age?' · 18+':''}</small></div><h2>${esc(x.title)}</h2><p>${esc(x.venue)} · ${esc(x.city)}</p><strong>${x.available?'From '+rs(x.price):'Sold out'}</strong><small>${x.available.toLocaleString('en-IN')} seats available</small><div class="row"><a class="btn primary" href="?id=${x.id}">${x.available?'Book tickets':'Join waitlist'}</a><a class="btn" href="/?room=${x.id}">3D preview ↗</a></div></article>`).join('')||'<article class="emptyDates"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2v6m8-6v6M8 15h4"/></svg><div><h2>'+(events.length?'No matches':'No events scheduled yet')+'</h2><p>'+(events.length?'Try another category or search term.':'New events will appear here automatically.')+'</p></div></article>';countdown();window.SeatzoMotion?.watchListings()
+  $('#upcoming').innerHTML=matches.map(x=>`<article class="listing"><img class="venueShot" loading="lazy" alt="3D venue preview" src="/venues/${encodeURIComponent(x.stadium)}.webp">${matchBadge(x)}<div class="row spread"><b>${new Date(x.date+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} · ${x.time} IST</b><small>${esc(x.category)}${x.age?' · 18+':''}</small></div><h2>${esc(x.title)}</h2><p>${esc(x.venue)} · ${esc(x.city)}</p><strong>${x.available?'From '+rs(x.price):'Sold out'}</strong><small>${x.available.toLocaleString('en-IN')} seats available</small><div class="row"><a class="btn primary" href="?id=${x.id}">${x.available?'Book tickets':'Join waitlist'}</a><a class="btn" href="/?room=${x.id}">3D preview ↗</a></div></article>`).join('')||'<article class="emptyDates"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2v6m8-6v6M8 15h4"/></svg><div><h2>'+(events.length?'No matches':'No events scheduled yet')+'</h2><p>'+(events.length?'Try another category or search term.':'New events will appear here automatically.')+'</p></div></article>';if(kind==='following'&&!matches.length)$('#upcoming p').textContent='Choose favourite teams in My profile, or clear the other filters.';countdown();window.SeatzoMotion?.watchListings()
  }
  async function refresh(){
   if(document.hidden||pending)return;
@@ -678,7 +681,7 @@ function render(){
   document.body.classList.add('boxOffice');fanBanner();
   if(e.archived){$('nav').innerHTML='Archived event · Receipts only';$('.eventTools').replaceChildren()}
  }
- if(tab==='Checkout'&&e.own)checkout();else $('#panel').innerHTML=({Book:book,Inbox:inbox,Dashboard:()=>'<div id="stats"></div>',Sheets:sheets,Gate:scanner,Manage:settings}[tab]||book)();
+ if(tab==='Checkout'&&e.own){checkout();SeatzoUI.checkout($('[data-form=buy]'),studio?null:practiceDone)}else $('#panel').innerHTML=({Book:book,Inbox:inbox,Dashboard:()=>'<div id="stats"></div>',Sheets:sheets,Gate:scanner,Manage:settings}[tab]||book)();
  if(tab==='Inbox')$('#panel').querySelectorAll('[data-pass]').forEach(async slot=>{
   const t=e.mine.find(ticket=>ticket.id===slot.dataset.pass);
   try{

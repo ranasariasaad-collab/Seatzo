@@ -4,13 +4,14 @@
 @source "../*.html";
 @source "../public/*.html";
 @source "../public/app.js";
+@source "../public/experience.js";
 @source "../public/demo-ui.js";
 
 @theme {
     --color-midnight: #06101e;
     --color-navy: #071321;
-    --color-champagne: #efd398;
-    --color-ivory: #fcfaf4;
+    --color-champagne: #e8c98d;
+    --color-ivory: #f8f6f0;
     --color-steel: #afc0d4;
     --font-sans: Manrope, M, sans-serif;
     --font-display: Georgia, serif;
