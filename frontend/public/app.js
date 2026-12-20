@@ -510,7 +510,7 @@ function acct(){
  const item=(id,symbol,label)=>'<button id="'+id+'">'+icon(symbol)+label+'</button>';
  const initials=user.name.trim().split(/\s+/).slice(0,2).map(part=>Array.from(part)[0]).join('').toUpperCase();
  menu.innerHTML='<div class="member"><span aria-hidden="true">'+esc(initials||'A')+'</span><div><strong>'+esc(user.name)+'</strong><small>'+esc(user.email||user.phone||'')+'</small></div></div>'+
- item('myProfile','people','My profile')+(user.email?item('authApp','phone','Google Authenticator'):'')+(!user.phone&&googleConfig&&mobileAvailable?item('linkMobile','phone','Link mobile number'):'')+item('allTickets','ticket','My tickets')+
+ item('myProfile','people','My profile')+(user.email?item('authApp','phone','Google Authenticator'):'')+(!user.phone&&user.email?item('linkMobile','phone','Link mobile number'):'')+item('allTickets','ticket','My tickets')+
  item('myEvents','calendar','My events & saved tickets')+
  '<div class="exploreLabel">Stadium</div>'+
  (room?'':item('findVenue','search','Find a stadium'))+
@@ -518,7 +518,12 @@ function acct(){
  item('toggleMode','sun','Switch day / night')+item('lo','right','Log out');
  $('#myProfile').onclick=()=>SeatzoUI.profile(user,mod,api,eventRequest,esc,tickets);
  if($('#authApp'))$('#authApp').onclick=()=>authenticatorForm(false);
- if($('#linkMobile'))$('#linkMobile').onclick=()=>recoveryForm('link');
+ const linkMobile=$('#linkMobile');
+ if(linkMobile){
+  linkMobile.hidden=true;
+  linkMobile.onclick=()=>recoveryForm('link');
+  api('/google').then(config=>{if(config.mobileLogin)linkMobile.hidden=false;else linkMobile.remove()}).catch(()=>linkMobile.remove())
+ }
  $('#allTickets').onclick=tickets;
  $('#myEvents').onclick=()=>location.href='/events';
  if(!room)$('#findVenue').onclick=()=>$('#pick').click();
@@ -542,12 +547,11 @@ function acct(){
 }
 document.addEventListener('click',e=>{if($('#profileMenu')&&!e.target.closest('#profile')&&(!e.target.closest('#profileMenu')||e.target.closest('button'))){$('#profileMenu').hidden=true;$('#profile').setAttribute('aria-expanded','false')}});
 async function me(){const ref=new URLSearchParams(location.search).get('booking');if(T)try{S.user=(await api('/me')).user}catch(err){if(/log in first/i.test(err.message)){localStorage.removeItem('t');T=null}else toast('Could not verify your session. Reload to retry.')}acct();if(ref&&/^BK[A-Z0-9]+$/.test(ref)){const open=async()=>{try{const b=(await api('/bookings')).find(b=>b.id===ref);if(b)ticket(b);else toast('No active reservation on this account.')}catch(err){toast(err.message)}};if(S.user)open();else authForm('login',open)}}
-let identityScript,googleConfig,mobileAvailable=false;
+let identityScript,googleConfig;
 async function googleButton(token,done){
  const active=()=>token===authRequest&&!!$('#authForm');
  try{
-  const {clientId,mobileLogin}=await (googleConfig??=api('/google').catch(e=>{googleConfig=null;throw e}));
-  mobileAvailable=mobileLogin;
+  const {clientId}=await (googleConfig??=api('/google').catch(e=>{googleConfig=null;throw e}));
 
   if(!clientId||!active())return;
   if(!identityScript)identityScript=new Promise((resolve,reject)=>{
@@ -678,7 +682,7 @@ async function recoveryForm(channel,done,initial=''){
  if(link)fields.insertAdjacentHTML('beforeend','<label>Seatzo password<input id="currentPass" type="password" required autocomplete="current-password"></label>');
  error.before(fields);
  if(link)passwordSwitch($('#currentPass'));
- const contact=$('#contact');if(email)contact.value=initial;
+ const contact=$('#contact');if(email)contact.value=initial;else{contact.placeholder='+91 98765 43210';contact.inputMode='tel'}
  const submit=document.createElement('button');submit.className='cta';submit.textContent='Send code';error.after(submit);
  let step='send',resetToken;
  form.onsubmit=async e=>{

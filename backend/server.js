@@ -213,7 +213,9 @@ app.post('/api/book',auth,A(async(q,s)=>{const{stadium,date,sec,seats,method,pay
 
 // ---------- SEO ----------
 const welcome=fs.readFileSync(path.join(__dirname,'..','frontend','welcome.html'),'utf8').replace('{{BASE}}',BASE);
-const page=fs.readFileSync(path.join(__dirname,'..','frontend','public','index.html'),'utf8');
+const assetVersion=name=>crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname,'..','frontend','public',name))).digest('hex').slice(0,12);
+const page=fs.readFileSync(path.join(__dirname,'..','frontend','public','index.html'),'utf8')
+ .replace(/(app[.]js|ticket-delivery[.]js|ui[/]stadium[.]css)[?]v=[a-zA-Z0-9_-]+/g,(_,name)=>name+'?v='+assetVersion(name));
 const list='<ul>'+stadiums.map(x=>`<li><a href="/stadium/${x.id}">${esc(x.name)}, ${esc(x.city)}</a> – ${esc(x.addr)}</li>`).join('')+'</ul>';
 app.get('/index.html',(q,s)=>s.redirect(301,'/'));
 require('./admin')({app,Q,signedUser,PROD,A});
