@@ -9,6 +9,6 @@ test('Seatzo guide routes similar questions to different actions',()=>{
   ['where is the qr','qr'],['how to use gyro','motion'],['fan passport','passport'],
   ['how to book','booking'],['book kaise karu','booking'],['fireworks','effects'],
   ['how do i change stadium','stadium'],['compare seat views','compare'],
-  ['2 seats under ₹1500',undefined],['ipl final',undefined],['gate for section 106',undefined]
+  ['2 seats under ₹1500',undefined],['2 tickets for ₹3600',undefined],['ipl final',undefined],['gate for section 106',undefined]
  ])assert.equal(answer(question,previous)?.[0],expected,question)
 })

@@ -261,7 +261,7 @@
     return say('Starting prices per seat\nUpper · '+money(prices[1])+' · wider view\nLower · '+money(prices[0])+' · closer to play\nVIP · '+money(prices[2])+' · suite seating\nChoose a tier to check availability.')
    }
    const n=prefs.n||1,limit=(prefs.amount??Infinity)/(prefs.total?n:1)
-   if(/cheap|lowest|afford/.test(q))prefs.order='cheap'
+   if(/cheap|lowest|minimum|afford/.test(q))prefs.order='cheap'
    if(/best|view|front|near|vip|lower|upper/.test(q))prefs.order='view'
    const cheap=prefs.order==='cheap',front=/near|front|close/.test(q)
    if(/aisle/.test(q))prefs.aisle=!/no aisle/.test(q)

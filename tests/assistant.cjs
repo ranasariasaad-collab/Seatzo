@@ -30,5 +30,6 @@ test('Public AI route filters secrets and limits conversation data',async t=>{
  assert.equal(await ask('person@example.com'),400)
  assert.equal(calls,0)
  assert.equal((await ask('Which final?')).matches[0].id,'public-id')
- assert.equal(calls,1)
+ assert.equal((await ask('Final on 2027-05-30')).matches[0].id,'public-id')
+ assert.equal(calls,2)
 })
