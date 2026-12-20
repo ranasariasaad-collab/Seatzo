@@ -14,8 +14,12 @@
 <label for="password">Current admin password</label>
 <div class="password"><input id="password" type=password required autocomplete=current-password>
 <button id="reveal" type="button" aria-controls="password" aria-label="Show password">Show</button></div>
+<p>Use your separate Seatzo admin password (at least 12 characters).</p>
+<button id="check" style="background:#f2ce87">Check admin login</button>
+<p role=status></p>
+<fieldset hidden disabled style="border:0;padding:0;margin:0">
 <label>Type DELETE to confirm<input required pattern="DELETE" autocomplete=off></label>
-<button>Delete accounts and bookings</button></form><p role=status></p><a href="/admin">Go to admin</a></main>
+<button id="remove" type="button">Delete accounts and bookings</button></fieldset></form><a href="/admin">Go to admin</a></main>
 <script>
 const form=document.querySelector('form'),statusText=document.querySelector('[role=status]')
 const password=document.querySelector('#password'),reveal=document.querySelector('#reveal')
@@ -28,22 +32,48 @@ reveal.onclick=()=>showPassword(password.type==='password')
 window.addEventListener('pagehide',()=>showPassword(false))
 async function post(path,data){
  const response=await fetch('/api/admin/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-SS-Admin':'1'},body:JSON.stringify(data)})
- if(!response.ok)throw Error(response.status===403?'Check the admin credentials.':'Check admin status before retrying.')
+ if(response.status===429)throw Error('Too many attempts. Wait a minute and retry.')
+ if(response.status===401)throw Error('Admin session expired. Check your login again.')
+ if(response.status===403){
+  const result=await response.json()
+  if(result.error==='Incorrect email or password.')throw Error('Owner email or admin password did not match. Customer login details are separate.')
+  throw Error('Verification blocked. Reopen this page directly in your browser.')
+ }
+ if(!response.ok)throw Error('Check admin status before retrying.')
  return response.json()
 }
-form.onsubmit=async event=>{
- event.preventDefault()
- const [email,,confirm]=form.querySelectorAll('input')
- const button=form.querySelector('button:not([type=button])')
+const [email,,confirm]=form.querySelectorAll('input')
+const panel=form.querySelector('fieldset'),check=form.querySelector('#check'),remove=form.querySelector('#remove')
+function invalidate(){
+ panel.hidden=panel.disabled=true
+ confirm.value=''
+ statusText.textContent=''
+}
+for(const field of [email,password])field.addEventListener('input',invalidate)
+form.onsubmit=event=>{event.preventDefault();verify(false)}
+remove.onclick=()=>{if(!panel.disabled&&form.reportValidity())verify(true)}
+async function verify(deleting){
+ if(!deleting)invalidate()
+ if(Array.from(password.value).length<12||new TextEncoder().encode(password.value).length>72){
+  statusText.textContent='Admin passwords require at least 12 characters and at most 72 bytes.'
+  return
+ }
  showPassword(false)
- button.disabled=true
+ check.disabled=remove.disabled=email.readOnly=password.readOnly=true
  statusText.textContent='Verifying owner…'
  try{
   const data={email:email.value,password:password.value,confirm:confirm.value}
-  await post('login',data)
+  if(!deleting){
+   if(!(await post('status',{})).configured)throw Error('Admin setup required. Open Go to admin.')
+   await post('login',data)
+   statusText.textContent='Admin login verified. Nothing deleted.'
+   panel.hidden=panel.disabled=false
+   return
+  }
   const r=await post('reset',data)
-  form.reset();form.hidden=true
+  form.reset();invalidate();check.hidden=true;email.disabled=password.disabled=reveal.disabled=true
   statusText.textContent='Reset complete. Events retained: '+r.events+'. Customers and bookings remaining: '+r.remaining+'. Admin setup required.'
- }catch(error){password.value='';button.disabled=false;statusText.textContent=error.message}
+ }catch(error){invalidate();statusText.textContent=error.message}
+ finally{check.disabled=remove.disabled=email.readOnly=password.readOnly=false}
 }
 </script></html>
