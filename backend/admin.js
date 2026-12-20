@@ -5,7 +5,7 @@ const random=()=>crypto.randomBytes(32).toString('hex');
 const bcrypt=require('bcryptjs');
 // Public identifier. Initial enrollment also requires a verified owner session.
 const ownerDigest='921c4d0139a326d4d2e62b80057b404cde3e1a4d25b031f92379309f0f9e4f11';
-module.exports=function({app,Q,signedUser,PROD,A}){
+module.exports=function({app,Q,signedUser,PROD,A,withInventory,otps}){
  const sessions=new Map(),rates=new Map();
  const name=PROD?'__Host-ssOwner':'ssOwner';
  const options={httpOnly:true,sameSite:'strict',secure:PROD,path:'/'};
@@ -73,6 +73,16 @@ module.exports=function({app,Q,signedUser,PROD,A}){
   enter(req,res)
  }));
  app.use('/api/admin',(req,res,next)=>active(req)?next():res.status(401).json({error:'Admin sign-in required.'}));
+ app.get('/admin/reset',noCache,(req,res)=>res.sendFile(path.join(__dirname,'..','frontend','reset.html')));
+ app.post('/api/admin/reset',limit,A(async(req,res)=>{
+  const {email,password,confirm}=req.body||{};
+  const row=await credential();
+  if(confirm!=='DELETE' || !row || !isOwner(email) || !valid(password) || !await bcrypt.compare(password,row.password_hash))
+   return res.status(403).json({error:'Owner verification required.'});
+  const result=await withInventory(db=>require('./reset-accounts')(db,!!process.env.DATABASE_URL,ownerDigest,row.password_hash));
+  sessions.clear();otps.clear();
+  res.clearCookie(name,options).set('Clear-Site-Data','"storage"').json(result)
+ }));
  app.post('/api/admin/logout',(req,res)=>{
   sessions.delete(session(req));res.clearCookie(name,options).json({ok:true})
  });

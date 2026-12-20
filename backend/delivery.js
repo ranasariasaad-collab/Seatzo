@@ -48,7 +48,7 @@ function setup({app,Q,A,auth,recovery,signedUser,googleClient,clientId,BASE,find
   if(j.room){
    const [row]=await Q('SELECT data FROM judge_events WHERE id=? AND expires>?',[j.room,Date.now()]);
    if(!row)return null;
-   const e=JSON.parse(row.data);
+   const e=require('./event-title').readEvent(row.data);
    const items=e.tickets.filter(t=>t.order===j.reference&&t.owner===j.holder&&!t.cancelled);
    return items.length?pdf(e,items):null
   }
@@ -77,7 +77,7 @@ function setup({app,Q,A,auth,recovery,signedUser,googleClient,clientId,BASE,find
   const orders=(await Q('SELECT id FROM bookings WHERE user_id=? AND EXISTS(SELECT 1 FROM seats WHERE booking_id=bookings.id)',[uid])).map(b=>({room:'',reference:b.id,holder:uid}))
   const holder=hash('account:'+uid)
   for(const row of await Q('SELECT id,data FROM judge_events WHERE expires>? AND data LIKE ?',[Date.now(),'%'+holder+'%'])){
-   const tickets=JSON.parse(row.data).tickets.filter(t=>t.owner===holder&&!t.cancelled)
+   const tickets=require('./event-title').readEvent(row.data).tickets.filter(t=>t.owner===holder&&!t.cancelled)
    for(const reference of new Set(tickets.map(t=>t.order)))orders.push({room:row.id,reference,holder})
   }
   return orders

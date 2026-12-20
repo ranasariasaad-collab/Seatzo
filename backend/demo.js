@@ -77,7 +77,7 @@ module.exports=({app,Q,find,sections,dims,okDate,signedUser,delivery,withInvento
     legacy.get(k).push(x.sec+'-'+x.seat)
    }
    for(const row of rows){
-    const e=JSON.parse(row.data),venue=find(e.stadium);
+    const e=require('./event-title').readEvent(row.data),venue=find(e.stadium);
     if(listingStatus(e,venue,now)!=='Public')continue;
     const used=new Set([...(legacy.get(e.stadium+"/"+e.date)||[]),...e.blocked,...e.tickets.filter(t=>!t.cancelled).map(t=>t.seat),...e.holds.filter(h=>h.until>now).flatMap(h=>h.seats)]);
     const percent=matchPercent(e);
@@ -120,7 +120,7 @@ module.exports=({app,Q,find,sections,dims,okDate,signedUser,delivery,withInvento
   const result=[];
   const rows=await Q('SELECT data,expires FROM judge_events WHERE data LIKE ?',['%'+holder+'%']);
   for(const row of rows){
-   const event=JSON.parse(row.data);
+   const event=require('./event-title').readEvent(row.data);
    for(const t of event.tickets){
     if(t.cancelled||!owns(t))continue;
     result.push({archived:+row.expires<=Date.now(),event:event.id,title:event.title,venue:event.venue,date:event.date,time:event.time,
@@ -130,13 +130,13 @@ module.exports=({app,Q,find,sections,dims,okDate,signedUser,delivery,withInvento
   return res.json(result.sort((x,y)=>y.at-x.at))
  }
  const settings=()=>{check(okDate(b.date)&&new Date(b.date).toISOString().slice(0,10)===b.date&&/^([01]\d|2[0-3]):[0-5]\d$/.test(b.time),'Choose a valid future date and time');
- return {title:clean(b.title),date:b.date,time:b.time,notice:b.notice?clean(b.notice,120):'',age:!!b.age}};
+ return {title:clean(require('./event-title').title(b.title)),date:b.date,time:b.time,notice:b.notice?clean(b.notice,120):'',age:!!b.age}};
  if(a==='owned'){
  check(studio);
  if(b.report===true)return res.json(await report(Q,find));
  const field=k=>process.env.DATABASE_URL?"data::jsonb->>'"+k+"'":"json_extract(data,'$."+k+"')";
  const rows=await Q("SELECT id,"+field('title')+" AS title FROM judge_events WHERE expires>? ORDER BY expires DESC",[Date.now()]);
- return res.json(Object.fromEntries(rows.map(r=>[r.id,r.title])))
+ return res.json(Object.fromEntries(rows.map(r=>[r.id,require('./event-title').title(r.title)])))
  }
  if(a==='create'){
  check(studio,'Event creation is only available in the organizer portal');
@@ -152,7 +152,7 @@ module.exports=({app,Q,find,sections,dims,okDate,signedUser,delivery,withInvento
  const archived=row&&+row.expires<=now;
  check(!archived||['pdf','view'].includes(a),'This event is archived. Download your receipt from My tickets.');
  check(row,'Event expired or unavailable');
- const e=JSON.parse(row.data),admin=studio,staff=admin||!!e.gate&&key===e.gate;
+ const e=require('./event-title').readEvent(row.data),admin=studio,staff=admin||!!e.gate&&key===e.gate;
  // The server requires an active owner session for every studio request.
  const stands=sections(find(e.stadium)),percent=matchPercent(e);
  for(const s of stands){s.guide=e.guides?.[s.i]||null;s.rowPrices=s.rowPrices.map((p,r)=>rowFare(e,percent,s.i,r,p));s.price=Math.min(...s.rowPrices)}

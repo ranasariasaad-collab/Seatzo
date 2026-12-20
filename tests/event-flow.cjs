@@ -50,9 +50,11 @@ async function main(){
   ['India vs Australia (Practice booking)','2031-06-10',1500]]){
   await fresh({title,date:day,prices:{'0-0':2500}});
   const listing=(await ok(a,'list')).find(x=>x.id===id),view=await ok(a,'view');
+  const label=title.split(' (Practice')[0];
+  check(title+' clean label',listing.title===label&&view.title===label);
   check(title+' catalog and seats',listing?.price===expected&&view.stands[0].rowPrices[1]===expected&&view.stands[0].rowPrices[0]===2500);
   const held=await hold(a,'0-1-0');check(title+' checkout',held.prices[0]===expected);
-  await buy(a,held);check(title+' wallet',(await wallet(a))[0].price===expected);
+  await buy(a,held);check(title+' wallet',(await wallet(a))[0].price===expected&&(await wallet(a))[0].title===label);
  }
  await Q('DELETE FROM judge_events',[]);sent.length=0;
 

@@ -102,8 +102,8 @@
    const m=say('Open My tickets with the account you used to reserve. Choose a pass to see its QR, entry gate and nearest exit. Keep the QR private.')
    return action(m,'Open My tickets',()=>{panel.close();tickets()})
   }
-  if(/refund|cancel|reschedule|delete.*booking/.test(q))return say('These are practice reservations. Open the ticket to check its available actions. I can’t cancel, move or pay for a booking in chat.')
-  if(/how.*(book|buy|select|pay)|booking process/.test(q))return say('Pick a match, open a stand and preview your view. Select each seat, check the total and confirm at checkout. Seatzo uses simulated payments. Practice tickets do not grant admission.')
+  if(/refund|cancel|reschedule|delete.*booking/.test(q))return say('These are simulated reservations. Open the ticket to check its available actions. I can’t cancel, move or pay for a booking in chat.')
+  if(/how.*(book|buy|select|pay)|booking process/.test(q))return say('Pick a match, open a stand and preview your view. Select each seat, check the total and confirm at checkout. Seatzo uses simulated payments. These tickets do not grant admission.')
   if(/login|log in|sign in|sign up/.test(q))return say('Use Log in at the top of the stadium. Enter your email and password there. Keep all codes out of chat.')
   if(/wheelchair|accessible|disab|step.free/.test(q))return say('Seatzo does not verify step-free routes. Confirm access with the venue. For larger controls and reduced motion, open Quick actions → Easy read.')
   if(/commentary|press box/.test(q))return say('The commentary box is for staff only. VIP offers a lounge view.')
@@ -139,7 +139,7 @@
    if(search){
     const matches=await findMatches(q)
     if(id!==request)return
-    choices=matches;offset=0;scope='Practice fixtures'
+    choices=matches;offset=0;scope='Fixtures'
     if(!matches.length)return say('No listed match fits that search. Try a team abbreviation or “IPL playoffs”.')
     if(matches.length>1)return showChoices()
     useMatch(matches[0])

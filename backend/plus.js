@@ -11,7 +11,7 @@ async function report(Q,find){
  const now=Date.now(),counts={},slots=new Map()
  const rows=await Q('SELECT id,data FROM judge_events WHERE expires>? ORDER BY expires DESC',[now])
  const events=rows.map(row=>{
-  const e=JSON.parse(row.data),venue=find(e.stadium),state=status(e,venue,now)
+  const e=require('./event-title').readEvent(row.data),venue=find(e.stadium),state=status(e,venue,now)
   counts[state]=(counts[state]||0)+1
   const active=e.tickets.filter(t=>!t.cancelled),key=[e.stadium,e.date,e.time].join('/')
   slots.set(key,(slots.get(key)||0)+1)
@@ -39,7 +39,7 @@ function install({app,Q,auth,A,find,dims,withInventory}){
   if(room){
    if(typeof room!=='string')return res.sendStatus(400)
    const [row]=await Q('SELECT data FROM judge_events WHERE id=?',[room])
-   const event=row&&JSON.parse(row.data)
+   const event=row&&require('./event-title').readEvent(row.data)
    if(!event||event.stadium!==stadium||status(event,find(stadium),Date.now())!=='Public')return res.status(400).json({error:'Choose a listed match.'})
    expires=Math.min(expires,start(event))
   }

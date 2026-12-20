@@ -137,7 +137,7 @@ app.post('/api/google',A(async(q,s)=>{
   return s.json(sess(existing))
  }
  if(recover===true)return s.status(404).json({error:'No Seatzo account for this Google address. Choose the email you originally used.'});
- const u={id:'g_'+crypto.createHash('sha256').update(p.sub).digest('hex'),email,name:String(p.name||email.split('@')[0]).slice(0,60)};
+ const u={id:'g_'+crypto.randomBytes(24).toString('hex'),email,name:String(p.name||email.split('@')[0]).slice(0,60)};
  await Q('INSERT INTO users(id,name,email) VALUES(?,?,?) ON CONFLICT(id) DO NOTHING',[u.id,u.name,email]);
  await Q('INSERT INTO google_accounts(subject,uid) VALUES(?,?) ON CONFLICT(subject) DO NOTHING',[p.sub,u.id]);
  const [account]=await Q('SELECT users.* FROM users JOIN google_accounts ON users.id=google_accounts.uid WHERE google_accounts.subject=?',[p.sub]);
@@ -220,7 +220,7 @@ const page=fs.readFileSync(path.join(__dirname,'..','frontend','public','index.h
  .replace(/(app[.]js|ticket-delivery[.]js|ui[/]stadium[.]css)[?]v=[a-zA-Z0-9_-]+/g,(_,name)=>name+'?v='+assetVersion(name));
 const list='<ul>'+stadiums.map(x=>`<li><a href="/stadium/${x.id}">${esc(x.name)}, ${esc(x.city)}</a> – ${esc(x.addr)}</li>`).join('')+'</ul>';
 app.get('/index.html',(q,s)=>s.redirect(301,'/'));
-require('./admin')({app,Q,signedUser,PROD,A});
+require('./admin')({app,Q,signedUser,PROD,A,withInventory,otps});
 require('./plus').install({app,Q,auth,A,find,dims,withInventory});
 app.get('/events',(req,res)=>res.sendFile(path.join(__dirname,'..','frontend','public','demo.html')));
 app.get('/demo.html',(req,res)=>res.redirect(302,'/events'+(req.originalUrl.includes('?')?req.originalUrl.slice(req.originalUrl.indexOf('?')):'')));

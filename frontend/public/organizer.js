@@ -98,7 +98,7 @@ window.SeatzoOps=(()=>{
   const logs=e.log.slice().sort((a,b)=>a.at-b.at)
   const el=document.createElement('article');el.className='szPanel'
   el.innerHTML=`<small>PROJECTION · NEXT ${Math.ceil(days)} DAYS OR UNTIL KICKOFF</small><h2>${rs(value)} · ${((records.length+added)*100/Math.max(1,cap)).toFixed(1)}% occupied</h2>
-   <p>${added} estimated additional seats based on ${recent.length} active seat bookings over the past 7 days and their average ticket value. Practice figures only.</p>
+   <p>${added} estimated additional seats based on ${recent.length} active seat bookings over the past 7 days and their average ticket value. Simulated figures only.</p>
    <h3>Activity replay</h3><output aria-live="polite"></output>${logs.length?'<input type="range" aria-label="Activity position" min="0" max="'+(logs.length-1)+'" value="0"><button type="button">Play</button>':'No logged actions yet.'}`
   box.querySelector('.metrics')?.after(el)
   if(!logs.length)return

@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seatzo · Owner reset</title>
+<style>body{background:#061221;color:#eef4ff;font:16px/1.55 system-ui;margin:7vh auto;padding:0 20px;max-width:480px}main{padding:6%;border:1px solid #33465c;border-radius:22px;background:#102237}strong,a{color:#f2ce87}input,button{display:block;box-sizing:border-box;width:100%;padding:14px;margin:6px 0 18px;border-radius:10px;border:1px solid #44617a;background:#071524;color:white;font:inherit}button{background:#ffd2c4;color:#341006;font-weight:bold;cursor:pointer}</style>
+<main><strong>SEATZO · OWNER ONLY</strong><h1>Reset live accounts</h1>
+<p>Permanently delete all customer accounts, bookings, tickets, holds, votes and the admin login. Old QR codes and gate links will stop working.</p>
+<p><strong>All events stay.</strong> To restore admin access, sign in with the original owner’s Google account and set a new admin password.</p>
+<form method="post"><label>Admin email<input type=email required autocomplete=username></label>
+<label>Current admin password<input type=password required autocomplete=current-password></label>
+<label>Type DELETE to confirm<input required pattern="DELETE" autocomplete=off></label>
+<button>Delete accounts and bookings</button></form><p role=status></p><a href="/admin">Go to admin</a></main>
+<script>
+const form=document.querySelector('form'),statusText=document.querySelector('[role=status]')
+async function post(path,data){
+ const response=await fetch('/api/admin/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-SS-Admin':'1'},body:JSON.stringify(data)})
+ if(!response.ok)throw Error(response.status===403?'Check the admin credentials.':'Check admin status before retrying.')
+ return response.json()
+}
+form.onsubmit=async event=>{
+ event.preventDefault()
+ const [email,password,confirm,button]=form.elements
+ button.disabled=true
+ statusText.textContent='Verifying owner…'
+ try{
+  const data={email:email.value,password:password.value,confirm:confirm.value}
+  await post('login',data)
+  const r=await post('reset',data)
+  form.reset();form.hidden=true
+  statusText.textContent='Reset complete. Events retained: '+r.events+'. Customers and bookings remaining: '+r.remaining+'. Admin setup required.'
+ }catch(error){password.value='';button.disabled=false;statusText.textContent=error.message}
+}
+</script></html>

@@ -22,7 +22,7 @@ window.addEventListener('storage',ev=>{
 window.addEventListener('pageshow',ev=>{if(!studio&&ev.persisted)location.reload()});
 const gateMode=!studio&&params.has('gate'),key=gateMode?sessionStorage['gate'+id]:device;
 let e,tab=gateMode?'Gate':params.get('tab')||(studio?'Dashboard':'Book'),clock=0,stream,toastTime,closing=false,order,refreshing=false;
-const saved=()=>JSON.parse(localStorage.rooms||'{}'),remember=()=>{const a=saved();a[id]=e.title;localStorage.rooms=JSON.stringify(a)};
+const saved=()=>JSON.parse(localStorage.rooms||'{}',(_,v)=>typeof v==='string'?v.replace(/\s*\(practice(?:\s+booking)?\)\s*$/i,''):v),remember=()=>{const a=saved();a[id]=e.title;localStorage.rooms=JSON.stringify(a)};
 function note(s){const t=$('#toast');if($('dialog').open){let v=$('#sheet .alert');if(!v){v=document.createElement('div');v.className='alert';$('#sheet').prepend(v)}v.textContent=s;return}t.textContent=s;t.hidden=false;clearTimeout(toastTime);toastTime=setTimeout(()=>t.hidden=true,4200)}
 async function api(action,data={}){
  if(!studio&&sessionAtOpen!==localStorage.t)throw Error('Account changed. Reload before continuing.');
