@@ -8,7 +8,7 @@
  panel.innerHTML='<div class="guideHead"><div><strong>Ask Seatzo</strong><small></small></div><button aria-label="Close seat guide">'+icon('close')+'</button></div><div role="log"></div><div class="ideas"></div><form><input maxlength="360" required aria-label="Ask about seats or tickets" placeholder="Try 2 seats under ₹1500" autocomplete="off"><button aria-label="Send question">'+icon('right')+'</button></form>';
  document.body.append(panel);
  const log=panel.querySelector('[role=log]'),form=panel.querySelector('form'),input=form.querySelector('input');
- let context,busy=false,request=0;
+ let topic='',lastSearch='',context,busy=false,request=0;
  function say(text,mine=false){
   const el=document.createElement('div');el.className=mine?'mine':'reply';el.textContent=text;log.append(el);
   if(SeatzoDeck.motion())gsap.from(el,{opacity:.45,y:7,duration:.2,clearProps:'transform,opacity'});
@@ -25,11 +25,11 @@
   for(const label of labels)action(ideas,label,()=>ask(label))
  }
  function welcome(){
-  request++;busy=false;prefs={};last=null;fixture=null;choices=[];offset=0;scope=''
+  topic='';lastSearch='';request++;busy=false;prefs={};last=null;fixture=null;choices=[];offset=0;scope=''
   log.replaceChildren();input.value=''
   panel.querySelector('small').textContent=(room?show.title:'Stadium preview')+' · '+S.st.city
-  say('What would you like to see? I can find a match, compare sections or check seats together. Try “IPL final for 3 under ₹6,000 total”.')
-  chips(['Upcoming matches','IPL playoffs','Best view','My tickets'])
+  say('Ask about matches, 3D views, tickets or account help. Try “IPL final for 3 under ₹6,000 total”. Keep passwords and codes private.')
+  chips(['Upcoming matches','IPL playoffs','Website help','My tickets'])
  }
  const clear=document.createElement('button')
  clear.textContent='New chat';clear.type='button';clear.onclick=()=>{welcome();input.focus()}
@@ -48,7 +48,7 @@
  const teamNames=['royal challengers bengaluru','chennai super kings','mumbai indians','kolkata knight riders','sunrisers hyderabad','delhi capitals','gujarat titans','rajasthan royals','punjab kings','lucknow super giants']
  const teams=['rcb','csk','mi','kkr','srh','dc','gt','rr','pbks','lsg']
  function normalize(text){
-  let q=text.toLowerCase().replace(/,/g,'').replace(/\b(one|two|three|four|five|six|seven|eight)\b/g,w=>String('one two three four five six seven eight'.split(' ').indexOf(w)+1))
+  let q=text.trim().toLowerCase().replace(/\b(bangalore|banglore)\b/g,'bengaluru').replace(/\bmatches? kab\b/g,'match when').replace(/\b(paas paas|saath|sath)\b/g,'together').replace(/\b(kimat|keemat|daam)\b/g,'price').replace(/\b(do|teen|chaar|char|paanch) (?=tickets?|seats?|log\b)/g,w=>({do:2,teen:3,chaar:4,char:4,paanch:5})[w.trim()]+' ').replace(/,/g,'').replace(/\b(one|two|three|four|five|six|seven|eight)\b/g,w=>String('one two three four five six seven eight'.split(' ').indexOf(w)+1))
   teamNames.forEach((name,i)=>{q=q.replaceAll(name,teams[i])})
   return q.replace(/\b(sasta|saste|sasti|sabse kam)\b/g,'cheap').replace(/\b(dikhao|chahiye|batao)\b/g,'show').replace(/\b(ke andar|tak)\b/g,'budget')
  }
@@ -57,6 +57,8 @@
   panel.querySelector('small').textContent=x.title+' · '+x.city
  }
  function showChoices(){
+  if(offset>=choices.length)return
+  const current=choices
   const page=choices.slice(offset,offset+3)
   const card=say(scope+' · '+(offset+1)+'–'+(offset+page.length)+' of '+choices.length)
   for(const x of page)action(card,x.title+'\n'+fixtureTime(x)+' · '+x.city+'\n'+(x.available?'From '+money(x.price):'Sold out'),()=>{
@@ -64,7 +66,7 @@
    say(x.title,true);useMatch(x);ask('Best seats',false)
   })
   offset+=page.length
-  if(offset<choices.length)action(card,'More matches →',()=>{if(!busy&&offset<choices.length&&card.isConnected)showChoices()})
+  if(offset<choices.length)action(card,'More matches →',()=>{if(!busy&&current===choices&&offset<choices.length&&card.isConnected)showChoices()})
   chips(['Next match','Cheapest match','IPL playoffs','New chat'])
   log.scrollTop=log.scrollHeight
  }
@@ -73,41 +75,72 @@
   const names=teams.concat('india','australia').filter(t=>new RegExp('\\b'+t+'\\b').test(q))
   const stage=q.match(/\b(final|qualifier(?: [12])?|eliminator|playoffs?)\b/)?.[1]
   const cities=[...new Set(list.map(x=>x.city.toLowerCase()))].filter(c=>q.includes(c)&&!teamNames.some((name,i)=>name.includes(c)&&names.includes(teams[i])))
-  const number=q.match(/\bipl\s*(\d+)\b/)?.[1]
+  const number=q.match(/\bipl\s*(\d{1,2})\b/)?.[1]
   const month=q.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/)?.[1]
+  const day=month&&q.match(new RegExp('\\b([0-3]?\\d)(?:st|nd|rd|th)?\\s+'+month+'|'+month+'[a-z]*\\s+([0-3]?\\d)\\b'))
+  const venues=mentionedVenues(q)
+  const year=q.match(/\b(20\d\d)\b(?=\s*(?:$|matches|fixtures|\?))/)?.[1]
   let matches=list.filter(x=>{
    const name=x.title.toLowerCase()
    return names.every(t=>new RegExp('\\b'+t+'\\b').test(name))&&
     (!stage||(stage.startsWith('playoff')?/qualifier|eliminator|final/.test(name):name.includes(stage)))&&
     (!number||new RegExp('ipl '+number+'\\b').test(name))&&
     (!/\bipl\b/.test(q)||name.includes('ipl'))&&(!cities.length||cities.includes(x.city.toLowerCase()))&&
+    (!venues.length||venues.some(v=>v.id===x.stadium))&&
+    (!year||x.date.startsWith(year))&&
+    (!day||Number(x.date.slice(-2))===Number(day[1]||day[2]))&&
     (!month||shortDate(x.date).toLowerCase().includes(month))&&
     (!/weekend/.test(q)||[0,6].includes(new Date(x.date+'T12:00:00Z').getUTCDay()))&&
     (!/here|this stadium/.test(q)||x.stadium===S.st.id)
   })
+  if(prefs.amount!=null)matches=matches.filter(x=>x.available>=(prefs.n||1)&&x.price*(prefs.total?(prefs.n||1):1)<=prefs.amount)
   if(/cheap|lowest/.test(q))matches=matches.filter(x=>x.available).sort((a,b)=>a.price-b.price)
   if(/\bnext\b|cheapest match\b/.test(q))matches=matches.slice(0,1)
   return matches
  }
+ function mentionedVenues(q){
+  return S.list.filter(v=>{
+   const name=v.name.toLowerCase().replace(/\s+(stadium|ground|arena)$/,'')
+   return name.length>3&&q.includes(name)
+  })
+ }
+ function help(result){
+  const [kind,,answer,...links]=result
+  topic=kind
+  const card=say(answer)
+  const actions={pick:()=>$('#pick').click(),tickets:()=>tickets(),login:()=>authForm('login'),recover:()=>recoveryForm('email')}
+  for(let i=0;i<links.length;i+=2)action(card,links[i],()=>{
+   panel.close()
+   const target=links[i+1]
+   if(actions[target])actions[target]()
+   else location.assign(target)
+  })
+  chips(['Upcoming matches','Compare tiers','New chat'])
+  log.scrollTop=log.scrollHeight
+ }
  async function ask(text,echo=true){
   if(busy)return
-  const q=normalize(text)
+  let q=normalize(text)
   if(/^(reset|clear|new chat|start over)$/.test(q))return welcome()
-  if(/\b(?:\d[\s-]*){10,16}\b|(?:password|otp|aadhaar)\s*[:=]?\s*\S{4,}/i.test(text))return say('Keep passwords, ID numbers and verification codes private. I only need your match, budget and group size.')
+  if(/\b(?:\d[\s-]*){10,16}\b|(?:^|\b)(?:\d[ -]?){6}\b|[^\s@]+@[^\s@]+|(?:password|otp|aadhaar)\s*(?:[:=]|is\s+(?!wrong|incorrect|invalid|not|missing))\s*\S+/i.test(text))return say('Keep personal details, passwords and codes private. Tell me the issue without sharing them.')
   if(echo)say(text,true)
   if(/^(hi|hey|hello|namaste|hii+)\b[!. ]*$/.test(q))return say('Hi! Which match or team are you interested in? You can also tell me how many seats you need.')
   if(/^(thanks|thank you|great|ok)\b/.test(q))return say('You’re welcome. Your picks are previews until you confirm at checkout.')
   if(/^(more|show more|more matches)$/.test(q)&&choices.length)return offset<choices.length?showChoices():say('That’s the last match in this list.')
-  if(/qr|pdf|email|my ticket|download|lost ticket|my booking/.test(q)){
-   const m=say('Open My tickets with the account you used to reserve. Choose a pass to see its QR, entry gate and nearest exit. Keep the QR private.')
-   return action(m,'Open My tickets',()=>{panel.close();tickets()})
+  const result=seatzoHelp(q,topic)
+  if(result)return help(result)
+  topic=''
+  const venues=mentionedVenues(q)
+  if(/capacity|address|location|how many stadium|stadium.*info/.test(q)&&!/\b(match|ipl|final|fixture)\b/.test(q)){
+   if(/how many stadium/.test(q))return say('You can explore '+S.list.length+' stadiums. Choose Change stadium to filter by city, country or sport.')
+   const venue=venues[0]||S.list.find(v=>v.id===fixture?.stadium)||S.st
+   return say(venue.name+' · '+venue.city+' · '+venue.country+'\n'+(venue.addr?venue.addr+'\n':'')+'Capacity '+venue.cap.toLocaleString('en-IN'))
   }
-  if(/refund|cancel|reschedule|delete.*booking/.test(q))return say('These are simulated reservations. Open the ticket to check its available actions. I can’t cancel, move or pay for a booking in chat.')
-  if(/how.*(book|buy|select|pay)|booking process/.test(q))return say('Pick a match, open a stand and preview your view. Select each seat, check the total and confirm at checkout. Seatzo uses simulated payments. These tickets do not grant admission.')
-  if(/login|log in|sign in|sign up/.test(q))return say('Use Log in at the top of the stadium. Enter your email and password there. Keep all codes out of chat.')
   if(/wheelchair|accessible|disab|step.free/.test(q))return say('Seatzo does not verify step-free routes. Confirm access with the venue. For larger controls and reduced motion, open Quick actions → Easy read.')
   if(/commentary|press box/.test(q))return say('The commentary box is for staff only. VIP offers a lounge view.')
-  if(/capacity|address|location/.test(q)&&!fixture)return say(S.st.name+' · '+S.st.city+' · Capacity '+S.st.cap.toLocaleString('en-IN'))
+  if(lastSearch&&choices.length&&/^(?:and |only |what about |how about |in |on )?(?:weekends?|cheapest|lowest|next|in \w+|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|[0-3]?\d\s+[a-z]{3})/.test(q)&&!/\b(seats?|tickets?|people|friends?)\b/.test(q)){
+   q=lastSearch+' '+q
+  }
   if(/change.*date|choose.*date/.test(q))return say(room||fixture?'Matches have fixed dates. Ask for upcoming matches to switch.':'Use the calendar beside Change stadium for a standalone preview.')
   const no=q.match(/(?:section|stand|sec|block)\s*#?\s*(\d+)/)?.[1]||q.match(/^(?:gate(?: for)?\s+)?([123]\d\d)$/)?.[1]
   const sec=context.sections.find(s=>s.no===Number(no))
@@ -126,7 +159,7 @@
   if(count!==undefined&&(+count<1||+count>8))return say('Choose 1–8 seats in one booking.')
   const budget=q.match(/(?:for(?=\s+\d{3,})|₹|rs\.?|inr|under|below|max|budget(?: of)?|up to)\s*(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d+)?)\s*(k)?/)||q.match(/(\d+(?:\.\d+)?)\s*(k)?\s*(?:total|each|budget|per seat)/)
   const specific=/\b(ipl|playoffs?|final|qualifier|eliminator|rcb|csk|mi|kkr|srh|dc|gt|rr|pbks|lsg|india|australia|weekend)\b/.test(q)
-  const search=specific||/\b(matches|fixtures?|schedule|games|upcoming|next match|cheapest match)\b/.test(q)||(!fixture&&!room&&/\bmatch\b/.test(q))
+  const search=specific||venues.length>0||/\b(match|games?)\b.*\b(in|at|on|for)\b|\b(january|february|march|april|may|june|july|august|september|october|november|december)\b/.test(q)||/\b(matches|fixtures?|schedule|games|upcoming|next match|cheapest match)\b/.test(q)||(!fixture&&!room&&/\bmatch\b/.test(q))
   if(!search&&!sec&&!count&&!budget&&!/seat|view|best|better|cheap|budget|under|price|cost|vip|group|family|together|lower|upper|close|front|aisle|recommend|suggest|available|ticket|₹|stand|near|afford|compar|difference|when|where|venue|time|date|each|total|another|alternative|how much|more/.test(q))return say('I can help with Seatzo matches, seats and tickets. Try “CSK matches”, “compare tiers” or “2 seats under ₹3k total”.')
   const id=++request;busy=true
   const wait=say('Checking live availability…');wait.classList.add('pending')
@@ -139,12 +172,22 @@
    if(search){
     const matches=await findMatches(q)
     if(id!==request)return
+    lastSearch=q.slice(-360)
     choices=matches;offset=0;scope='Fixtures'
-    if(!matches.length)return say('No listed match fits that search. Try a team abbreviation or “IPL playoffs”.')
-    if(matches.length>1)return showChoices()
+    if(!matches.length){fixture=null;last=null;return say(prefs.amount!=null?'No fixture fits those filters and your budget. Choose New chat to clear filters.':'No listed match fits that search. Try a team abbreviation or “IPL playoffs”.')}
+    if(matches.length>1){
+     fixture=null;last=null
+     if(/how many|count|total matches/.test(q))say(matches.length+' listed fixtures match your search.')
+     return showChoices()
+    }
     useMatch(matches[0])
     const x=fixture
     say(x.title+'\n'+fixtureTime(x)+' · '+x.venue+'\n'+(x.available?x.available.toLocaleString('en-IN')+' seats available · From '+money(x.price):'Sold out'))
+   }
+   if(!search&&choices.length&&(count||budget||/best|cheap|seat|price|tier/.test(q))){
+    offset=0
+    say('Choose a fixture below so I can check the right seats and prices.')
+    return showChoices()
    }
    if(!search&&/when|where|time|date|venue/.test(q)){
     const x=fixture||(room&&show)
