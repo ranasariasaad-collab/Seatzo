@@ -4,6 +4,7 @@ const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
 const random=()=>crypto.randomBytes(32).toString('hex');
 const ttl=48*3600000;
 const schema=[
+ 'CREATE TABLE IF NOT EXISTS verified_mail(uid TEXT PRIMARY KEY,email TEXT NOT NULL)',
  'CREATE TABLE IF NOT EXISTS mail_sender(id INTEGER PRIMARY KEY,token TEXT,seen BIGINT,quota INTEGER)',
  'CREATE TABLE IF NOT EXISTS ticket_outbox(id TEXT PRIMARY KEY, room TEXT, reference TEXT, holder TEXT, recipient TEXT, created BIGINT, lease BIGINT, attempt INTEGER, receipt TEXT, state TEXT)',
  'CREATE INDEX IF NOT EXISTS ticket_pending ON ticket_outbox(state,lease,created)'
@@ -20,13 +21,13 @@ function setup({app,Q,A,auth,recovery,signedUser,googleClient,clientId,BASE,find
   let user=req.u;
   if(!user&&req.headers.authorization)try{user=await signedUser(req.headers.authorization.slice(7))}catch{}
   if(!user)return null;
-  const [row]=await Q('SELECT users.email FROM users JOIN google_accounts ON users.id=google_accounts.uid WHERE users.id=?',[user.id]);
+  const [row]=await Q('SELECT u.email FROM users u LEFT JOIN google_accounts g ON u.id=g.uid LEFT JOIN verified_mail v ON v.uid=u.id AND v.email=u.email WHERE u.id=? AND (g.uid IS NOT NULL OR v.uid IS NOT NULL)',[user.id]);
   return row?.email||null
  }
  async function enqueue(req,room,reference,holder){
   try{
    const [sender]=await Q('SELECT seen,quota FROM mail_sender WHERE id=1');
-   if(!sender||+sender.seen<=Date.now()-15*60000||+sender.quota<=0)return 'download';
+   if(!sender)return 'download';
    const recipient=await destination(req);
    if(!recipient)return 'download';
    const key=hash(JSON.stringify([room,reference,holder]));
@@ -54,21 +55,58 @@ function setup({app,Q,A,auth,recovery,signedUser,googleClient,clientId,BASE,find
   const [b]=await Q('SELECT * FROM bookings WHERE id=? AND user_id=? AND EXISTS(SELECT 1 FROM seats WHERE booking_id=bookings.id)',[j.reference,j.holder]);
   if(!b)return null;
   const stand=sections(find(b.stadium))[b.sec];
-  const items=JSON.parse(b.seats).map((s,i)=>{
+  const live=new Set((await Q('SELECT seat FROM seats WHERE booking_id=?',[b.id])).map(s=>s.seat));
+  const items=JSON.parse(b.seats).filter(s=>live.has(s)).map((s,i)=>{
    const [r,c]=s.split('-').map(Number);
    return {i:b.sec,no:stand.no,r,c,name:'Guest '+(i+1),price:stand.rowPrices[r],method:b.method,order:b.id,extra:'Seat reservation',code:seatCode(b.id,s)}
   });
+  if(!items.length)return null;
   return pdf({title:'Stadium reservation',venue:b.stadium_name,date:b.event_date,time:''},items)
  }
  app.get('/api/ticket-address',A(async(req,res)=>{
   const [sender]=await Q('SELECT seen,quota FROM mail_sender WHERE id=1');
-  res.set('Cache-Control','no-store').json({address:await destination(req),connected:!!sender&&+sender.quota>0&&+sender.seen>Date.now()-15*60000})
+  res.set('Cache-Control','no-store').json({configured:!!sender,address:await destination(req),connected:!!sender&&+sender.quota>0&&+sender.seen>Date.now()-15*60000})
  }));
  app.get('/api/bookings/:id/pdf',auth,A(async(req,res)=>{
   const file=await attachment({holder:req.u.id,reference:req.params.id});
   if(!file)return res.status(404).json({error:'Reservation no longer available'});
   res.set('Cache-Control','private, no-store').type('pdf').send(file)
  }));
+ // Rebuild the wallet from the signed-in account. No booking or seat writes.
+ async function walletOrders(uid){
+  const orders=(await Q('SELECT id FROM bookings WHERE user_id=? AND EXISTS(SELECT 1 FROM seats WHERE booking_id=bookings.id)',[uid])).map(b=>({room:'',reference:b.id,holder:uid}))
+  const holder=hash('account:'+uid)
+  for(const row of await Q('SELECT id,data FROM judge_events WHERE expires>? AND data LIKE ?',[Date.now(),'%'+holder+'%'])){
+   const tickets=JSON.parse(row.data).tickets.filter(t=>t.owner===holder&&!t.cancelled)
+   for(const reference of new Set(tickets.map(t=>t.order)))orders.push({room:row.id,reference,holder})
+  }
+  return orders
+ }
+ app.post('/api/tickets/resend',auth,A(async(req,res)=>{
+  res.set('Cache-Control','no-store')
+  const recipient=await destination({u:req.u})
+  if(!recipient)return res.status(403).json({error:'Verify your account email before sending PDFs.'})
+  const [sender]=await Q('SELECT quota,seen FROM mail_sender WHERE id=1')
+  if(!sender)return res.status(503).json({error:'Gmail is disconnected. Download the PDFs instead.'})
+  const orders=await walletOrders(req.u.id)
+  if(!orders.length)return res.status(404).json({error:'No active tickets on this account.'})
+  if(!await recovery.limit('resend:'+req.u.id,1,300000))return res.status(429).json({error:'Please allow five minutes before resending.'})
+  let queued=0,pending=0
+  for(const {room,reference,holder} of orders){
+   const id=hash(JSON.stringify([room,reference,holder]))
+   const [job]=await Q("INSERT INTO ticket_outbox(id,room,reference,holder,recipient,created,lease,attempt,state) VALUES(?,?,?,?,?,?,0,0,'pending') ON CONFLICT(id) DO UPDATE SET recipient=excluded.recipient,created=excluded.created,lease=0,attempt=0,receipt=NULL,state='pending' WHERE ticket_outbox.state<>'pending' OR ticket_outbox.created<? RETURNING id",[id,room,reference,holder,recipient,Date.now(),Date.now()-ttl])
+   if(job)queued++;else pending++
+  }
+  res.json({queued,pending})
+ }))
+ app.get('/api/tickets/delivery',auth,A(async(req,res)=>{
+  const counts={sent:0,pending:0,missing:0}
+  for(const {room,reference,holder} of await walletOrders(req.u.id)){
+   const [row]=await Q('SELECT state FROM ticket_outbox WHERE id=? AND created>?',[hash(JSON.stringify([room,reference,holder])),Date.now()-ttl])
+   counts[row?.state==='sent'?'sent':row?.state==='pending'?'pending':'missing']++
+  }
+  res.set('Cache-Control','no-store').json(counts)
+ }))
  // Mounted after the admin middleware. Keys are returned only once and stored as hashes.
  app.post('/api/admin/delivery',A(async(req,res)=>{
   if(req.body.action==='connect'){

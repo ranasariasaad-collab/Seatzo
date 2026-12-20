@@ -27,14 +27,15 @@ function setup({app,Q,A,auth,SECRET,sessionTag,mobileLogin,sendSms,normPhone,ses
  }
  const fail=res=>res.status(400).json({error:'Invalid or expired code. Check the latest message or request a new code.'})
  const slow=res=>res.status(429).json({error:'Too many requests. Wait before trying again.'})
- const member=(req,res,next)=>req.body?.channel==='link'?auth(req,res,next):next()
+ const member=(req,res,next)=>['tickets','link'].includes(req.body?.channel)?auth(req,res,next):next()
  for(const step of ['send','verify'])app.post('/api/recovery/'+step,member,A(async(req,res)=>{
   res.set('Cache-Control','no-store')
   const {channel,contact,otp,password}=req.body||{}
-  const link=channel==='link',email=channel==='email'
-  if(!['email','sms','link'].includes(channel)||typeof contact!=='string')return res.sendStatus(400)
+  const tickets=channel==='tickets',link=channel==='link',email=channel==='email'||tickets
+  if(!['email','sms','link','tickets'].includes(channel)||typeof contact!=='string')return res.sendStatus(400)
   const dest=email?contact.trim().toLowerCase():normPhone(contact)
   if(!dest||email&&(dest.length>254||!/^[a-z0-9._%+\-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(dest)))return res.status(400).json({error:'Check your email or mobile number.'})
+  if(tickets&&!(await Q('SELECT id FROM users WHERE id=? AND email=?',[req.u.id,dest])).length)return fail(res)
   const id=mac(channel+':'+dest+':'+(req.u?.id||''))
   if(step==='send'){
    if(email?!await emailReady():!mobileLogin)return res.status(503).json({error:email?'Email delivery is offline. Use Google recovery.':'SMS delivery is offline. Use email or Google.'})
@@ -59,7 +60,7 @@ function setup({app,Q,A,auth,SECRET,sessionTag,mobileLogin,sendSms,normPhone,ses
    return res.json({ok:true})
   }
   if(typeof otp!=='string'||!/^\d{6}$/.test(otp))return fail(res)
-  if(!link&&(typeof password!=='string'||password.length<10||Buffer.byteLength(password)>72))return res.status(400).json({error:'Choose a Seatzo password of 10 characters or more, up to 72 bytes.'})
+  if(!link&&!tickets&&(typeof password!=='string'||password.length<10||Buffer.byteLength(password)>72))return res.status(400).json({error:'Choose a Seatzo password of 10 characters or more, up to 72 bytes.'})
   const [row]=await Q('SELECT * FROM reset_codes WHERE id=?',[id])
   if(!row)return fail(res)
   const [attempt]=await Q('UPDATE reset_codes SET tries=tries+1 WHERE id=? AND nonce=? AND tries<5 AND created>? RETURNING id',[id,row.nonce,Date.now()-600000])
@@ -68,6 +69,11 @@ function setup({app,Q,A,auth,SECRET,sessionTag,mobileLogin,sendSms,normPhone,ses
   if(!used)return fail(res)
   const [user]=await Q('SELECT * FROM users WHERE id=?',[row.uid])
   if(!user||row.stamp!==sessionTag(user))return fail(res)
+  if(tickets){
+   if(req.u.id!==user.id||user.email!==dest)return fail(res)
+   await Q('INSERT INTO verified_mail(uid,email) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET email=excluded.email',[user.id,dest])
+   return res.json({verified:true})
+  }
   if(link){
    const [ok]=await Q('UPDATE users SET phone=? WHERE id=? AND phone IS NULL AND hash=? RETURNING id',[dest,req.u.id,user.hash])
    return ok?res.json({phone:dest}):fail(res)
@@ -75,6 +81,7 @@ function setup({app,Q,A,auth,SECRET,sessionTag,mobileLogin,sendSms,normPhone,ses
   const hash=await bcrypt.hash(password,10)
   await Q('INSERT INTO reset_sessions(uid) VALUES(?) ON CONFLICT(uid) DO NOTHING',[user.id])
   const [ok]=await Q("UPDATE users SET hash=? WHERE id=? AND COALESCE(hash,'')=? RETURNING id",[hash,user.id,user.hash||''])
+  if(ok&&email)await Q('INSERT INTO verified_mail(uid,email) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET email=excluded.email',[user.id,dest])
   return ok?res.json(sess({...user,hash})):fail(res)
  }))
  setInterval(()=>{

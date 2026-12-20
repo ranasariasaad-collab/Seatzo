@@ -168,3 +168,8 @@ body #rail #gyroMode[aria-pressed=true] { background:#f1d398;color:#071321 }
 #modal.auth .resetFields code {display:block;overflow-wrap:anywhere;user-select:all;font-size:16px;margin:10px 0}
 #modal.auth .resetFields summary {color:#f2cf8b;cursor:pointer;padding:8px 0}
 #modal.auth #authForm button[hidden]{display:none}
+
+#walletList .walletEmail{display:grid;gap:10px;margin-bottom:14px;overflow-wrap:anywhere}
+#walletList .walletEmail p{margin:0}
+#walletList .walletEmail small{color:#c8d9e9;line-height:1.5}
+#walletList .walletEmail .cta{background:#efcf90;color:#071523;border-radius:14px;min-height:46px;font-weight:800}

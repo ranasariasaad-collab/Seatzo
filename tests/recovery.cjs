@@ -61,6 +61,25 @@ test('customer recovery preserves ownership, limits guesses and consumes codes o
  const headers={Authorization:'Bearer '+session.token}
  assert.equal((await app('status',{},headers)).active,false)
  assert.equal((await appLogin(generator.generate({timestamp:Date.now()+30000}))).status,400)
+ assert.equal((await api('tickets/resend',{})).status,401)
+ assert.equal((await api('tickets/resend',{},headers)).status,404)
+ db.prepare("UPDATE bookings SET stadium='narendra-modi-stadium',stadium_name='Ahmedabad',seats='[\"0-0\",\"0-1\"]',method='test' WHERE id='test'").run()
+ db.exec("INSERT INTO seats VALUES('narendra-modi-stadium','2030-01-01',1,'0-0','test'),('narendra-modi-stadium','2030-01-01',1,'0-1','test')")
+ const holder=crypto.createHash('sha256').update('account:'+uid).digest('hex')
+ const ticket={owner:holder,order:'order-one',i:0,no:101,r:1,c:1,name:'Guest',code:'sample',extra:'sample',method:'test',price:500}
+ db.prepare('INSERT INTO judge_events VALUES(?,0,?,?)').run('event-test',JSON.stringify({title:'Test',venue:'Test',date:'2030-01-01',tickets:[ticket,{...ticket,order:'cancelled',cancelled:true},{...ticket,order:'other',owner:'other'}]}),Date.now()+600000)
+ const resend=()=>api('tickets/resend',{recipient:'untrusted@example.org'},headers)
+ assert.equal((await resend()).queued,2)
+ assert.equal((await resend()).status,429)
+ for(let j=0;j<2;j++){
+  const job=await pull()
+  assert.equal(job.to,email)
+  assert.equal(Buffer.from(job.pdf,'base64').subarray(0,4).toString(),'%PDF')
+  await api('ticket-dispatch',{action:'ack',id:job.id,receipt:job.receipt},{'X-Delivery-Key':key})
+ }
+ assert.equal((await api('tickets/delivery',undefined,headers)).sent,2)
+ assert.equal(db.prepare('SELECT COUNT(*) AS n FROM bookings').get().n,1)
+ assert.equal(db.prepare('SELECT COUNT(*) AS n FROM seats').get().n,2)
  const link={channel:'link',contact:'9876543210',password:next}
  assert.equal((await send(link)).status,401)
  const sms=()=>require('node:events').once(child,'message',{signal:AbortSignal.timeout(5000)}).then(([value])=>value)

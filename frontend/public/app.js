@@ -832,6 +832,51 @@ async function eventRequest(action,params={}){
  const result=await r.json();if(!r.ok)throw Error(result.error||'Ticket unavailable');return result
 }
 let walletVersion=0;
+async function walletEmail(host,email){
+ const box=document.createElement('section');box.className='szPanel walletEmail';
+ box.innerHTML='<strong>Ticket PDFs</strong><p></p><small role="status"></small><button type="button" class="cta" disabled>Checking email…</button>';
+ host.append(box);
+ const button=box.querySelector('button'),status=box.querySelector('small');
+ box.querySelector('p').textContent=email;
+ let action='send';
+ async function update(){
+  if(!box.isConnected)return;
+  const counts=await api('/tickets/delivery');
+  status.textContent='Last 48 hours · '+counts.sent+' sent · '+counts.pending+' queued · '+counts.missing+' without a send record';
+  if(counts.pending)setTimeout(()=>update().catch(()=>{}),12000)
+ }
+ try{
+  const data=await api('/ticket-address');
+  if(!data.configured){button.textContent='Email offline';return}
+  if(!data.address)action='verify';
+  button.textContent=data.address?'Email all active tickets':'Verify email for tickets';
+  button.disabled=false;
+  await update()
+ }catch(e){status.textContent=e.message}
+ button.onclick=async()=>{
+  if(button.disabled)return;
+  button.disabled=true;
+  try{
+   if(action==='status')return await update();
+   if(action==='verify'){
+    await api('/recovery/send',{method:'POST',body:{channel:'tickets',contact:email}});
+    const field=document.createElement('input');field.id='ticketEmailCode';field.autocomplete='one-time-code';field.inputMode='numeric';field.maxLength=6;field.placeholder='Six-digit email code';field.setAttribute('aria-label',field.placeholder);
+    button.before(field);field.focus();action='code';button.textContent='Verify email';
+    status.textContent='Check your inbox for a Seatzo code. The email may say password reset. Your password stays unchanged.';
+   }else if(action==='code'){
+    const field=box.querySelector('input');
+    await api('/recovery/verify',{method:'POST',body:{channel:'tickets',contact:email,otp:field.value.trim()}});
+    field.remove();action='send';button.textContent='Email all active tickets';status.textContent='Email verified. Future bookings will be emailed automatically.'
+   }else{
+    const result=await api('/tickets/resend',{method:'POST',body:{}});
+    status.textContent=result.queued+' queued · '+result.pending+' already pending';
+    button.textContent='Check delivery status';action='status';
+    return
+   }
+  }catch(e){status.textContent=e.message}finally{button.disabled=false}
+ };
+
+}
 async function tickets(refresh=false){
  refresh=refresh===true;
  const version=++walletVersion;
@@ -869,6 +914,7 @@ async function tickets(refresh=false){
   }
  },{root:modal.querySelector('.card'),rootMargin:'240px'});
  if(S.user&&passes.length){
+  if(S.user.email&&passes.some(p=>!p.t.archived))walletEmail(list,S.user.email);
   const venues=new Set(passes.map(p=>p.booking?.stadiumName||p.t.venue))
   const visits=new Set(passes.filter(p=>p.t.entry).map(p=>p.t.event))
   const panel=document.createElement('details');panel.className='szPanel'

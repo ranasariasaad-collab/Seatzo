@@ -13,8 +13,8 @@ window.ticketDelivery=(()=>{
    if(!host.isConnected)return;
    const line=document.createElement('p');line.className='help';
    host.replaceChildren(line);
-   if(!data.connected){line.textContent='Free PDF download after booking. No email required.';return}
-   const status='Your PDF will be emailed automatically.';
+   if(!data.configured&&!data.connected){line.textContent='Free PDF download after booking. No email required.';return}
+   const status=data.connected?'Your PDF will be emailed automatically.':'Your PDF will queue for up to 48 hours while email is offline.';
    if(data.address){line.textContent=data.address+' · '+status;return}
    line.textContent='Verify Gmail for automatic PDF delivery or download the PDF after booking.';
    const {clientId}=await(await fetch('/api/google')).json();
