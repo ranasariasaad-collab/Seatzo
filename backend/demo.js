@@ -64,11 +64,9 @@ module.exports=({app,Q,find,sections,dims,okDate,signedUser,delivery,withInvento
   return write(db)
  });
  let cached=null;
- app.get('/api/events',async(req,res)=>{
-  res.set('Cache-Control','no-store');
-  try{
+ async function publicEvents(){
    const now=Date.now();
-   if(cached&&cached.until>now)return res.json(cached.list);
+   if(cached&&cached.until>now)return cached.list;
    const rows=await Q('SELECT id,data FROM judge_events WHERE expires>?',[now]);
    const list=[],legacy=new Map();
    for(const x of await Q('SELECT stadium,event_date,sec,seat FROM seats WHERE event_date>=?',[new Date(now+19800000).toISOString().slice(0,10)])){
@@ -93,8 +91,13 @@ module.exports=({app,Q,find,sections,dims,okDate,signedUser,delivery,withInvento
     list.push({id:row.id,title:e.title,stadium:e.stadium,venue:venue.name,city:venue.city,category:e.category||venue.sport,date:e.date,time:e.time,age:!!e.age,available:6080-used.size,price})
    }
    list.sort((a,b)=>start(a)-start(b));
-   cached={until:now+4000,list};res.json(list)
-  }catch{res.status(503).json({error:'Events unavailable'})}
+   cached={until:now+4000,list};return list
+ }
+ require('./assistant').install(app,publicEvents,find)
+ app.get('/api/events',async(req,res)=>{
+  res.set('Cache-Control','no-store');
+  try{res.json(await publicEvents())}
+  catch{res.status(503).json({error:'Events unavailable'})}
  });
 
  const limits=new Map();

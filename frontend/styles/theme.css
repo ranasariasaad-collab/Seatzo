@@ -3178,6 +3178,20 @@ hr {
     @apply tw:text-[16px] tw:min-w-0 tw:flex-1 tw:m-0;
 }
 
+#seatGuide .aiMode {
+    @apply tw:flex tw:items-center tw:gap-2 tw:mx-4 tw:mt-2 tw:text-xs;
+    color: #f2d497;
+    cursor: pointer;
+}
+#seatGuide .aiMode input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    accent-color: #edc782;
+    appearance: auto;
+    padding: 0;
+}
+
 #seatGuide form button,#seatGuide .reply button {
     background: var(--lime);
     color: #101608;

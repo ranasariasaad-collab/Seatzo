@@ -1,4 +1,4 @@
-// Local seat guide. Questions stay in the browser.
+// Local by default. Gemini mode sends only opted-in planning questions.
 (()=>{
  const launch=document.createElement('button'),panel=document.createElement('dialog');
  launch.id='askSeatzo';launch.title='Ask Seatzo';launch.setAttribute('aria-label',launch.title);
@@ -20,11 +20,23 @@
  }
  let prefs={},last=null,fixture=null,choices=[],offset=0,scope=''
  const ideas=panel.querySelector('.ideas')
+ const mode=document.createElement('label')
+ mode.className='aiMode'
+ mode.innerHTML='<input type="checkbox" disabled><span>Gemini AI · Checking availability</span>'
+ log.before(mode)
+ const toggle=mode.querySelector('input'),caption=mode.querySelector('span')
+ let history=[]
+ function modeLabel(){
+  caption.textContent=toggle.disabled?'Local guide · Gemini unavailable':toggle.checked?'Gemini on · Keep personal details private':'Use Gemini AI · Google may use chat text to improve AI'
+ }
+ fetch('/api/assistant').then(r=>r.json()).then(data=>{toggle.disabled=!data.enabled}).catch(()=>{}).finally(modeLabel)
+ toggle.onchange=()=>{modeLabel();welcome();input.focus()}
  const chips=labels=>{
   ideas.replaceChildren()
   for(const label of labels)action(ideas,label,()=>ask(label))
  }
  function welcome(){
+  history=[]
   topic='';lastSearch='';request++;busy=false;prefs={};last=null;fixture=null;choices=[];offset=0;scope=''
   log.replaceChildren();input.value=''
   panel.querySelector('small').textContent=(room?show.title:'Stadium preview')+' · '+S.st.city
@@ -118,6 +130,51 @@
   chips(['Upcoming matches','Compare tiers','New chat'])
   log.scrollTop=log.scrollHeight
  }
+ async function aiAnswer(text){
+  const id=++request
+  busy=true
+  const wait=say('Checking Seatzo with Gemini…');wait.classList.add('pending')
+  try{
+   const r=await fetch('/api/assistant',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',
+    headers:{'Content-Type':'application/json','X-Seatzo-AI':'1'},signal:AbortSignal.timeout(15000),
+    body:JSON.stringify({question:text,history,stadium:S.st.id,match:fixture?.id||room||null})})
+   if(!r.ok)throw Error()
+   const data=await r.json()
+   if(id!==request||!panel.open)return
+   history=[...history,text,data.answer.slice(0,360)].slice(-4)
+   topic='';choices=[];lastSearch=''
+   const card=say(data.answer)
+   const links={
+    events:['Browse events',()=>location.assign('/events')],admin:['Admin sign-in',()=>location.assign('/admin')],
+    venues:['Change stadium',()=>$('#pick').click()],tickets:['My tickets',()=>tickets()],
+    login:['Customer login',()=>authForm('login')],recover:['Forgot password',()=>recoveryForm('email')]
+   }
+   if(Object.hasOwn(links,data.action)){
+    const [label,go]=links[data.action]
+    action(card,label,()=>{panel.close();go()})
+   }
+   const query=data.action==='seats'&&data.query||'Best seats'
+   for(const x of data.matches)action(card,x.title+'\n'+fixtureTime(x)+' · '+x.city+'\n'+(x.available?'From '+money(x.price)+' · Check seats':'Sold out'),()=>{
+    if(busy)return
+    useMatch(x);ask(query,false)
+   })
+   if(data.matches.length===1)useMatch(data.matches[0])
+   if(data.action==='seats'&&data.matches.length<2){
+    wait.remove();busy=false
+    return ask(query,false)
+   }
+   chips(['Compare tiers','Cheapest match','New chat'])
+  }catch{
+   if(id!==request||!panel.open)return
+   wait.remove();busy=false
+   say('Using the local guide for this question.')
+   return ask(text,false)
+  }finally{
+   wait.remove()
+   if(id===request)busy=false
+   log.scrollTop=log.scrollHeight
+  }
+ }
  async function ask(text,echo=true){
   if(busy)return
   let q=normalize(text)
@@ -128,6 +185,8 @@
   if(/^(thanks|thank you|great|ok)\b/.test(q))return say('You’re welcome. Your picks are previews until you confirm at checkout.')
   if(/^(more|show more|more matches)$/.test(q)&&choices.length)return offset<choices.length?showChoices():say('That’s the last match in this list.')
   const result=seatzoHelp(q,topic)
+  if(toggle.checked&&echo&&!['admin','auth','login','delivery','tickets','qr','payment'].includes(result?.[0])&&
+   !/password|otp|e-?mail|account|booking id|phone|mobile number|aadhaar|passcode|secret|token|\bqr\b|https?:/i.test(text))return aiAnswer(text)
   if(result)return help(result)
   topic=''
   const venues=mentionedVenues(q)
