@@ -28,7 +28,7 @@ function setup({app,Q,A,auth,SECRET,sessionTag,mobileLogin,sendSms,normPhone,ses
  const fail=res=>res.status(400).json({error:'Invalid or expired code. Check the latest message or request a new code.'})
  const slow=res=>res.status(429).json({error:'Too many requests. Wait before trying again.'})
  const member=(req,res,next)=>['tickets','link'].includes(req.body?.channel)?auth(req,res,next):next()
- for(const step of ['send','verify'])app.post('/api/recovery/'+step,member,A(async(req,res)=>{
+ for(const step of ['send','verify','reset'])app.post('/api/recovery/'+step,member,A(async(req,res)=>{
   res.set('Cache-Control','no-store')
   const {channel,contact,otp,password}=req.body||{}
   const tickets=channel==='tickets',link=channel==='link',email=channel==='email'||tickets
@@ -36,7 +36,7 @@ function setup({app,Q,A,auth,SECRET,sessionTag,mobileLogin,sendSms,normPhone,ses
   const dest=email?contact.trim().toLowerCase():normPhone(contact)
   if(!dest||email&&(dest.length>254||!/^[a-z0-9._%+\-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(dest)))return res.status(400).json({error:'Check your email or mobile number.'})
   if(tickets&&!(await Q('SELECT id FROM users WHERE id=? AND email=?',[req.u.id,dest])).length)return fail(res)
-  const id=mac(channel+':'+dest+':'+(req.u?.id||''))
+  const id=mac((tickets||link?'':'v2:')+channel+':'+dest+':'+(req.u?.id||''))
   if(step==='send'){
    if(email?!await emailReady():!mobileLogin)return res.status(503).json({error:email?'Email delivery is offline. Use Google recovery.':'SMS delivery is offline. Use email or Google.'})
    if(!await limit('ip:'+req.ip,12,900000)||!await limit('dest:'+dest,5,3600000))return slow(res)
@@ -59,14 +59,26 @@ function setup({app,Q,A,auth,SECRET,sessionTag,mobileLogin,sendSms,normPhone,ses
    }
    return res.json({ok:true})
   }
-  if(typeof otp!=='string'||!/^\d{6}$/.test(otp))return fail(res)
-  if(!link&&!tickets&&(typeof password!=='string'||password.length<10||Buffer.byteLength(password)>72))return res.status(400).json({error:'Choose a Seatzo password of 10 characters or more, up to 72 bytes.'})
   const [row]=await Q('SELECT * FROM reset_codes WHERE id=?',[id])
   if(!row)return fail(res)
-  const [attempt]=await Q('UPDATE reset_codes SET tries=tries+1 WHERE id=? AND nonce=? AND tries<5 AND created>? RETURNING id',[id,row.nonce,Date.now()-600000])
-  if(!attempt||!crypto.timingSafeEqual(Buffer.from(code(row)),Buffer.from(otp))||!row.uid)return fail(res)
-  const [used]=await Q('DELETE FROM reset_codes WHERE id=? AND nonce=? RETURNING id',[id,row.nonce])
-  if(!used)return fail(res)
+  if(step==='reset'){
+   const token=req.body.resetToken
+   if(link||tickets||typeof token!=='string'||!/^[a-f0-9]{64}$/.test(token))return fail(res)
+   if(typeof password!=='string'||password.length<10||Buffer.byteLength(password)>72)return res.status(400).json({error:'Choose a Seatzo password of 10 characters or more, up to 72 bytes.'})
+   const [used]=await Q('DELETE FROM reset_codes WHERE id=? AND nonce=? AND pending=-1 AND created>? RETURNING id',[id,mac(token),Date.now()-300000])
+   if(!used)return res.status(400).json({error:'Verification expired. Request another code.'})
+  }else{
+   if(typeof otp!=='string'||!/^\d{6}$/.test(otp))return fail(res)
+   const [attempt]=await Q('UPDATE reset_codes SET tries=tries+1 WHERE id=? AND nonce=? AND pending>=0 AND tries<5 AND created>? RETURNING id',[id,row.nonce,Date.now()-600000])
+   if(!attempt||!crypto.timingSafeEqual(Buffer.from(code(row)),Buffer.from(otp))||!row.uid)return fail(res)
+   if(!link&&!tickets){
+    const resetToken=crypto.randomBytes(32).toString('hex')
+    const [verified]=await Q('UPDATE reset_codes SET nonce=?,pending=-1,created=? WHERE id=? AND nonce=? AND pending>=0 RETURNING id',[mac(resetToken),Date.now(),id,row.nonce])
+    return verified?res.json({resetToken}):fail(res)
+   }
+   const [used]=await Q('DELETE FROM reset_codes WHERE id=? AND nonce=? RETURNING id',[id,row.nonce])
+   if(!used)return fail(res)
+  }
   const [user]=await Q('SELECT * FROM users WHERE id=?',[row.uid])
   if(!user||row.stamp!==sessionTag(user))return fail(res)
   if(tickets){

@@ -52,7 +52,16 @@ test('customer recovery preserves ownership, limits guesses and consumes codes o
  assert.equal((await pull()).idle,true)
  const reset={...request,password:next,otp}
  assert.equal((await verify({...reset,otp:'invalid'})).status,400)
- const results=await Promise.all([verify(reset),verify(reset)])
+ const finish=body=>api('recovery/reset',body)
+ assert.equal((await finish(reset)).status,400)
+ const proof=await verify({...request,otp})
+ assert.equal(proof.resetToken.length,64)
+ assert.equal((await verify({...request,otp})).status,400)
+ assert.equal((await api('login',{email,password})).status,200)
+ const change={...request,password:next,resetToken:proof.resetToken}
+ assert.equal((await finish({...change,contact:'other@example.org'})).status,400)
+ assert.equal((await finish({...change,password:'short'})).status,400)
+ const results=await Promise.all([finish(change),finish(change)])
  assert.deepEqual(results.map(r=>r.status).sort(),[200,400])
  assert.equal((await api('me',undefined,auth)).status,401)
  assert.equal((await api('login',{email,password})).status,401)
@@ -88,7 +97,8 @@ test('customer recovery preserves ownership, limits guesses and consumes codes o
  assert.equal((await verify({...link,otp:await first},headers)).phone,'+919876543210')
  const second=sms(),mobile={channel:'sms',contact:link.contact}
  assert.equal((await send(mobile)).status,200)
- assert.equal((await verify({...mobile,otp:await second,password:'final password'})).status,200)
+ const phoneProof=await verify({...mobile,otp:await second})
+ assert.equal((await finish({...mobile,resetToken:phoneProof.resetToken,password:'final password'})).status,200)
  assert.equal((await api('login',{email,password:'final password'})).status,200)
  assert.equal(db.prepare('SELECT user_id FROM bookings').get().user_id,uid)
  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM users').get().n,1)

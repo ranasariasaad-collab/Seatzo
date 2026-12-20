@@ -680,34 +680,41 @@ async function recoveryForm(channel,done,initial=''){
  if(link)passwordSwitch($('#currentPass'));
  const contact=$('#contact');if(email)contact.value=initial;
  const submit=document.createElement('button');submit.className='cta';submit.textContent='Send code';error.after(submit);
- let sent=false;
+ let step='send',resetToken;
  form.onsubmit=async e=>{
   e.preventDefault();if(submit.disabled)return;
   error.textContent='';submit.disabled=true;
   const body={channel,contact:contact.value.trim()};
   try{
-   if(!sent){
-    if(link)body.password=$('#currentPass').value;
-    await api('/recovery/send',{method:'POST',body});
-    if(!active())return;
-    sent=true;contact.readOnly=true;
-    if(link)$('#currentPass').closest('label').remove();
-    hint.textContent=(link?'Check your phone.':'If the account exists, check your '+(email?'inbox and spam folder.':'phone.'))+' Codes expire in 10 minutes.'+(link?'':' Resetting signs out older sessions and disconnects Authenticator.');
-    fields.insertAdjacentHTML('beforeend','<label>Six-digit code<input id="resetCode" inputmode="numeric" autocomplete="one-time-code" required pattern="[0-9]{6}" maxlength="6"></label>'+(link?'':'<label>New Seatzo password<input id="newPass" type="password" required autocomplete="new-password" minlength="10" placeholder="At least 10 characters"></label><label>Confirm password<input id="confirmPass" type="password" required autocomplete="new-password" minlength="10"></label>'));
-    if(!link){passwordSwitch($('#newPass'));passwordSwitch($('#confirmPass'))}
-    submit.textContent=link?'Verify and link':'Reset and sign in';
+   if(step==='send'&&link)body.password=$('#currentPass').value;
+   if(step==='verify')body.otp=$('#resetCode').value;
+   if(step==='reset'){
+    body.resetToken=resetToken;body.password=$('#newPass').value;
+    if(body.password!==$('#confirmPass').value)throw Error('Passwords do not match.')
+   }
+   const result=await api('/recovery/'+step,{method:'POST',body});
+   if(!active())return;
+   if(step==='send'){
+    step='verify';
+    $('#dialogTitle').textContent='Verify your code';
+    form.parentElement.querySelector('.resetChoices')?.remove();
+    hint.textContent='Enter the six-digit code sent to '+body.contact+'. It expires in 10 minutes.';
+    fields.innerHTML='<label>Six-digit code<input id="resetCode" inputmode="numeric" autocomplete="one-time-code" required pattern="[0-9]{6}" maxlength="6"></label>';
+    submit.textContent=link?'Verify and link':'Verify code';
     const retry=document.createElement('button');retry.type='button';retry.className='resetLink';retry.textContent='Change details or request another code';
     retry.onclick=()=>recoveryForm(channel,done,body.contact);back.before(retry);
     $('#resetCode').focus();return
    }
-   body.otp=$('#resetCode').value;
-   if(!link){
-    body.password=$('#newPass').value;
-    if(body.password!==$('#confirmPass').value)throw Error('Passwords do not match.');
-   }
-   const result=await api('/recovery/verify',{method:'POST',body});
-   if(!active())return;
    if(link){S.user.phone=result.phone;acct();dismiss();toast('Mobile number verified');return}
+   if(step==='verify'){
+    if(!result.resetToken)throw Error('Request a fresh code.');
+    resetToken=result.resetToken;step='reset';
+    $('#dialogTitle').textContent='Set a new password';
+    hint.textContent='Code verified. Set your password within five minutes. This signs out older sessions and disconnects Authenticator.';
+    fields.innerHTML='<label>New Seatzo password<input id="newPass" type="password" required autocomplete="new-password" minlength="10" placeholder="At least 10 characters"></label><label>Confirm password<input id="confirmPass" type="password" required autocomplete="new-password" minlength="10"></label>';
+    passwordSwitch($('#newPass'));passwordSwitch($('#confirmPass'));
+    submit.textContent='Reset and sign in';$('#newPass').focus();return
+   }
    T=result.token;try{localStorage.setItem('t',T)}catch{}S.user=result.user;acct();dismiss();toast('Password updated');if(done)done()
   }catch(err){error.textContent=err.message}finally{submit.disabled=false}
  };
