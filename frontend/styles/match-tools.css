@@ -1,0 +1,49 @@
+@media screen{
+ .szTools,.szSteps,.szSplit label{ @apply tw:flex tw:flex-wrap tw:items-center tw:gap-2; }
+ .szTools{margin:12px 0}
+ .szTools[hidden],.passStub[hidden]{display:none!important}
+ body .szTool,body button.szTool,#szDialog .szTool{
+  @apply tw:inline-flex tw:items-center tw:justify-center tw:rounded-full tw:font-bold;
+  padding:10px 15px;min-height:40px;background:linear-gradient(135deg,#1a314aee,#091728e8);
+  box-shadow:inset 0 1px 0 #ffffff0d,0 4px 14px #0001;border:1px solid #c8aa7652;
+  color:#f4d69f;font-size:13px;line-height:1.35;text-decoration:none;transition:background .2s,border-color .2s
+ }
+ body .szTool:is(:hover,:focus-visible,[aria-pressed=true]),#szDialog .szTool:is(:hover,[aria-pressed=true]){background:linear-gradient(115deg,#ffedc8,#e6bd79);color:#071728;border-color:#edd29d}
+ body .szTool:disabled{opacity:.48}
+ #info .sport .szTool{margin-left:10px;pointer-events:auto;letter-spacing:0;text-transform:none;padding:5px 10px;font-size:11px;min-height:30px}
+ .szSavedVenues{overflow:auto;max-height:175px;scrollbar-width:thin}
+ .szSavedVenues a{flex:none}
+ .szSplit{margin:16px 0;padding:13px 16px;color:#f6d69e;background:#0a1829;border:1px solid #ebc8864d;border-radius:16px}
+ .szSplit summary{font-weight:700;cursor:pointer}
+ .szSplit label{margin:10px 0;color:#e3eaf1}
+ .szSplit label select{width:80px;padding:6px}
+ .szSplit output{font-variant-numeric:tabular-nums}
+ .stadiumPass>.szTools{padding:0 12px 12px;justify-content:center;gap:5px}
+ .stadiumPass>.szTools .szTool{font-size:12px;padding:8px 10px}
+ .szWallet{min-width:0;display:grid;gap:18px;grid-column:1/-1}
+ .szTools.szPager{display:none}
+ .szSteps{gap:6px;margin:18px auto}
+ .szSteps .szTool:not(:last-child):after{content:'→';margin-left:10px}
+ .operations .szLab{background:radial-gradient(ellipse at top right,#25415c,#101f33 68%);border:1px solid #c7a97655;grid-column:1/-1}
+ .szLab .szChart{height:145px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:18px auto}
+ .szChart button{font-size:11px;min-width:0;padding:0;background:transparent;color:#d3dfeb;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:6px;border:none}
+ .szChart i{width:60%;min-height:3px;background:linear-gradient(#ffe1a5,#a58043);border-radius:5px 5px 2px 2px;transform-origin:bottom}
+ .szLab output,#szDialog .szReadout{display:block;line-height:1.6;font-size:14px;color:#ffe0a5;white-space:pre-line}
+ .szLab .szWarning{color:#ffcbab}
+ .szHistory{margin-top:12px;max-height:340px;overflow:auto}
+ .szHistory p{border-bottom:1px solid #ffffff1a;padding-bottom:10px}
+ #szDialog canvas{display:block;margin:12px auto;border-radius:18px;max-width:100%;height:auto}
+ #szDialog .szHeat{width:100%;aspect-ratio:1.6;touch-action:pan-y}
+ #szDialog .szPoster{max-height:50dvh;width:auto}
+ #szDialog .szTools .szTool{flex:auto}
+ body .reservation .summaryCard,body #modal.reviewOrder .pass{border-radius:22px;border:1px solid #d2b57a5c;background:linear-gradient(145deg,#193049ef,#081525fa);color:#f6f5ef;backdrop-filter:blur(22px);box-shadow:0 16px 50px #02081544}
+ body .reservation .summaryCard{position:sticky;top:12px;align-self:start}
+ body .reservation .valueLine{position:sticky;bottom:10px;background:#13263bee;border:1px solid #e1b67255;padding:14px;border-radius:14px;z-index:1}
+ @media(max-width:760px){
+ .szWallet{width:100%;display:flex;align-items:start;overflow-x:auto;scroll-snap-type:x mandatory;gap:0;overscroll-behavior-x:contain;scrollbar-width:none}
+ .szWallet>:is(.stadiumPass,.ticketCard){flex:0 0 100%;box-sizing:border-box;scroll-snap-align:start;margin:0;max-width:100%;min-width:0}
+ .szTools.szPager{display:flex;justify-content:space-between;grid-column:1/-1}
+ body .reservation .summaryCard{position:relative;top:auto}
+ .szTools>.szTool{flex:auto}
+ }
+}

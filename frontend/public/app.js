@@ -56,6 +56,7 @@ switcher.querySelectorAll('button').forEach((button,i)=>{
 function info(){
  const st=S.st;
  $('#info').innerHTML='<div class="sport"><i></i>'+esc(st.sport)+(profile.id==='camp'?' • Historic':'')+'</div><h1>'+esc(st.name)+'</h1><div class="sub">'+icon('location')+esc(st.city)+', '+esc(st.country)+'<u></u>'+icon('people')+st.cap.toLocaleString('en-IN')+'</div>';
+ $('#info .sport').append(MatchTools.favorite(st));
  const banner=$('#featured');
  if(banner&&!room){banner.dataset.venue=st.id;banner.dispatchEvent(new Event('venuechange'))}
  $('#venueIndex').textContent=String(S.list.findIndex(x=>x.id===st.id)+1).padStart(2,'0')+' / '+S.list.length;
@@ -799,6 +800,7 @@ function checkout(){if(!room&&$('#buy')?.dataset.mode!=='standalone')return toas
 function pay(){
  const s=S.ev.sections[S.sec],ids=[...S.sel],sum=total();
  mod('Review tickets','<div class="pass"><div class="sport">'+esc(S.st.sport)+' · '+shortDate(S.date)+'</div><h3>'+esc(S.st.name)+'</h3><small>'+s.no+' · '+esc(s.name)+'</small><hr>'+selected().map(x=>'<div class="spread"><span>Row '+(x.r+1)+' · Seat '+(x.c+1)+'</span><b>'+money(x.price)+'</b></div>').join('')+'<hr><div class="spread"><b>Total</b><strong>'+money(sum)+'</strong></div></div><label>Payment preference<select id="pm"><option value="upi">UPI</option><option value="card">Credit / debit card</option><option value="netbanking">Net banking</option><option value="wallet">Wallet</option></select></label><p class="help">No payment will be collected. This reservation does not grant venue entry.</p><p id="er" role="alert"></p><button id="pay" class="cta">Confirm reservation · '+money(sum)+'</button>','reviewOrder');
+ MatchTools.split(mc.querySelector('.pass'),sum,ids.length);
  paymentButtons($("#pm"));const emailBox=document.createElement('div');$('#pay').before(emailBox);ticketDelivery.mount(emailBox);
  const practiceDone=practiceCheck(emailBox.parentElement);$('#pay').before(emailBox.parentElement.querySelector('.practiceCheck'));
  SeatzoUI.checkout(mc,practiceDone,true);
@@ -946,6 +948,7 @@ async function tickets(refresh=false){
   const controls='<div class="passActions">'+(t.entry||t.archived?'':'<button type="button" class="seatQr">Show QR</button>')+(t.archived?'<button class="receipt">Download receipt</button>':link?'<a href="'+link+'">Manage ticket →</a>':'<button class="bookingDetails">Details & PDF</button>')+'</div>';
   list.insertAdjacentHTML('beforeend',stadiumPass(t,controls));
   const card=list.lastElementChild,slot=card.querySelector('.inlineCode');
+  MatchTools.pass(card,t);
   if(t.archived)card.querySelector('.receipt').onclick=async()=>{
    try{
     const file=await eventRequest('pdf',{id:t.event,order:t.order});
@@ -971,6 +974,7 @@ async function tickets(refresh=false){
    dialog.querySelector('img').src=src;document.body.append(dialog);dialog.onkeydown=ev=>ev.stopPropagation();dialog.querySelector('button').onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();dialog.showModal()
   }
  }
+ MatchTools.swipe(list,'.stadiumPass');
  if(refresh)modal.querySelector('.card').scrollTop=scroll
 }
 (async()=>{
@@ -1031,6 +1035,7 @@ atmosphere.id='atmosphere';atmosphere.title='Stadium lighting';atmosphere.setAtt
 $('#rail').append(atmosphere);
 atmosphere.onclick=()=>{
  mod('Stadium lighting','<div class="moods" role="group" aria-label="Lighting">'+['Day','Sunset','Night'].map(title=>'<button data-scene="'+title.toLowerCase()+'">'+sceneIcon(moodIcons[title.toLowerCase()])+title+'</button>').join('')+'</div><button class="cta" id="applyScene">Done</button>','atmo');
+ Weather.controls();
  const sync=()=>{
   const light=document.body.classList.contains('sunset')?'sunset':night?'night':'day';
   mc.querySelectorAll('[data-scene]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scene===light));
@@ -1038,7 +1043,7 @@ atmosphere.onclick=()=>{
  sync();
  mc.onclick=ev=>{
   const b=ev.target.closest('button');if(!b)return;
-  if(b.dataset.scene){setLight(b.dataset.scene==='night');document.body.classList.toggle('sunset',b.dataset.scene==='sunset')}
+  if(b.dataset.scene){setLight(b.dataset.scene==='night');document.body.classList.toggle('sunset',b.dataset.scene==='sunset');if(b.dataset.scene==='sunset')Weather.lighting(true)}
   else if(b.id==='applyScene')return dismiss();
   sync()
  }

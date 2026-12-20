@@ -1,0 +1,56 @@
+body #seatGuide[open]{
+ --gold:#f5d69b;--rim:#e7c28438;
+ @apply tw:rounded-[28px] tw:shadow-2xl;
+ width:min(458px,calc(100vw - 24px));height:min(738px,calc(100dvh - 28px));
+ background:radial-gradient(ellipse at top left,#1d344a88,transparent 50%),linear-gradient(160deg,#091828fa,#050e19fa);
+ backdrop-filter:blur(28px);border:1px solid #e7c28457;box-shadow:inset 0 1px #fff1,0 28px 100px #0009;
+ font-weight:500
+}
+body #seatGuide.expanded[open]{width:min(800px,calc(100vw - 22px));margin:auto;height:94dvh}
+#seatGuide::backdrop{background:#02091682;backdrop-filter:blur(3px)}
+body #seatGuide .guideHead{gap:7px;padding:18px;border-bottom:1px solid var(--rim);background:linear-gradient(120deg,#ffffff06,#efc88407)}
+#seatGuide .guideHead i,#seatGuide .guideHead button,#seatGuide .guideTools button,#seatGuide form button{
+ @apply tw:grid tw:place-items-center tw:shrink-0 tw:rounded-full;
+ width:36px;height:36px;padding:0;color:#d7e2f0;background:#d5deff08;border:1px solid #ffffff1c
+}
+#seatGuide .guideHead i{width:43px;height:43px;background:linear-gradient(145deg,#fff2ca,#d1a463);color:#121f30;margin-right:4px;box-shadow:0 0 22px #e0b47326}
+#seatGuide .guideHead i svg{width:25px;height:25px}
+#seatGuide .guideHead strong{font-size:19px;letter-spacing:-.6px;font-weight:750}
+#seatGuide .guideHead small{font-size:11px;margin-top:3px}
+#seatGuide .guideTools,#seatGuide .guideGroup{ @apply tw:flex tw:items-center tw:justify-between tw:gap-2; padding:7px 18px 0}
+#seatGuide .guideTools .aiMode{margin:0;color:#b8c9dc;font-size:11px;line-height:1.4;font-weight:550;display:flex;align-items:center;gap:9px}
+#seatGuide .aiMode input[type=checkbox]{appearance:none;border:1px solid #ffffff2b;width:34px;height:20px;flex:none;background:#304158;border-radius:14px;margin:0;padding:2px;cursor:pointer}
+#seatGuide .aiMode input:before{content:"";display:block;background:#fff;width:14px;height:14px;border-radius:50%;transition:transform .24s}
+#seatGuide .aiMode input:checked{background:var(--gold)}
+#seatGuide .aiMode input:checked:before{transform:translateX(14px);background:#102039}
+#seatGuide .guideWelcome{padding:10px 3px}
+#seatGuide .guideWelcome>span,#seatGuide .guideTag{color:var(--gold);font-size:10px;letter-spacing:.18em;font-weight:800}
+#seatGuide .guideWelcome h2{margin:10px 0;color:#fffaf1;font-weight:650;font-family:inherit;font-size:clamp(28px,4.6vw,36px);letter-spacing:-.055em;line-height:1.12}
+#seatGuide .guideWelcome h2 em{font:italic 1.12em Georgia,serif;letter-spacing:-.05em;color:var(--gold)}
+#seatGuide .guideWelcome p{font-size:14px;margin:0 0 18px;color:#c4d0df;line-height:1.55}
+body #seatGuide button.guideMatch{position:relative;isolation:isolate;overflow:hidden;text-align:left;width:100%;min-height:132px;display:flex;flex-direction:column;align-items:start;justify-content:center;gap:4px;padding:16px;background:#0c1929;border:1px solid #ddba7966;border-radius:18px;color:#fff;margin-top:12px;white-space:normal}
+body #seatGuide button.guideHero{min-height:176px;padding:21px}
+#seatGuide .guideMatch img,#seatGuide .guideMatch:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+#seatGuide .guideMatch:before{content:'';background:linear-gradient(100deg,#05111afc,#071727ce 43%,#0b16284a),linear-gradient(transparent,#030c18ae);z-index:-1}
+#seatGuide .guideMatch strong{color:white;font-size:18px;font-weight:750;line-height:1.2;max-width:92%}
+#seatGuide .guideHero strong{font-size:22px}
+#seatGuide .guideMatch b{color:var(--gold);margin-top:8px;font-size:14px}
+#seatGuide .guideWhen{font-size:12px;color:#dddfe7}
+#seatGuide .guideGroup{padding:10px 0 0;font-size:13px;color:var(--gold)}
+#seatGuide .guideGroup select{display:inline;width:auto;background:#0c1823;color:white;border-radius:9px;padding:5px}
+#seatGuide [role=log]>.reply,#seatGuide [role=log]>.mine{padding:13px 16px;font-weight:500;line-height:1.58;border-radius:19px 19px 19px 5px}
+#seatGuide [role=log]>.reply{background:linear-gradient(130deg,#192d43,#102237);border-color:#b0caeb24}
+#seatGuide [role=log]>.mine{border-radius:19px 19px 5px 19px;background:linear-gradient(130deg,#fff1ca,#ecc583);font-weight:650}
+#seatGuide .reply:has(.guideMatch){width:100%;box-sizing:border-box}
+body #seatGuide .ideas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;flex:none;overflow:visible;padding:0 16px}
+body #seatGuide .ideas button{border:1px solid #e8c98d30;color:#edd6ad;background:#ffffff06;font-size:12px;line-height:1.3;min-height:38px;padding:7px;white-space:normal}
+body #seatGuide form{padding:6px;gap:5px;background:#101f31;border:1px solid #eed09a52;border-radius:32px;margin:14px 14px max(14px,env(safe-area-inset-bottom));flex-shrink:0}
+body #seatGuide form:focus-within{border-color:var(--gold);box-shadow:0 0 18px #c79b4b17}
+body #seatGuide form input{background:transparent;border:0;outline:0;font-weight:500;padding:8px;font-size:16px}
+body #seatGuide form button:last-child,#seatGuide button[aria-pressed=true]{background:linear-gradient(120deg,#fff2cb,#dcae6a);color:#071422;width:40px;height:40px}
+#seatGuide .pending{animation:szPulse 1s ease-in-out infinite alternate}
+@keyframes szPulse{to{opacity:.6}}
+@media(hover:hover){#seatGuide button:hover{border-color:var(--gold);filter:brightness(1.18)}#seatGuide .guideMatch img{transition:scale .65s}#seatGuide .guideMatch:hover img{scale:1.08}}
+@media(max-width:460px){body #seatGuide .guideHead{padding:12px;gap:5px}#seatGuide .guideHead i{width:34px;height:34px}#seatGuide .guideHead button[aria-label="Expand chat"]{display:none}body #seatGuide button.guideHero{min-height:140px;padding:16px}}
+@media(max-height:550px){body #seatGuide .ideas{display:none}body #seatGuide .guideHead{padding:6px 12px}}
+@media(prefers-reduced-motion:reduce){#seatGuide *{animation:none!important;transition:none!important}}

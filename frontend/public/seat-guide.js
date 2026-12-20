@@ -1,17 +1,24 @@
 // Local by default. Gemini mode sends only opted-in planning questions.
 (()=>{
+ const glyph=d=>'<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>'
+ const spark=glyph('M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 1V8M15.5 4.5H22.5')
  const launch=document.createElement('button'),panel=document.createElement('dialog');
  launch.id='askSeatzo';launch.title='Ask Seatzo';launch.setAttribute('aria-label',launch.title);
  launch.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18V7q0-3 3-3h10q3 0 3 3v8q0 3-3 3h-7l-6 4z"/><path d="M8 10h8M8 14h5"/></svg><span>Ask Seatzo</span>';
  $('#rail').append(launch);
  panel.id='seatGuide';panel.setAttribute('aria-label','Ask Seatzo');
- panel.innerHTML='<div class="guideHead"><div><strong>Ask Seatzo</strong><small></small></div><button aria-label="Close seat guide">'+icon('close')+'</button></div><div role="log"></div><div class="ideas"></div><form><input maxlength="360" required aria-label="Ask about seats or tickets" placeholder="Try 2 seats under ₹1500" autocomplete="off"><button aria-label="Send question">'+icon('right')+'</button></form>';
+ panel.innerHTML='<div class="guideHead"><i>'+spark+'</i><div><strong>Ask Seatzo</strong><small></small></div><button aria-label="Close seat guide">'+icon('close')+'</button></div><div role="log"></div><div class="ideas"></div><form><input maxlength="360" required aria-label="Ask about seats or tickets" placeholder="Ask about a match or seat…" autocomplete="off"><button aria-label="Send question">'+glyph('M12 20V4M5 11L12 4L19 11')+'</button></form>'
  document.body.append(panel);
  const log=panel.querySelector('[role=log]'),form=panel.querySelector('form'),input=form.querySelector('input');
  let topic='',lastSearch='',context,busy=false,request=0;
  function say(text,mine=false){
   const el=document.createElement('div');el.className=mine?'mine':'reply';el.textContent=text;log.append(el);
   if(SeatzoDeck.motion())gsap.from(el,{opacity:.45,y:7,duration:.2,clearProps:'transform,opacity'});
+  if(mine)log.querySelector('.guideWelcome')?.remove()
+  if(!mine&&read)queueMicrotask(()=>{
+   if(!panel.open||!read||el.classList.contains('pending')||!el.isConnected)return
+   const line=new SpeechSynthesisUtterance(text);line.lang='en-IN';speech.speak(line)
+  })
   while(log.children.length>30)log.firstChild.remove();
   log.scrollTop=log.scrollHeight;return el
  }
@@ -22,30 +29,92 @@
  const ideas=panel.querySelector('.ideas')
  const mode=document.createElement('label')
  mode.className='aiMode'
- mode.innerHTML='<input type="checkbox" disabled><span>Gemini AI · Checking availability</span>'
+ mode.innerHTML='<input type="checkbox" role="switch" aria-label="Use Gemini AI" disabled><span>Checking Gemini…</span>'
  log.before(mode)
  const toggle=mode.querySelector('input'),caption=mode.querySelector('span')
- let history=[]
+ let history=[],voice=null,read=false
+ const speech=window.speechSynthesis
+ const controls=document.createElement('div');controls.className='guideTools';mode.before(controls);controls.append(mode)
+ function tool(parent,name,path,fn){
+  const b=action(parent,'',fn);b.type='button';b.title=name;b.setAttribute('aria-label',name);b.innerHTML=glyph(path);return b
+ }
+ const expand=tool(panel.querySelector('.guideHead'),'Expand chat','M4 10V4H10M14 4H20V10M20 14V20H14M10 20H4V14',()=>{
+  const large=panel.classList.toggle('expanded')
+  expand.setAttribute('aria-pressed',large);expand.title=large?'Restore size':'Expand chat'
+ })
+ const closeBtn=panel.querySelector('[aria-label="Close seat guide"]')
+ expand.after(closeBtn)
+ if(speech){
+  const sound=tool(controls,'Read replies aloud','M3 9H7L12 5V19L7 15H3ZM16 8Q20 12 16 16M19 5Q26 12 19 19',()=>{
+   read=!read;sound.setAttribute('aria-pressed',read);if(!read)speech.cancel()
+  })
+  sound.setAttribute('aria-pressed','false')
+ }
+ const Rec=window.SpeechRecognition||window.webkitSpeechRecognition
+ if(Rec){
+  const mic=tool(form,'Dictate a question','M9 5A3 3 0 0 1 15 5V11A3 3 0 0 1 9 11ZM5 10A7 7 0 0 0 19 10M12 18V22M9 22H15',()=>{
+   if(voice){voice.stop();return}
+   speech?.cancel()
+   const session=voice=new Rec()
+   session.lang=document.documentElement.lang==='hi'?'hi-IN':'en-IN'
+   session.onresult=e=>{if(panel.open&&session===voice){input.value=e.results[0][0].transcript.slice(0,360);input.focus()}}
+   session.onend=()=>{if(session===voice){voice=null;mic.setAttribute('aria-pressed','false')}}
+   session.onerror=e=>{if(panel.open&&e.error!=='aborted')say('Voice input unavailable. Check microphone access or type your question.')}
+   try{session.start();mic.setAttribute('aria-pressed','true')}catch{session.onend()}
+  })
+  mic.className='guideMic';form.querySelector('button').before(mic)
+ }
+ function fixtureCard(parent,x,go,hero=false){
+  const button=action(parent,'',go)
+  button.className='guideMatch'+(hero?' guideHero':'')
+  button.disabled=!x.available
+  button.innerHTML='<img alt=""><span class="guideTag"></span><strong></strong><span class="guideWhen"></span><b></b>'
+  button.querySelector('img').src='/venues/'+encodeURIComponent(x.stadium)+'.webp'
+  button.querySelector('.guideTag').textContent=x.city+'  /  '+(x.available?'ON SALE':'SOLD OUT')
+  button.querySelector('strong').textContent=x.title
+  button.querySelector('.guideWhen').textContent=fixtureTime(x)
+  button.querySelector('b').textContent=x.available?'From '+money(x.price)+'   →':'Sold out'
+  return button
+ }
+
  function modeLabel(){
-  caption.textContent=toggle.disabled?'Local guide · Gemini unavailable':toggle.checked?'Gemini on · Keep personal details private':'Use Gemini AI · Google may use chat text to improve AI'
+  caption.textContent=toggle.disabled?'Local guide':toggle.checked?'Gemini AI · Keep details private':'Gemini AI · Google may use chat to improve AI'
  }
  fetch('/api/assistant').then(r=>r.json()).then(data=>{toggle.disabled=!data.enabled}).catch(()=>{}).finally(modeLabel)
  toggle.onchange=()=>{modeLabel();welcome();input.focus()}
  const chips=labels=>{
   ideas.replaceChildren()
-  for(const label of labels)action(ideas,label,()=>ask(label))
+  const symbols=['M4 5H20V21H4ZM4 10H20M8 3V7M16 3V7','M6 4H18V9Q18 15 12 16Q6 15 6 9ZM6 6H3Q3 12 7 12M18 6H21Q21 12 17 12M12 16V20M8 21H16','M12 21A9 9 0 1 0 12 3A9 9 0 1 0 12 21M9 9Q9 6 12 6Q16 6 15 10L12 13V14M12 17V17.1','M3 6H21V10Q17 12 21 14V18H3V14Q7 12 3 10ZM15 6V9M15 11V13M15 15V18']
+  labels.forEach((label,i)=>{
+   const btn=action(ideas,label,()=>ask(label))
+   if(labels[0]==='Upcoming matches')btn.insertAdjacentHTML('afterbegin',glyph(symbols[i]))
+  })
  }
  function welcome(){
-  history=[]
+  history=[];if(read)speech?.cancel();voice?.abort()
   topic='';lastSearch='';request++;busy=false;prefs={};last=null;fixture=null;choices=[];offset=0;scope=''
   log.replaceChildren();input.value=''
   panel.querySelector('small').textContent=(room?show.title:'Stadium preview')+' · '+S.st.city
-  say('Ask about matches, 3D views, tickets or account help. Try “IPL final for 3 under ₹6,000 total”. Keep passwords and codes private.')
+  const intro=document.createElement('section')
+  intro.className='guideWelcome'
+  intro.innerHTML='<span>MATCHDAY CONCIERGE</span><h2>Find your <em>perfect view.</em></h2><p>Tell me your team, group size and budget.</p>'
+  log.append(intro)
+  const venue=S.st.id
+  api('/events').then(list=>{
+   if(!intro.isConnected||intro!==log.lastElementChild)return
+   const x=list.find(x=>x.id===room)||list.find(x=>x.stadium===venue&&x.available)||list.find(x=>x.available)
+   if(!x)return
+   const card=fixtureCard(intro,x,()=>{if(!busy){say(x.title,true);useMatch(x);ask('Best seats',false)}},true)
+   const hint=document.createElement('div');hint.className='guideIdea'
+   hint.textContent='Try “Find 2 seats together under ₹4,000 total”'
+   intro.append(hint)
+   if(SeatzoDeck.motion())gsap.from(card,{y:10,opacity:.3,duration:.5,clearProps:'transform,opacity'})
+  }).catch(()=>{})
   chips(['Upcoming matches','IPL playoffs','Website help','My tickets'])
  }
  const clear=document.createElement('button')
- clear.textContent='New chat';clear.type='button';clear.onclick=()=>{welcome();input.focus()}
- panel.querySelector('.guideHead button').before(clear)
+ clear.innerHTML=glyph('M12 5V19M5 12H19');clear.title='New chat';clear.setAttribute('aria-label','New chat');clear.type='button';clear.onclick=()=>{welcome();input.focus()}
+ expand.before(clear)
  const close=panel.querySelector('.guideHead button:last-child')
  close.onclick=()=>panel.close()
  launch.onclick=()=>{
@@ -55,7 +124,7 @@
   if(SeatzoDeck.motion())gsap.fromTo(panel,{opacity:.4,y:14},{opacity:1,y:0,duration:.26,clearProps:'opacity,transform'})
  }
  panel.onkeydown=e=>e.stopPropagation()
- panel.onclose=()=>{request++;busy=false;log.querySelector('.pending')?.remove()}
+ panel.onclose=()=>{voice?.abort();if(read)speech?.cancel();request++;busy=false;log.querySelector('.pending')?.remove()}
  form.onsubmit=e=>{e.preventDefault();if(!busy&&input.value.trim()){ask(input.value.trim());input.value=''}}
  const teamNames=['royal challengers bengaluru','chennai super kings','mumbai indians','kolkata knight riders','sunrisers hyderabad','delhi capitals','gujarat titans','rajasthan royals','punjab kings','lucknow super giants']
  const teams=['rcb','csk','mi','kkr','srh','dc','gt','rr','pbks','lsg']
@@ -73,7 +142,7 @@
   const current=choices
   const page=choices.slice(offset,offset+3)
   const card=say(scope+' · '+(offset+1)+'–'+(offset+page.length)+' of '+choices.length)
-  for(const x of page)action(card,x.title+'\n'+fixtureTime(x)+' · '+x.city+'\n'+(x.available?'From '+money(x.price):'Sold out'),()=>{
+  for(const x of page)fixtureCard(card,x,()=>{
    if(busy)return
    say(x.title,true);useMatch(x);ask('Best seats',false)
   })
@@ -144,6 +213,8 @@
    history=[...history,text,data.answer.slice(0,360)].slice(-4)
    topic='';choices=[];lastSearch=''
    const card=say(data.answer)
+   const requested=normalize(text).match(/\b([1-8])\s*(?:people|seats?|tickets?|friends?|log|together)\b|\bfor ([1-8])\b/)
+   if(requested)prefs.n=Number(requested[1]||requested[2])
    const links={
     events:['Browse events',()=>location.assign('/events')],admin:['Admin sign-in',()=>location.assign('/admin')],
     venues:['Change stadium',()=>$('#pick').click()],tickets:['My tickets',()=>tickets()],
@@ -154,9 +225,10 @@
     action(card,label,()=>{panel.close();go()})
    }
    const query=data.action==='seats'&&data.query||'Best seats'
-   for(const x of data.matches)action(card,x.title+'\n'+fixtureTime(x)+' · '+x.city+'\n'+(x.available?'From '+money(x.price)+' · Check seats':'Sold out'),()=>{
+   if(data.matches.length===1&&data.matches[0].available){const match=data.matches[0];const group=document.createElement('div');group.className='guideGroup';group.innerHTML='<label>Group <select aria-label="Group size"></select></label><span></span>';const pick=group.querySelector('select');for(let i=1;i<=Math.min(8,match.available);i++)pick.add(new Option(i,i));pick.value=String(Math.min(match.available,prefs.n||1));const draw=()=>{group.lastChild.textContent='From '+money(match.price*Number(pick.value))+' total'};pick.onchange=()=>{prefs.n=Number(pick.value);draw()};draw();card.append(group)}
+   for(const x of data.matches)fixtureCard(card,x,()=>{
     if(busy)return
-    useMatch(x);ask(query,false)
+    useMatch(x);ask(card.querySelector('select')?query.replace(/\b[1-8]\s*(?:seats?|people|tickets?)\b/i,card.querySelector('select').value+' seats'):query,false)
    })
    if(data.matches.length===1)useMatch(data.matches[0])
    if(data.action==='seats'&&data.matches.length<2){
@@ -299,7 +371,7 @@
     last={s,r,c,price};
     const msg=say((event?'':'Stadium preview · '+shortDate(S.date)+'\n')+why+' · '+s.name+'\nSection '+s.no+' · Row '+(r+1)+' · Seat'+(n>1?'s ':' ')+(c+1)+(n>1?'–'+(c+n):'')+'\n'+money(price*n)+(n>1?' total · '+money(price)+' each':'')+' · Gate '+(1+Math.floor(s.p/5))+'\nAvailable now, not held.'+(n>1?' Select each seat on the map.':''));
     const match=fixture
-    action(msg,'Preview seat '+(c+1)+' →',()=>{
+    action(msg,'Fly to seat '+(c+1)+' →',()=>{
      if(context!==S.ev)return
      panel.close()
      if(match&&match.id!==room){

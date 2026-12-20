@@ -167,7 +167,7 @@ module.exports=({app,Q,find,sections,dims,okDate,signedUser,delivery,withInvento
  const own=e.holds.find(h=>h.owner===actor);
  const ticket=e.tickets.find(t=>t.id===b.ticket);
  const validSeat=k=>{check(typeof k==='string'&&/^(0|[1-9]\d?)-(0|[1-9])-(0|[1-9]\d?)$/.test(k));const [i,r,c]=k.split('-').map(Number);check(i<60&&r<dims(i)[0]&&c<dims(i)[1]);return {i,r,c}};
- const audit=msg=>{e.log.unshift({at:now,msg});e.log.length=Math.min(100,e.log.length)};
+ const audit=msg=>{e.log.unshift({at:now,msg,role:admin?'Admin':staff?'Gate':'Customer'});e.log.length=Math.min(100,e.log.length)};
  const mine=e.tickets.filter(owns);
  const mailReady=!!(process.env.RESEND_API_KEY&&process.env.DEMO_FROM);
  let out={};

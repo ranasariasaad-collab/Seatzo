@@ -236,7 +236,7 @@ function fanHome(){
   const matches=events.filter(fixtureFilter).filter(x=>(!filter.value||x.category===filter.value)&&[x.title,x.venue,x.category,x.city].join(' ').toLowerCase().includes(query.value.trim().toLowerCase()));
   $('#szBudget').onclick=()=>SeatzoDeck.calendar(matches);
   $('#summary').textContent=matches.length+' upcoming · All times in IST';
-  $('#upcoming').innerHTML=matches.map(x=>`<article class="listing"><img class="venueShot" loading="lazy" alt="3D venue preview" src="/venues/${encodeURIComponent(x.stadium)}.webp">${matchBadge(x)}<div class="row spread"><b>${new Date(x.date+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} · ${x.time} IST</b><small>${esc(x.category)}${x.age?' · 18+':''}</small></div><h2>${esc(x.title)}</h2><p>${esc(x.venue)} · ${esc(x.city)}</p><strong>${x.available?'From '+rs(x.price):'Sold out'}</strong><small>${x.available.toLocaleString('en-IN')} seats available</small><div class="row"><a class="btn primary" href="?id=${x.id}">${x.available?'Book tickets':'Join waitlist'}</a><a class="btn" href="/?room=${x.id}">3D preview ↗</a></div></article>`).join('')||'<article class="emptyDates"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2v6m8-6v6M8 15h4"/></svg><div><h2>'+(events.length?'No matches':'No events scheduled yet')+'</h2><p>'+(events.length?'Try another category or search term.':'New events will appear here automatically.')+'</p></div></article>';countdown();window.SeatzoMotion?.watchListings()
+  $('#upcoming').innerHTML=matches.map(x=>`<article class="listing"><img class="venueShot" loading="lazy" alt="3D venue preview" src="/venues/${encodeURIComponent(x.stadium)}.webp">${matchBadge(x)}<div class="row spread"><b>${new Date(x.date+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} · ${x.time} IST</b><small>${esc(x.category)}${x.age?' · 18+':''}</small></div><h2>${esc(x.title)}</h2><p>${esc(x.venue)} · ${esc(x.city)}</p><strong>${x.available?'From '+rs(x.price):'Sold out'}</strong><small>${x.available.toLocaleString('en-IN')} seats available</small><div class="row"><a class="btn primary" href="?id=${x.id}">${x.available?'Book tickets':'Join waitlist'}</a><a class="btn" href="/?room=${x.id}">3D preview ↗</a></div></article>`).join('')||'<article class="emptyDates"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2v6m8-6v6M8 15h4"/></svg><div><h2>'+(events.length?'No matches':'No events scheduled yet')+'</h2><p>'+(events.length?'Try another category or search term.':'New events will appear here automatically.')+'</p></div></article>';MatchTools.listings(matches);countdown();window.SeatzoMotion?.watchListings()
  }
  async function refresh(){
   if(document.hidden||pending)return;
@@ -244,6 +244,7 @@ function fanHome(){
   try{
    const r=await fetch('/api/events');if(!r.ok)throw Error();
    const fresh=await r.json();
+   MatchTools.alerts(fresh);
    if(loaded&&!failed&&JSON.stringify(events)===JSON.stringify(fresh))return;
    loaded=true;failed=false;
     events=fresh;SeatzoDeck.events(events);delete $('#stage').dataset.feature;spotlight(events.find(x=>x.id===featuredId)||events[0]);const value=filter.value;
@@ -595,7 +596,7 @@ function checkout(){
  ${submit('Confirm reservation')}${btn('release','Release seats')}
  <small>Your tickets include a QR code per seat and a downloadable PDF. Extras are listed on the first ticket.</small></article></form>`;
  if(!studio)paymentButtons($('[name=method]'));if(!studio)practiceDone=practiceCheck($('#ticketAddress').parentElement);
- ticketDelivery.mount($('#ticketAddress'));order=h.order;const f=$('[data-form=buy]');f.elements.coupon.oninput=()=>{f.elements.rate.value=0;f.onchange()};f.onchange=()=>{const d=Object.fromEntries(new FormData(f)),extra=(d.food?150:0)+(d.park?100:0),total=d.comp?0:h.prices.reduce((s,p)=>s+Math.round(p*(100-Number(d.rate))/100),0)+extra;$('#saving').textContent=+d.rate?d.rate+'% off seats':'';$('#extras').textContent=rs(extra);$('#total').textContent=rs(total)+(d.method==='Split'?' · ₹'+(total/h.seats.length).toFixed(2)+' each':'')};f.onchange();tick()
+ ticketDelivery.mount($('#ticketAddress'));order=h.order;const f=$('[data-form=buy]');f.elements.coupon.oninput=()=>{f.elements.rate.value=0;f.onchange()};f.onchange=()=>{const d=Object.fromEntries(new FormData(f)),extra=(d.food?150:0)+(d.park?100:0),total=d.comp?0:h.prices.reduce((s,p)=>s+Math.round(p*(100-Number(d.rate))/100),0)+extra;MatchTools.split(f.querySelector('.summaryCard'),total,h.seats.length);$('#saving').textContent=+d.rate?d.rate+'% off seats':'';$('#extras').textContent=rs(extra);$('#total').textContent=rs(total)+(d.method==='Split'?' · ₹'+(total/h.seats.length).toFixed(2)+' each':'')};f.onchange();tick()
 }
 function eventDate(d){return new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}
 function inbox(){
@@ -706,7 +707,7 @@ $('#language').onclick=()=>{localStorage.ssLang=hi?'en':'hi';location.reload()};
 function live(){
  $('#live').innerHTML=[e.notice,e.alert?'Seats released in your waitlisted stand. Check availability.':''].filter(Boolean).map(s=>'<div class="alert">'+esc(s)+'</div>').join('');
  if(!gateMode&&e.own&&tab!=='Checkout')$('#live').innerHTML+=btn('resume','Resume checkout','', 'primary');
- if($('#stats')){const box=$('#stats'),stamp=JSON.stringify([e.records,e.sold,e.held,e.blocked,e.queue,e.log,Math.floor(e.now/30000)]);if(box.stamp!==stamp&&!box.dataset.playing&&!box.contains(document.activeElement)){box.innerHTML=stats();SeatzoOps.dashboard(box,e);box.stamp=stamp;searchRegister()}}
+ if($('#stats')){const box=$('#stats'),stamp=JSON.stringify([e.records,e.sold,e.held,e.blocked,e.queue,e.log,Math.floor(e.now/30000)]);if(box.stamp!==stamp&&!box.dataset.playing&&!box.contains(document.activeElement)){box.innerHTML=stats();SeatzoOps.dashboard(box,e);OpsLab.mount(box,()=>e,id);box.stamp=stamp;searchRegister()}}
  const board=$('#availability');
  if(board){
   const stamp=JSON.stringify([e.sold,e.held,e.blocked,e.stands.map(s=>s.rowPrices)]);
@@ -734,6 +735,11 @@ function render(){
   if(e.archived){$('nav').innerHTML='Archived event · Receipts only';$('.eventTools').replaceChildren()}
  }
  if(tab==='Checkout'&&e.own){checkout();SeatzoUI.checkout($('[data-form=buy]'),studio?null:practiceDone)}else $('#panel').innerHTML=({Book:book,Inbox:inbox,Dashboard:()=>'<div id="stats"></div>',Sheets:sheets,Gate:scanner,Manage:settings}[tab]||book)();
+ if(tab==='Inbox'){
+  const rows=e.mine.slice().reverse()
+  document.querySelectorAll('.ticketCard .stadiumPass').forEach((card,i)=>MatchTools.pass(card,{...rows[i],time:e.time,title:e.title,date:e.date,event:id,venue:e.venue}))
+  if($('#panel .cards'))MatchTools.swipe($('#panel .cards'),'.ticketCard')
+ }
  if(tab==='Inbox')$('#panel').querySelectorAll('[data-pass]').forEach(async slot=>{
   const t=e.mine.find(ticket=>ticket.id===slot.dataset.pass);
   try{

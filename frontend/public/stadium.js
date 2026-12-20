@@ -1082,7 +1082,7 @@ function stadiumLights(rim,disk,a,b){
   return {p,angle}
  });
  function update(time,inside){
-  material.uniforms.strength.value=inside?.72:1;
+  const ignition=Weather.strength(performance.now());material.uniforms.strength.value=(inside?.72:1)*ignition;
   chase.material.size=inside?29:48;
   for(let i=0;i<count;i++){
    const {p,angle}=fixtures[i];
@@ -1109,7 +1109,7 @@ function stadiumLights(rim,disk,a,b){
   for(let i=0;i<rim.length;i++){
    const phase=i*TAU*2/rim.length-time*1.85;
    const source=i%13===6?.72:0;
-   const glow=source+Math.pow(.5+.5*Math.cos(phase),20);
+   const glow=(source+Math.pow(.5+.5*Math.cos(phase),20))*Math.max(0,Math.min(1,ignition*3-i/rim.length*2));
    brightness.setXYZ(i,glow,glow*.74,glow*.34)
   }
   brightness.needsUpdate=true
@@ -1227,7 +1227,7 @@ function frame(stamp){requestAnimationFrame(frame);if(document.hidden)return;
  const view=[glide.x,glide.y,S.mode,venueSeq,S.sec,preview?.r,preview?.c,yaw.x,yaw.y,cv.width,cv.height,cam.fov].join('/');
  const rig=G?.userData.nightRig,now=stamp??performance.now();
  const animateLights=night&&!quietLights.matches;
- const refreshLights=rig&&(rig.group.visible!==night||(animateLights&&now-rig.last>=(cv.clientWidth<700?48:32)));
+ const refreshLights=Weather.tick(now)||rig&&(rig.group.visible!==night||(animateLights&&now-rig.last>=(cv.clientWidth<700?48:32)));
  if(!tw&&!refreshLights&&S.mode==='seat'&&previousView===view)return;
  if(!refreshLights&&S.mode==='orbit'&&!tw&&previousView===view&&orbitStamp===[O.th,O.ph,O.r,hov,night].join('/'))return;
  orbitStamp=[O.th,O.ph,O.r,hov,night].join('/');
@@ -1243,6 +1243,12 @@ function frame(stamp){requestAnimationFrame(frame);if(document.hidden)return;
   rig.group.visible=night;
   if(night){
    rig.last=now;
+   const power=Weather.strength(now)
+   if(power<1||rig.warming){
+    rig.warming=power<1
+    const banks=G.userData.floods
+    banks.forEach(([m,size],i)=>m.material.size=size*(S.mode==='seat'?.62:1)*Math.min(1,Math.max(0,power*2-i/banks.length)))
+   }
    rig.update(animateLights?now*.001:0,S.mode==='seat')
   }
  }
@@ -1675,7 +1681,7 @@ function setLight(value){document.body.classList.remove('sunset');
  sc.fog.color.set(night?0x211831:0x96b1c5);sc.background.set(night?0x050d1d:0xacc6e2);
  data.field.material.color.set(night?0xffffff:0xffffff);
  for(const m of roof)m.material.color.set(night?0xb8aeaf:m.userData.sunColor);
- updateAppearance();previousView=''
+ Weather.lighting(false);updateAppearance();previousView=''
 }
 function updateAppearance(){
  const inside=S.mode==='seat',data=G.userData;

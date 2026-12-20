@@ -78,6 +78,7 @@ module.exports=function({app,Q,signedUser,PROD,A,withInventory,otps,recovery}){
  }));
  recovery.installAdmin({credential,isOwner,ownerDigest,valid,withInventory,sessions});
  app.use('/api/admin',(req,res,next)=>active(req).then(ok=>ok?next():res.status(401).json({error:'Admin sign-in required.'})).catch(next));
+ require('./insight').install({app,Q,A});
  app.get('/admin/reset',noCache,(req,res)=>res.sendFile(path.join(__dirname,'..','frontend','reset.html')));
  app.post('/api/admin/reset',limit,A(async(req,res)=>{
   const {email,password,confirm}=req.body||{};
@@ -102,4 +103,3 @@ module.exports=function({app,Q,signedUser,PROD,A,withInventory,otps,recovery}){
   res.json(orders.map(o=>({...o,seats:JSON.parse(o.seats)})))
  }))
 };
-

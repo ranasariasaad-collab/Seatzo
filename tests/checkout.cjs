@@ -40,7 +40,7 @@ let now=1000,seed=33,timeout=[],created=[],opened=[],released=[],sent=[],attempt
 const noIO=(...args)=>{attempted.push(args);throw Error('IO attempted')};
 const storage=new Proxy({},{get:noIO,set:noIO});
 let panel=new El('div');
-const ctx=vm.createContext({
+const ctx=vm.createContext({ MatchTools:{split(root,total,count){assert.equal(count,2);assert(Number.isFinite(total))}},
  document:{createElement:n=>new El(n)}, Event,FormData:Form, Blob,crypto:{getRandomValues:x=>{x[0]=seed++;return x}},
  Date:{now:()=>now},URL:{createObjectURL:b=>{created.push(b);return 'blob:dummy'},revokeObjectURL:id=>released.push(id)},
  window:{open:(...args)=>opened.push(args)},setTimeout:(fn,ms)=>timeout.push([fn,ms]),localStorage:storage,sessionStorage:storage,fetch:noIO,XMLHttpRequest:noIO,
