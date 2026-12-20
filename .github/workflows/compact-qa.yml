@@ -1,0 +1,23 @@
+name: Compact browser checks
+on:
+  push:
+    branches: [qa/compact-catalog-1005f65]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && npm run build && npm test && node --test tests/reset.cjs
+      - run: npm install --no-save --ignore-scripts playwright@1.56.1
+      - name: Configure disposable test owner in runner copy
+        run: |
+          node -e "const fs=require('fs'),file='backend/admin.js',hash=require('crypto').createHash('sha256').update('owner@example.test').digest('hex');fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace(/const ownerDigest='[a-f0-9]+'/,\"const ownerDigest='\"+hash+\"'\"))"
+      - run: node tests/mobile-qa.cjs
