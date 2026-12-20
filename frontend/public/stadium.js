@@ -1637,7 +1637,7 @@ function grounds({add,mat,lit,box,beam,band,windows,edge,top,depth,H,deck,sill,i
 let night=true,exterior=false,mediaView=false;
 try{night=localStorage.getItem('ss.light')!=='day'}catch{}
 const reduceMotion=()=>document.documentElement.classList.contains('easyRead')||matchMedia('(prefers-reduced-motion: reduce)').matches;
-function setLight(value){document.body.classList.remove('sunset');
+function setLight(value){if(typeof clearSun==='function')clearSun();document.body.classList.remove('sunset');
  night=value;
  if(G&&G.userData.fieldNight!==night){
  const field=G.userData.field;

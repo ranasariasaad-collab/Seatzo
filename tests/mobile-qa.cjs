@@ -8,6 +8,9 @@ server.stdout.once('data',async()=>{
  const email='owner@example.test',password=crypto.randomUUID(),digest=x=>crypto.createHash('sha256').update(x).digest('hex')
  try{
  db.prepare('insert into seatzo_admin_credentials values(?,?)').run(digest(email),require('bcryptjs').hashSync(password,4))
+ const id='a'.repeat(32)
+ const event={id,stadium:'narendra-modi-stadium',title:'Layout check',date:'2031-05-30',time:'19:30',category:'Cricket',published:true,venue:'Narendra Modi Stadium',tickets:[],blocked:[],holds:[],alerts:[],wait:[],prices:{},log:[]}
+ db.prepare('insert into judge_events values(?,1,?,?)').run(id,JSON.stringify(event),Date.now()+1e10)
  const issues=[]
  for(const w of [360,390,1440]){
  const p=await browser.newPage({viewport:{width:w,height:w<600?844:920},isMobile:w<600,hasTouch:w<600})
@@ -53,6 +56,22 @@ server.stdout.once('data',async()=>{
  assert.equal(await p.evaluate(()=>G.userData.nightRig.group.children[0].geometry.attributes.position.count),32)
  await p.click('#li',{timeout:25000});await p.fill('#ae',user.email);await p.fill('#ap',password);await p.click('#go')
  await p.waitForSelector('#mt');await p.click('#profile');await check('account');await p.click('#allTickets');await check('wallet')
+ await p.goto(local+'/?room='+id,{waitUntil:'domcontentloaded'})
+ await p.waitForSelector('header #heat',{timeout:20000})
+ await p.waitForSelector('#mt')
+ await check('event header')
+ const fits=await p.evaluate(()=>{const items=['.homeNav','#heat','#acct'].map(s=>document.querySelector(s).getBoundingClientRect());return items[0].right<=items[1].left+1&&items[1].right<=items[2].left+1&&items[2].right<=innerWidth})
+ if(!fits)issues.push('header '+w)
+ await p.click('#heat')
+ await p.click('#atmosphere')
+ await p.click('#sunClock [data-hour="2"]')
+ assert.equal(await p.getAttribute('#heat','aria-pressed'),'false')
+ await check('sun panel')
+ await p.click('#applyScene')
+ await p.click('#atmosphere')
+ assert.equal(await p.getAttribute('#sunClock [data-hour="2"]','aria-pressed'),'true')
+ await p.click('[data-scene=night]')
+ assert.equal(await p.getAttribute('#sunClock [data-hour="0"]','aria-pressed'),'true')
  await p.close()
  }
  console.log('QA issues',JSON.stringify(issues));assert.equal(issues.length,0)

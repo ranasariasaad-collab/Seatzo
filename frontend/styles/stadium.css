@@ -199,3 +199,30 @@ body #seatGuide .guideWelcome .guideMatch{min-height:clamp(146px,24dvh,192px)}
 body header.top .homeNav a.eventLink {text-decoration:none}
 body header.top .homeNav a.eventLink::after {content:none;display:none}
 body header.top .homeNav a.eventLink:focus-visible {outline:2px solid #eed199;outline-offset:3px}
+
+body header.top.eventHeader {display:flex;justify-content:space-between;align-items:center;gap:8px}
+body header.top.eventHeader #heat,#sunClock button {display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;background:#0c1c30ee;color:#f8e5bf;border:1px solid #465870;border-radius:22px;padding:0 16px;min-height:42px;font-size:14px;font-weight:700;cursor:pointer}
+body header.top.eventHeader #heat[aria-pressed=true],#sunClock button[aria-pressed=true] {background:#eed199;color:#061220;border-color:#eed199}
+body header.top.eventHeader #heat:hover,#sunClock button:hover {border-color:#eed199}
+body header.top.eventHeader .eventLink {gap:3px}
+body #sunClock {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border:0;padding:0;margin:14px 0;min-width:0}
+body #sunClock legend {font-weight:700;color:#eed199;margin-bottom:8px}
+body #sunClock small {grid-column:1/-1;color:#c3d3e6;font-size:12px;line-height:1.5}
+body #sunClock button {padding:0 3px;font-size:13px;white-space:nowrap}
+@media(max-width:820px){
+ body header.top.eventHeader {padding-inline:10px;gap:5px}
+ body header.top.eventHeader .homeNav a.eventLink span {display:none}
+ body header.top.eventHeader .homeNav a.eventLink {text-transform:capitalize}
+ body header.top.eventHeader #heat {min-height:40px;font-size:12px;padding:0 10px}
+}
+@media(max-width:600px){
+ body header.top.eventHeader .brand {width:32px;overflow:hidden;flex:none}
+ body header.top.eventHeader .brand img.szBrand {width:130px;max-width:none;flex:none;height:26px}
+ body header.top.eventHeader #acct {gap:5px}
+ body header.top.eventHeader #acct :is(#mt,#li,#su) {padding-inline:8px;font-size:12px}
+}
+@media(max-width:385px){
+ body header.top.eventHeader .homeNav a.eventLink:before {display:none}
+ body header.top.eventHeader #heat {padding-inline:7px}
+ body header.top.eventHeader #acct #mt {font-size:0;gap:0;min-width:38px}
+}

@@ -505,7 +505,7 @@ seatPanel.onclick=e=>{
 
 function acct(){
  const user=S.user;
- $('#acct').innerHTML=user?'<button id="mt">'+icon('ticket')+'My tickets</button><button id="profile" aria-label="Account menu" aria-controls="profileMenu" aria-expanded="false">'+esc(user.name.trim()[0]?.toUpperCase()||'A')+'</button><div id="profileMenu" hidden></div>':'<button id="li">Log in</button><button class="cta" id="su">Sign up</button>';
+ $('#acct').innerHTML=user?'<button id="mt" aria-label="My tickets">'+icon('ticket')+'My tickets</button><button id="profile" aria-label="Account menu" aria-controls="profileMenu" aria-expanded="false">'+esc(user.name.trim()[0]?.toUpperCase()||'A')+'</button><div id="profileMenu" hidden></div>':'<button id="li">Log in</button><button class="cta" id="su">Sign up</button>';
  if(user){
   const menu=$('#profileMenu');
  const item=(id,symbol,label)=>'<button id="'+id+'">'+icon(symbol)+label+'</button>';
@@ -1023,12 +1023,16 @@ async function tickets(refresh=false){
 })();
 
 // Optional event overlays.
+let sunControls,clearSun
 function eventLayers(){
- const tools=document.createElement('div');
- tools.id='eventLayers';
- tools.innerHTML='<button id="heat">Demand</button><button id="sunClock">Sun</button>';
- document.body.append(tools);
- let heat=false,mode=0;
+ const heatButton=document.createElement('button')
+ heatButton.type='button';heatButton.id='heat';heatButton.textContent='Demand'
+ heatButton.setAttribute('aria-pressed','false')
+ heatButton.title='Show seat demand by stand'
+ $('.chooser').after(heatButton)
+ $('.top').classList.add('eventHeader')
+ $('.eventLink').innerHTML='<span>Back to </span>event'
+ let heat=false,mode=0
  function tint(){
   const used=[...show.sold,...show.held,...show.blocked];
   for(const m of meshes){
@@ -1037,8 +1041,36 @@ function eventLayers(){
   }
   paint();previousView=''
  }
- $('#heat').onclick=async()=>{heat=!heat;mode=0;$('#heat').textContent=heat?'Demand ✓':'Demand';$('#sunClock').textContent='Sun';tint();if(heat){toast('Green = available • Red = full');try{await eventView();tint()}catch{}}};
- $('#sunClock').onclick=()=>{heat=false;$('#heat').textContent='Demand';mode=(mode+1)%4;$('#sunClock').textContent=['Sun','10 am','1 pm','4 pm'][mode];if(mode){if(night)setLight(false);toast('Illustrative • Gold = exposed • Blue = shade')}CameraTours.sunlight([null,10,13,16][mode]);tint()};
+ function syncLayers(){
+  heatButton.setAttribute('aria-pressed',String(heat))
+  document.querySelectorAll('#sunClock [data-hour]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.hour)===mode)))
+  CameraTours.sunlight([null,10,13,16][mode])
+  tint()
+ }
+ clearSun=()=>{if(mode){mode=0;syncLayers()}}
+ heatButton.onclick=async()=>{
+  heat=!heat;mode=0;syncLayers()
+  if(!heat)return
+  toast('Green = available • Red = full')
+  try{await eventView();if(heat)tint()}catch{toast('Showing last known demand')}
+ }
+ sunControls=()=>{
+  const box=document.createElement('fieldset')
+  box.id='sunClock';box.innerHTML='<legend>Sun · IST</legend>'
+  for(const [i,label] of ['Off','10 am','1 pm','4 pm'].entries()){
+   const button=document.createElement('button')
+   button.type='button';button.dataset.hour=String(i);button.textContent=label
+   button.setAttribute('aria-pressed',String(mode===i))
+   button.onclick=()=>{
+    if(i){heat=false;setLight(false)}
+    mode=i;syncLayers()
+   }
+   box.append(button)
+  }
+  const hint=document.createElement('small')
+  hint.textContent='Gold shows sunny stands. Blue shows shade. Approximate view.'
+  box.append(hint);$('#applyScene').before(box)
+ }
  tint()
 }
 const atmosphere=document.createElement('button');
@@ -1049,11 +1081,11 @@ const moodIcons={
  night:'M20.8 14.1A9 9 0 0 1 9.9 3.2a9 9 0 1 0 10.9 10.9ZM17 3v5m-2.5-2.5h5',
  adjust:'M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M11 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M11 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0'
 };
-atmosphere.id='atmosphere';atmosphere.title='Lighting & cameras';atmosphere.setAttribute('aria-label','Stadium lighting');atmosphere.innerHTML=sceneIcon(moodIcons.adjust);
+atmosphere.id='atmosphere';atmosphere.title='Lighting & cameras';atmosphere.setAttribute('aria-label','Lighting & cameras');atmosphere.innerHTML=sceneIcon(moodIcons.adjust);
 $('#rail').append(atmosphere);
 atmosphere.onclick=()=>{
  mod('Lighting & cameras','<div class="moods" role="group" aria-label="Lighting">'+['Day','Sunset','Night'].map(title=>'<button data-scene="'+title.toLowerCase()+'">'+sceneIcon(moodIcons[title.toLowerCase()])+title+'</button>').join('')+'</div><button class="cta" id="applyScene">Done</button>','atmo');
- Weather.controls();if(S.mode==="orbit")CameraTours.controls();
+ sunControls?.();Weather.controls();if(S.mode==="orbit")CameraTours.controls();
  const sync=()=>{
   const light=document.body.classList.contains('sunset')?'sunset':night?'night':'day';
   mc.querySelectorAll('[data-scene]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scene===light));
