@@ -253,3 +253,34 @@ body #decision button:focus-visible {outline:2px solid #e9cb8d;outline-offset:3p
  body.discover #panel .eventSearch {grid-template-columns:auto minmax(0,1fr) clamp(190px,20vw,260px)}
  body.discover #panel #sportFilter {flex:0 0 clamp(190px,20vw,260px)}
 }
+
+/* Compact phone catalog. Easy read keeps the larger controls. */
+@media screen and (max-width:660px) {
+ html:not(.easyRead) body.discover main>#szTools {margin:4px 0 6px auto;font-size:12px;min-height:36px;padding:5px 10px}
+ html:not(.easyRead) body.discover #stage {min-height:0;height:auto;border-radius:16px}
+ html:not(.easyRead) body.discover #stage .spotCopy {padding:15px 14px 12px}
+ html:not(.easyRead) body.discover #stage .spotCopy h1 {font-size:clamp(25px,7.5vw,32px);line-height:1.04;max-width:19ch;margin:6px 0 9px;text-wrap:balance}
+ html:not(.easyRead) body.discover #stage .spotCopy small {font-size:10px;letter-spacing:.12em}
+ html:not(.easyRead) body.discover #stage .spotCopy p {font-size:12px;line-height:1.4;margin:2px 0}
+ html:not(.easyRead) body.discover #stage .gameClock {font-size:12px;margin:6px 0 2px}
+ html:not(.easyRead) body.discover #stage .spotActions {margin-top:12px;gap:7px;flex-wrap:wrap}
+ html:not(.easyRead) body.discover #stage .spotActions a {padding:8px 12px;font-size:12px;min-height:40px}
+ html:not(.easyRead) body.discover #panel .catalogTitle {margin:16px 0 10px;gap:6px}
+ html:not(.easyRead) body.discover #panel h2 {font-size:18px;line-height:1.2}
+ html:not(.easyRead) body.discover #panel .viewSwitch {padding:2px}
+ html:not(.easyRead) body.discover #panel .viewSwitch button {min-height:38px;font-size:12px;padding:6px 10px}
+ html:not(.easyRead) body.discover #panel .eventSearch {padding:0 12px;border-radius:13px;row-gap:0}
+ html:not(.easyRead) body.discover #panel .eventSearch :is(#sportFilter,#searchEvents) {height:44px;min-height:44px;padding-block:5px}
+ html:not(.easyRead) body.discover #panel .fixtureFilters {display:flex;flex-wrap:nowrap;overflow-x:auto;gap:5px;margin:9px 0 15px;padding:2px;scrollbar-width:thin}
+ html:not(.easyRead) body.discover #panel .fixtureFilters button {flex:1 0 auto;padding:5px 8px;min-height:40px;font-size:12px;white-space:nowrap}
+ html:not(.easyRead) body.discover #panel .eventHeading {margin:14px 0 10px;gap:8px}
+ html:not(.easyRead) body.discover #panel :is(#szBudget,#refreshEvents) {padding:7px 11px;min-height:40px;font-size:12px}
+ html:not(.easyRead) body.discover #panel #upcoming {gap:14px}
+ html:not(.easyRead) body.discover #panel #upcoming .listing {padding:13px;border-radius:16px;gap:7px}
+ html:not(.easyRead) body.discover #panel #upcoming .listing img.venueShot {height:clamp(100px,28vw,140px);object-fit:cover;width:calc(100% + 26px);margin:-13px -13px 10px}
+ html:not(.easyRead) body.discover #panel #upcoming .listing .row b {color:#c0d1e5;font-size:12px}
+ html:not(.easyRead) body.discover #panel #upcoming .listing h2 {margin:7px 0 4px}
+ html:not(.easyRead) body.discover #panel #upcoming .listing p {margin:3px 0 8px;font-size:13px}
+ html:not(.easyRead) body.discover #panel #upcoming .listing>strong {padding-top:8px;margin-top:6px;font-size:16px}
+ html:not(.easyRead) body.discover #panel #upcoming .listing :is(button,.btn) {min-height:40px;padding:7px 9px;font-size:12px}
+}
