@@ -34,7 +34,8 @@ else{const f=process.env.DB_FILE||path.join(__dirname,'..','seatsphere.db');let 
   return result
  }
 }
-const init=async()=>{for(const s of[...require('./authenticator').schema,...require('./recovery').schema,...require('./delivery').schema,...require('./plus').schema,
+const phoneEmail=require('./phone-email');
+const init=async()=>{for(const s of[...phoneEmail.schema,...require('./authenticator').schema,...require('./recovery').schema,...require('./delivery').schema,...require('./plus').schema,
  'CREATE TABLE IF NOT EXISTS judge_events(id TEXT PRIMARY KEY,rev INTEGER,data TEXT,expires BIGINT)',
  'CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,name TEXT NOT NULL,email TEXT UNIQUE,phone TEXT UNIQUE,hash TEXT)',
  'CREATE TABLE IF NOT EXISTS seatzo_admin_credentials(id TEXT PRIMARY KEY,password_hash TEXT NOT NULL)',
@@ -93,7 +94,8 @@ const app=express();app.set('trust proxy',1);app.use(express.json({limit:'10kb'}
 const clientId=(process.env.GOOGLE_CLIENT_ID||'').trim();
 const googleClient=/^[\w-]+\.apps\.googleusercontent\.com$/.test(clientId)?new (require('google-auth-library').OAuth2Client)(clientId):null;
 const mobileLogin=(!PROD&&DEV_OTP)||(process.env.SMS_PROVIDER==='twilio'&&['TWILIO_SID','TWILIO_TOKEN','TWILIO_FROM'].every(k=>!!process.env[k]?.trim()));
-app.get('/api/google',A(async(_,s)=>s.set('Cache-Control','no-store').json({clientId:googleClient?clientId:null,mobileLogin,emailRecovery:await recovery.emailReady()})));
+phoneEmail.routes(app);
+app.get('/api/google',A(async(_,s)=>s.set('Cache-Control','no-store').json({clientId:googleClient?clientId:null,mobileLogin:mobileLogin||phoneEmail.enabled(),phoneClient:phoneEmail.enabled()?phoneEmail.clientId:null,emailRecovery:await recovery.emailReady()})));
 app.post('/api/google',A(async(q,s)=>{
  if(!googleClient)return s.status(503).json({error:'Google sign-in is unavailable.'});
  const {credential,password,newPassword,recover}=q.body||{};

@@ -1,6 +1,7 @@
 'use strict'
 const crypto=require('node:crypto')
 const bcrypt=require('bcryptjs')
+const phoneEmail=require('./phone-email')
 const schema=[
  'CREATE TABLE IF NOT EXISTS recovery_sender (id INTEGER PRIMARY KEY, seen BIGINT)',
  'CREATE TABLE IF NOT EXISTS reset_codes (id TEXT PRIMARY KEY, uid TEXT, stamp TEXT, nonce TEXT, created BIGINT, tries INTEGER, pending INTEGER)',
@@ -28,7 +29,7 @@ function setup({app,Q,A,auth,SECRET,sessionTag,mobileLogin,sendSms,normPhone,ses
  const fail=res=>res.status(400).json({error:'Invalid or expired code. Check the latest message or request a new code.'})
  const slow=res=>res.status(429).json({error:'Too many requests. Wait before trying again.'})
  const member=(req,res,next)=>['tickets','link'].includes(req.body?.channel)?auth(req,res,next):next()
- for(const step of ['send','verify','reset'])app.post('/api/recovery/'+step,member,A(async(req,res)=>{
+ for(const step of ['send','verify','reset','phone'])app.post('/api/recovery/'+step,member,A(async(req,res)=>{
   res.set('Cache-Control','no-store')
   const {channel,contact,otp,password}=req.body||{}
   const tickets=channel==='tickets',link=channel==='link',email=channel==='email'||tickets
@@ -37,6 +38,24 @@ function setup({app,Q,A,auth,SECRET,sessionTag,mobileLogin,sendSms,normPhone,ses
   if(!dest||email&&(dest.length>254||!/^[a-z0-9._%+\-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(dest)))return res.status(400).json({error:'Check your email or mobile number.'})
   if(tickets&&!(await Q('SELECT id FROM users WHERE id=? AND email=?',[req.u.id,dest])).length)return fail(res)
   const id=mac((tickets||link?'':'v2:')+channel+':'+dest+':'+(req.u?.id||''))
+  if(step==='phone'){
+   if(email||!phoneEmail.enabled())return res.status(503).json({error:'Mobile verification is unavailable. Use email.'})
+   if(!await limit('phone-ip:'+req.ip,15,900000)||!await limit('phone-dest:'+dest,5,900000))return slow(res)
+   const [user]=await Q('SELECT * FROM users WHERE '+(link?'id':'phone')+'=?',[link?req.u.id:dest])
+   const denied=()=>res.status(400).json({error:'Unable to verify that number. Use the same linked number or recover by email.'})
+   if(link&&(!user||user.phone||!user.hash||typeof password!=='string'||!await bcrypt.compare(password,user.hash)))return res.status(403).json({error:'Check your Seatzo password and linked number.'})
+   try{
+    if(!await phoneEmail.verify(Q,req.body.phoneToken,dest)||!user)return denied()
+   }catch{return res.status(503).json({error:'Phone.Email could not verify the number. Try again later.'})}
+   if(link){
+    const [saved]=await Q('UPDATE users SET phone=? WHERE id=? AND phone IS NULL AND hash=? RETURNING id',[dest,user.id,user.hash])
+    return saved?res.json({phone:dest}):denied()
+   }
+   if(!user.email)return denied()
+   const resetToken=crypto.randomBytes(32).toString('hex')
+   await Q('INSERT INTO reset_codes(id,uid,stamp,nonce,created,tries,pending) VALUES(?,?,?,?,?,0,-1) ON CONFLICT(id) DO UPDATE SET uid=excluded.uid,stamp=excluded.stamp,nonce=excluded.nonce,created=excluded.created,tries=0,pending=-1',[id,user.id,sessionTag(user),mac(resetToken),Date.now()])
+   return res.json({resetToken})
+  }
   if(step==='send'){
    if(email?!await emailReady():!mobileLogin)return res.status(503).json({error:email?'Email delivery is offline. Use Google recovery.':'SMS delivery is offline. Use email or Google.'})
    if(!await limit('ip:'+req.ip,12,900000)||!await limit('dest:'+dest,5,3600000))return slow(res)

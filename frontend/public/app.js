@@ -653,6 +653,31 @@ async function authenticatorForm(login,done,email=''){
   }catch(e){error.textContent=e.message}finally{submit.disabled=false}
  }
 }
+function phoneVerification(clientId){
+ return new Promise((resolve,reject)=>{
+  const state=crypto.randomUUID().replaceAll('-','');
+  const callback=location.origin+'/phone/return/'+state;
+  const target=new URL('https://www.phone.email/auth/log-in');
+  target.searchParams.set('client_id',clientId);target.searchParams.set('redirect_url',callback);
+  const bus=new BroadcastChannel('seatzo-'+state);
+  const popup=window.open('about:blank','_blank','popup,width=460,height=680');
+  if(!popup){bus.close();reject(Error('Allow the Phone.Email popup and try again.'));return}
+  popup.opener=null;
+  const close=()=>{clearInterval(timer);bus.close()};
+  const deadline=Date.now()+300000;
+  const timer=setInterval(()=>{
+   if(popup.closed||Date.now()>deadline||!document.querySelector('#contact')){
+    close();reject(Error('Verification closed. Please retry.'))
+   }
+  },1000);
+  bus.onmessage=event=>{
+   if(event.origin!==location.origin)return;
+   bus.postMessage('received');close();
+   if(event.data)resolve(event.data);else reject(Error('Phone verification was cancelled.'))
+  };
+  popup.location.replace(target.href)
+ })
+}
 async function recoveryForm(channel,done,initial=''){
  const token=++authRequest,link=channel==='link',email=channel==='email';
  mod(link?'Link mobile number':'Forgot password?', '<p class="muted" id="resetHint">Checking delivery options…</p><form id="authForm"><p id="er" role="alert"></p><button type="button" id="backLogin">'+(link?'Close':'Back to login')+'</button></form>','auth');
@@ -684,6 +709,11 @@ async function recoveryForm(channel,done,initial=''){
  if(link)passwordSwitch($('#currentPass'));
  const contact=$('#contact');if(email)contact.value=initial;else{contact.placeholder='+91 98765 43210';contact.inputMode='tel'}
  const submit=document.createElement('button');submit.className='cta';submit.textContent='Send code';error.after(submit);
+ const hosted=!email&&config.phoneClient;
+ if(hosted){
+  hint.textContent+=' Verify the same Indian number in the Phone.Email window.';
+  submit.textContent='Verify via Phone.Email';
+ }
  let step='send',resetToken;
  form.onsubmit=async e=>{
   e.preventDefault();if(submit.disabled)return;
@@ -696,7 +726,14 @@ async function recoveryForm(channel,done,initial=''){
     body.resetToken=resetToken;body.password=$('#newPass').value;
     if(body.password!==$('#confirmPass').value)throw Error('Passwords do not match.')
    }
-   const result=await api('/recovery/'+step,{method:'POST',body});
+   const hostedStep=hosted&&step==='send';
+   if(hostedStep){
+    if(!/^(?:[+]91)?[6-9][0-9]{9}$/.test(body.contact.replace(/[ ()-]/g,'')))throw Error('Enter a 10-digit Indian mobile number.');
+    body.phoneToken=await phoneVerification(hosted);
+    if(!active())return
+   }
+   const result=await api('/recovery/'+(hostedStep?'phone':step),{method:'POST',body});
+   if(hostedStep)step='verify';
    if(!active())return;
    if(step==='send'){
     step='verify';
