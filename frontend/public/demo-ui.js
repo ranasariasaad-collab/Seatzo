@@ -411,6 +411,13 @@ async function home(){
  }
  for(const button of sections)button.onclick=()=>showSection(button);
  workspaceNav('.opLinks button');
+ const reset=document.createElement('button');
+ reset.type='button';
+ reset.style.color='#ffb4a7';
+ reset.title='Open owner verification. Events will be kept.';
+ reset.innerHTML='<svg class="workspaceIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>Delete all data';
+ reset.onclick=()=>location.assign('/admin/reset');
+ $('.opLinks').append(reset);
  window.SeatzoMotion?.dashboard();
  showSection(sections[0]);SeatzoOps.report(audit,api,filterLibrary)
 }
