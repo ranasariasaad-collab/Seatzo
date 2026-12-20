@@ -185,3 +185,11 @@ body #seatGuide .guideHead small{font-weight:500}
 body #seatGuide .guideHead strong{display:block;line-height:1.25}
 @media(max-width:370px){body #seatGuide .ideas svg{display:none}}
 @media(max-height:715px){#seatGuide .guideIdea{display:none}}
+body #seatGuide form input:focus-visible{outline:none;box-shadow:none}
+body #seatGuide form:focus-within{box-shadow:0 0 0 1px #edc784,0 5px 22px #edc78412}
+body #seatGuide .ideas button:last-child:nth-child(odd){grid-column:1/-1}
+body #seatGuide .guideWelcome h2 em{margin-left:.07em}
+body #seatGuide [role=log]>.reply:has(.guideMatch){max-width:100%}
+body #seatGuide .guideGroup select{margin-left:6px}
+body #seatGuide .guideWelcome .guideMatch{min-height:clamp(146px,24dvh,192px)}
+@media(max-height:670px){body #seatGuide .guideWelcome .guideMatch{min-height:128px}}
