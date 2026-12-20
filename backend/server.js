@@ -34,7 +34,7 @@ else{const f=process.env.DB_FILE||path.join(__dirname,'..','seatsphere.db');let 
   return result
  }
 }
-const init=async()=>{for(const s of[...require('./recovery').schema,...require('./delivery').schema,...require('./plus').schema,
+const init=async()=>{for(const s of[...require('./authenticator').schema,...require('./recovery').schema,...require('./delivery').schema,...require('./plus').schema,
  'CREATE TABLE IF NOT EXISTS judge_events(id TEXT PRIMARY KEY,rev INTEGER,data TEXT,expires BIGINT)',
  'CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,name TEXT NOT NULL,email TEXT UNIQUE,phone TEXT UNIQUE,hash TEXT)',
  'CREATE TABLE IF NOT EXISTS seatzo_admin_credentials(id TEXT PRIMARY KEY,password_hash TEXT NOT NULL)',
@@ -165,6 +165,7 @@ async function sendSms(to,body){
  if(process.env.SMS_PROVIDER==='twilio'){const r=await fetch(`https://api.twilio.com/2010-04-01/Accounts/${process.env.TWILIO_SID}/Messages.json`,{method:'POST',signal:AbortSignal.timeout(10000),headers:{Authorization:'Basic '+Buffer.from(process.env.TWILIO_SID+':'+process.env.TWILIO_TOKEN).toString('base64'),'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({To:to,From:process.env.TWILIO_FROM,Body:body})});if(!r.ok)throw new Error('SMS provider error '+r.status);return true}
  if(!PROD&&DEV_OTP)return false;throw new Error('SMS provider not configured')}
 const recovery=require('./recovery').setup({app,Q,A,auth,SECRET,sessionTag,mobileLogin:mobileLogin&&process.env.SMS_PROVIDER==='twilio',sendSms,normPhone,sess});
+require('./authenticator').setup({app,Q,A,auth,SECRET,sessionTag,sess,recovery});
 app.post('/api/otp/send',A(async(q,s)=>{
  if(!mobileLogin)return s.status(503).json({error:'Mobile sign-in is unavailable. Please use email instead.'});
  const phone=normPhone(q.body&&q.body.phone);if(!phone)return s.status(400).json({error:'Enter a valid mobile number'});

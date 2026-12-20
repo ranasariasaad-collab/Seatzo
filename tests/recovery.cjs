@@ -19,6 +19,24 @@ test('customer recovery preserves ownership, limits guesses and consumes codes o
  const email='member@example.org',password='initial password',next='updated password'
  const account=await api('signup',{email,password,name:'Member'})
  const auth={Authorization:'Bearer '+account.token}
+ const app=(action,body={},h=auth)=>api('authenticator',{action,...body},h)
+ assert.equal((await app('status',{},{})).status,401)
+ assert.equal((await app('start',{password:'incorrect'})).status,403)
+ const pair=await app('start',{password})
+ assert.equal(pair.status,200)
+ assert.ok(pair.image.startsWith('data:image/png'))
+ const {TOTP,Secret}=require('otpauth')
+ const generator=new TOTP({secret:Secret.fromBase32(pair.key)})
+ const appLogin=otp=>app('login',{email,otp},{})
+ const past=generator.generate({timestamp:Date.now()-30000})
+ assert.equal((await appLogin(past)).status,400)
+ assert.equal((await app('confirm',{otp:past})).active,true)
+ assert.equal((await appLogin(past)).status,400)
+ assert.equal((await app('start',{password})).status,409)
+ const current=generator.generate()
+ const concurrent=await Promise.all([appLogin(current),appLogin(current)])
+ assert.deepEqual(concurrent.map(r=>r.status).sort(),[200,400])
+ assert.equal(concurrent.find(r=>r.status===200).user.email,email)
  const request={channel:'email',contact:email},send=(body,h)=>api('recovery/send',body,h),verify=(body,h)=>api('recovery/verify',body,h)
  assert.equal((await send(request)).status,503)
  const key=crypto.randomUUID()
@@ -41,6 +59,8 @@ test('customer recovery preserves ownership, limits guesses and consumes codes o
  const session=await api('login',{email,password:next})
  assert.equal(session.status,200)
  const headers={Authorization:'Bearer '+session.token}
+ assert.equal((await app('status',{},headers)).active,false)
+ assert.equal((await appLogin(generator.generate({timestamp:Date.now()+30000}))).status,400)
  const link={channel:'link',contact:'9876543210',password:next}
  assert.equal((await send(link)).status,401)
  const sms=()=>require('node:events').once(child,'message',{signal:AbortSignal.timeout(5000)}).then(([value])=>value)

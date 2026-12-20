@@ -80,7 +80,7 @@ function setup({app,Q,A,auth,recovery,signedUser,googleClient,clientId,BASE,find
   if(req.body.action==='stop')await Q('DELETE FROM mail_sender WHERE id=1');
   const [sender]=await Q('SELECT seen,quota FROM mail_sender WHERE id=1');
   const counts=await Q('SELECT state,COUNT(*) AS n FROM ticket_outbox WHERE created>? GROUP BY state',[Date.now()-ttl]);
-  res.json({sender,counts:Object.fromEntries(counts.map(r=>[r.state,+r.n]))})
+  res.json({sender,emailRecovery:await recovery.emailReady(),counts:Object.fromEntries(counts.map(r=>[r.state,+r.n]))})
  }));
  app.post('/api/ticket-dispatch',A(async(req,res)=>{
   res.set('Cache-Control','no-store');

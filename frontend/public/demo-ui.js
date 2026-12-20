@@ -264,10 +264,10 @@ function fanHome(){
 
 async function senderSettings(){
  const host=$('#senderSettings');
- const {sender,counts}=await ownerRequest('delivery');
+ const {sender,counts,emailRecovery}=await ownerRequest('delivery');
  const recent=sender&&+sender.quota>0&&+sender.seen>Date.now()-900000;
  host.innerHTML=`<div class="row spread"><h2>Ticket email</h2><b>${recent?'Connected':sender?'Awaiting sender or quota':'PDF downloads only'}</b></div><p>${counts.pending||0} queued · ${counts.sent||0} sent in 48 hours ${recent?' · '+sender.quota+' recipients remaining at last check':''}</p>
- <p>Connect Gmail to send password reset codes and ticket PDFs. The private script checks every minute. Replace older scripts to enable codes. Each booking goes to the verified address with a QR ticket PDF. Pending requests expire after 48 hours.</p>
+ <p><b>Gmail OTP · ${emailRecovery?'Ready':'Offline'}</b></p><p>Connect Gmail to send password reset codes and ticket PDFs. The private script checks every minute. Replace older scripts to enable codes. Each booking goes to the verified address with a QR ticket PDF. Pending requests expire after 48 hours.</p>
  <div class="row">${btn('senderConnect',sender?'Replace sender':'Connect Gmail','','primary')}${btn('senderRefresh','Refresh')}${sender?btn('senderOff','Disconnect'):''}</div>`
 }
 // A native modal supplies focus containment and Escape support. Only the

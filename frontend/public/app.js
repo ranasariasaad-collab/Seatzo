@@ -510,13 +510,14 @@ function acct(){
  const item=(id,symbol,label)=>'<button id="'+id+'">'+icon(symbol)+label+'</button>';
  const initials=user.name.trim().split(/\s+/).slice(0,2).map(part=>Array.from(part)[0]).join('').toUpperCase();
  menu.innerHTML='<div class="member"><span aria-hidden="true">'+esc(initials||'A')+'</span><div><strong>'+esc(user.name)+'</strong><small>'+esc(user.email||user.phone||'')+'</small></div></div>'+
- item('myProfile','people','My profile')+(!user.phone?item('linkMobile','phone','Link mobile number'):'')+item('allTickets','ticket','My tickets')+
+ item('myProfile','people','My profile')+(user.email?item('authApp','phone','Google Authenticator'):'')+(!user.phone&&googleConfig&&mobileAvailable?item('linkMobile','phone','Link mobile number'):'')+item('allTickets','ticket','My tickets')+
  item('myEvents','calendar','My events & saved tickets')+
  '<div class="exploreLabel">Stadium</div>'+
  (room?'':item('findVenue','search','Find a stadium'))+
  item('standGuide','list','Stand guide & prices')+item('vipMenu','crown','VIP suites')+
  item('toggleMode','sun','Switch day / night')+item('lo','right','Log out');
  $('#myProfile').onclick=()=>SeatzoUI.profile(user,mod,api,eventRequest,esc,tickets);
+ if($('#authApp'))$('#authApp').onclick=()=>authenticatorForm(false);
  if($('#linkMobile'))$('#linkMobile').onclick=()=>recoveryForm('link');
  $('#allTickets').onclick=tickets;
  $('#myEvents').onclick=()=>location.href='/events';
@@ -541,11 +542,12 @@ function acct(){
 }
 document.addEventListener('click',e=>{if($('#profileMenu')&&!e.target.closest('#profile')&&(!e.target.closest('#profileMenu')||e.target.closest('button'))){$('#profileMenu').hidden=true;$('#profile').setAttribute('aria-expanded','false')}});
 async function me(){const ref=new URLSearchParams(location.search).get('booking');if(T)try{S.user=(await api('/me')).user}catch(err){if(/log in first/i.test(err.message)){localStorage.removeItem('t');T=null}else toast('Could not verify your session. Reload to retry.')}acct();if(ref&&/^BK[A-Z0-9]+$/.test(ref)){const open=async()=>{try{const b=(await api('/bookings')).find(b=>b.id===ref);if(b)ticket(b);else toast('No active reservation on this account.')}catch(err){toast(err.message)}};if(S.user)open();else authForm('login',open)}}
-let identityScript,googleConfig;
+let identityScript,googleConfig,mobileAvailable=false;
 async function googleButton(token,done,startReset=false){
  const active=()=>token===authRequest&&!!$('#authForm');
  try{
   const {clientId,mobileLogin}=await (googleConfig??=api('/google').catch(e=>{googleConfig=null;throw e}));
+  mobileAvailable=mobileLogin;
   if(active()&&mobileLogin&&$('#so'))$('#so').hidden=false;
   if(!clientId||!active())return;
   if(!identityScript)identityScript=new Promise((resolve,reject)=>{
@@ -624,6 +626,49 @@ function passwordSwitch(input){
  }
 }
 let authRequest=0;
+async function authenticatorForm(login,done,email=''){
+ const token=++authRequest;
+ mod('Google Authenticator','<p id="resetHint" class="muted">Checking setup…</p><form id="authForm"><div class="resetFields"></div><p id="er" role="alert"></p><button class="cta" hidden></button><button type="button" id="backLogin">'+(login?'Back to login':'Close')+'</button></form>','auth');
+ const form=$('#authForm'),fields=form.querySelector('.resetFields'),hint=$('#resetHint'),error=$('#er'),submit=form.querySelector('.cta');
+ const current=()=>form.isConnected&&token===authRequest;
+ const request=body=>api('/authenticator',{method:'POST',body});
+ const digits='<label>Authenticator code<input id="appCode" inputmode="numeric" autocomplete="one-time-code" required pattern="[0-9]{6}" maxlength="6" placeholder="6 digits"></label>';
+ $('#backLogin').onclick=()=>login?authForm('login',done):dismiss();
+ let action='login';
+ if(login){
+  hint.textContent='Enter the current Seatzo code from your app. To set it up first, log in by password or Google and open your account menu.';
+  fields.innerHTML='<label>Account email<input id="appEmail" type="email" required autocomplete="username"></label>'+digits;
+  $('#appEmail').value=email;submit.textContent='Sign in'
+ }else{
+  try{
+   const state=await request({action:'status'});
+   if(!current())return;
+   action=state.active?'remove':'start';
+   hint.textContent=state.active?'Authenticator sign-in is on. To disconnect this app, enter your Seatzo password.':'Use app codes instead of your password to sign in. Confirm your Seatzo password to pair your phone. Resetting your password disconnects the app.';
+   fields.innerHTML='<label>Seatzo password<input id="appPassword" type="password" required autocomplete="current-password"></label>';
+   passwordSwitch($('#appPassword'));submit.textContent=state.active?'Disconnect Authenticator':'Pair my phone'
+  }catch(e){hint.textContent=e.message;return}
+ }
+ submit.hidden=false;
+ form.onsubmit=async event=>{
+  event.preventDefault();if(submit.disabled)return;
+  error.textContent='';submit.disabled=true;
+  try{
+   const result=await request({action,email:$('#appEmail')?.value.trim(),password:$('#appPassword')?.value,otp:$('#appCode')?.value});
+   if(!current())return;
+   if(action==='start'){
+    action='confirm';
+    hint.textContent='In Google Authenticator, tap + and scan this QR. On the same phone, enter the setup key instead. Keep both private. Finish within 10 minutes.';
+    fields.innerHTML='<img class="pairQR" alt="Private Authenticator setup QR"><details><summary>Show setup key</summary><code></code></details>'+digits;
+    fields.querySelector('img').src=result.image;fields.querySelector('code').textContent=result.key;
+    submit.textContent='Verify and enable';return
+   }
+   if(login){
+    T=result.token;try{localStorage.setItem('t',T)}catch{}S.user=result.user;acct();dismiss();if(done)done()
+   }else{dismiss();toast(result.active?'Authenticator enabled. Use the next code to sign in.':'Authenticator disconnected')}
+  }catch(e){error.textContent=e.message}finally{submit.disabled=false}
+ }
+}
 async function recoveryForm(channel,done,initial=''){
  const token=++authRequest,link=channel==='link',email=channel==='email';
  mod(link?'Link mobile number':'Forgot password?', '<p class="muted" id="resetHint">Checking delivery options…</p><form id="authForm"><p id="er" role="alert"></p><button type="button" id="backLogin">'+(link?'Close':'Back to login')+'</button></form>','auth');
@@ -638,6 +683,7 @@ async function recoveryForm(channel,done,initial=''){
   const choices=document.createElement('div');choices.className='resetChoices';
   choices.innerHTML='<button type="button" aria-pressed="'+email+'">Email code</button><button type="button" aria-pressed="'+!email+'">SMS code</button>';
   choices.firstChild.onclick=()=>recoveryForm('email',done,initial);
+  if(!mobileLogin)choices.remove();
   choices.lastChild.onclick=()=>recoveryForm('sms',done,initial);
   hint.before(choices);
   if(config.clientId){
@@ -699,6 +745,8 @@ function authForm(mode,done,mobile=false,phone='',hint='',startReset=false){
  '<p class="muted">'+(mobile?(phone?'Check messages for '+esc(phone):'We’ll send a verification code by SMS, if available.'):login?'Use your Seatzo password or continue with Google.':'Choose seats and keep your tickets together.')+'</p><form id="authForm">'+(mobile?mobileFields:emailFields)+'<p id="er" role="alert"></p><button class="cta" id="go">'+(mobile?(phone?'Verify code':'Send code'):login?'Log in':'Sign up')+icon('right')+'</button></form><div class="authLinks">'+(login&&!mobile?'<div>New here? '+link('sw','Sign up')+'</div>':'')+(mobile?(phone?link('rs','Resend code'):'')+link('emailLink','Use email instead'):'<a hidden id="so" href="#so">'+icon('phone')+'Use mobile number</a>')+'</div>','auth');
  if(login&&!mobile){
   const forgot=document.createElement('button');forgot.id='forgotPassword';forgot.type='button';forgot.className='resetLink';forgot.textContent='Forgot password?';
+  const useApp=document.createElement('button');useApp.className='resetLink';useApp.type='button';useApp.id='useApp';useApp.textContent='Use Google Authenticator';
+  useApp.onclick=()=>authenticatorForm(true,done,$('#ae').value.trim());$('#go').after(useApp);
   forgot.onclick=()=>recoveryForm('email',done,$('#ae').value.trim());$('#er').before(forgot)
  }
  const hero=document.createElement('div');hero.className='story';
