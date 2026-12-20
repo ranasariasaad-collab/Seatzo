@@ -656,9 +656,7 @@ async function authenticatorForm(login,done,email=''){
 function phoneVerification(clientId){
  return new Promise((resolve,reject)=>{
   const state=crypto.randomUUID().replaceAll('-','');
-  const callback=location.origin+'/phone/return/'+state;
-  const target=new URL('https://www.phone.email/auth/log-in');
-  target.searchParams.set('client_id',clientId);target.searchParams.set('redirect_url',callback);
+  const target=new URL('/phone/verify/'+state,location.origin);
   const bus=new BroadcastChannel('seatzo-'+state);
   const popup=window.open('about:blank','_blank','popup,width=460,height=680');
   if(!popup){bus.close();reject(Error('Allow the Phone.Email popup and try again.'));return}

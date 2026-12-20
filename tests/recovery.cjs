@@ -6,8 +6,8 @@ test('customer recovery preserves ownership, limits guesses and consumes codes o
  const dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'seatzo-test-'))
  const port=47000+crypto.randomInt(1000),dbFile=path.join(dir,'test.db')
  const mock=path.join(dir,'sms.cjs')
- fs.writeFileSync(mock,"global.fetch=async (url,opts)=>{if(url==='https://eapi.phone.email/getuser'&&opts.body.get('client_id')==='local-only')return {ok:true,json:async()=>({status:200,country_code:'+91',phone_no:'9876543210'})};if(!url.startsWith('https://api.twilio.com/'))throw Error();process.send(opts.body.get('Body').slice(0,6));return {ok:true}}")
- const child=spawn(process.execPath,['-r',mock,require.resolve('../backend/server')],{stdio:['ignore','ignore','inherit','ipc'],env:{...process.env,JWT_SECRET:crypto.randomUUID(),DATABASE_URL:'',DB_FILE:dbFile,PORT:String(port),NODE_ENV:'production',PHONE_EMAIL_CLIENT_ID:'local-only',PHONE_EMAIL_FREE_UNTIL:'2099-01-01',SMS_PROVIDER:'twilio',TWILIO_SID:'test',TWILIO_TOKEN:'test',TWILIO_FROM:'test'}})
+ fs.writeFileSync(mock,"global.fetch=async (url,opts)=>{if(url.startsWith('https://user.phone.email/user_'))return {ok:true,headers:{get:()=>new Date().toUTCString()},json:async()=>({client_id:'12345678',user_country_code:'+91',user_phone_number:'9876543210'})};if(!url.startsWith('https://api.twilio.com/'))throw Error();process.send(opts.body.get('Body').slice(0,6));return {ok:true}}")
+ const child=spawn(process.execPath,['-r',mock,require.resolve('../backend/server')],{stdio:['ignore','ignore','inherit','ipc'],env:{...process.env,JWT_SECRET:crypto.randomUUID(),DATABASE_URL:'',DB_FILE:dbFile,PORT:String(port),NODE_ENV:'production',PHONE_EMAIL_CLIENT_ID:'12345678',PHONE_EMAIL_FREE_UNTIL:'2099-01-01',SMS_PROVIDER:'twilio',TWILIO_SID:'test',TWILIO_TOKEN:'test',TWILIO_FROM:'test'}})
  let db
  t.after(async()=>{db?.close();if(child.exitCode===null){const stop=require('events').once(child,'exit');child.kill();await stop}fs.rmSync(dir,{recursive:true,force:true})})
  const api=async(route,body,headers={})=>{
@@ -105,14 +105,14 @@ test('customer recovery preserves ownership, limits guesses and consumes codes o
  const mobileAccount=await api('login',{email,password:'final password'})
  const access={Authorization:'Bearer '+mobileAccount.token}
  const checkPhone=(info,h)=>api('recovery/phone',info,h)
- assert.equal((await checkPhone({...mobile,contact:'9999999999',phoneToken:'wrong-number'})).status,400)
- assert.equal((await checkPhone({...mobile,phoneToken:'sample-one'})).status,200)
- assert.equal((await checkPhone({...mobile,phoneToken:'sample-one'})).status,400)
+ assert.equal((await checkPhone({...mobile,contact:'9999999999',phoneToken:'https://user.phone.email/user_wrong-number.json'})).status,400)
+ assert.equal((await checkPhone({...mobile,phoneToken:'https://user.phone.email/user_sample-one.json'})).status,200)
+ assert.equal((await checkPhone({...mobile,phoneToken:'https://user.phone.email/user_sample-one.json'})).status,400)
  db.exec('UPDATE users SET phone=NULL')
- const enroll={...link,password:'final password',phoneToken:'sample-two'}
+ const enroll={...link,password:'final password',phoneToken:'https://user.phone.email/user_sample-two.json'}
  assert.equal((await checkPhone(enroll)).status,401)
  assert.equal((await checkPhone(enroll,access)).phone,'+919876543210')
- const proofSMS=await checkPhone({...mobile,phoneToken:'new-sample'})
+ const proofSMS=await checkPhone({...mobile,phoneToken:'https://user.phone.email/user_new-sample.json'})
  assert.equal((await finish({...mobile,resetToken:proofSMS.resetToken,password:'another test password'})).status,200)
  assert.equal((await finish({...mobile,resetToken:proofSMS.resetToken,password:'another test password'})).status,400)
  db.exec('DELETE FROM reset_codes')
