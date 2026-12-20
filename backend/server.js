@@ -155,7 +155,7 @@ app.post('/api/signup',A(async(q,s)=>{const{name,email,password}=q.body||{};
  const em=email.toLowerCase();if((await Q('SELECT id FROM users WHERE email=?',[em])).length)return s.status(409).json({error:'This email is already registered'});
  const u={id:newId(),name:String(name).trim().slice(0,60),email:em,hash:await bcrypt.hash(String(password),10)};await Q('INSERT INTO users(id,name,email,hash) VALUES(?,?,?,?)',[u.id,u.name,em,u.hash]);s.json(sess(u))}));
 app.post('/api/login',A(async(q,s)=>{const{email,password}=q.body||{},[u]=await Q('SELECT * FROM users WHERE email=?',[String(email||'').trim().toLowerCase()]);
- if(!u||!u.hash||!(await bcrypt.compare(String(password||''),u.hash)))return s.status(401).json({error:'Check your email and Seatzo password. If you joined with Google, continue with Google or set a Seatzo password.'});s.json(sess(u))}));
+ if(!u||!u.hash||!(await bcrypt.compare(String(password||''),u.hash)))return s.status(401).json({error:'Email or password didn’t match. Use Forgot password? to set a Seatzo password.'});s.json(sess(u))}));
 // ---------- Mobile number + OTP ----------
 // Production SMS: SMS_PROVIDER=twilio + TWILIO_SID, TWILIO_TOKEN, TWILIO_FROM (India: DLT-registered sender/template, e.g. MSG91 – swap the fetch below).
 // Local testing: OTP is printed in the console and returned to the page (automatic when not in production).
