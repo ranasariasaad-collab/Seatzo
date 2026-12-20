@@ -426,6 +426,7 @@ const busy=()=>new Set([...e.held,...e.blocked,...e.sold]);
 // Public booking view. Reuse the existing seat picker and reservation actions.
 let fanTier=0,fanSort='section',fanAssist=false;
 function fanBanner(){
+ window.SeatzoCinema?.arrive(e.stadium);
  if(/^[a-z0-9-]+$/.test(e.stadium))$('#stage').style.setProperty('--matchArt','url("/venues/'+e.stadium+'.webp")');
  const link='/?room='+encodeURIComponent(id);
  $('#stage').innerHTML='<div class="eventIntro"><small>'+esc(e.category)+(e.age?' · 18+':'')+'</small><h1>'+esc(e.title)+'</h1><p>'+eventDate(e.date)+' &nbsp;·&nbsp; '+esc(e.time)+' IST</p><p>'+esc(e.venue)+'</p></div><div class="eventTools">'+btn('fav',localStorage['fav'+id]?'★ Saved':'☆ Save')+btn('share','Share')+'<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/search?q='+encodeURIComponent(e.venue+' weather forecast '+e.date)+'">Weather ↗</a><a class="btn primary" href="'+link+'">Explore in 3D ↗</a></div>';
@@ -547,6 +548,7 @@ function grid(i){
  f.onchange=ev=>{
   const items=new FormData(f).getAll('seat');
   if(items.length>8){ev.target.checked=false;return note('Choose up to eight seats.')}
+  if(ev.target.checked)window.SeatzoCinema?.ripple(ev.target.value,f);
   const total=items.reduce((v,k)=>v+s.rowPrices[+k.split('-')[1]],0);
   f.querySelector('b').textContent=items.length?items.length+' seat'+(items.length>1?'s':'')+' · '+rs(total):'Select seats';
   f.querySelector('button').disabled=!items.length
@@ -707,7 +709,7 @@ $('#language').onclick=()=>{localStorage.ssLang=hi?'en':'hi';location.reload()};
 function live(){
  $('#live').innerHTML=[e.notice,e.alert?'Seats released in your waitlisted stand. Check availability.':''].filter(Boolean).map(s=>'<div class="alert">'+esc(s)+'</div>').join('');
  if(!gateMode&&e.own&&tab!=='Checkout')$('#live').innerHTML+=btn('resume','Resume checkout','', 'primary');
- if($('#stats')){const box=$('#stats'),stamp=JSON.stringify([e.records,e.sold,e.held,e.blocked,e.queue,e.log,Math.floor(e.now/30000)]);if(box.stamp!==stamp&&!box.dataset.playing&&!box.contains(document.activeElement)){box.innerHTML=stats();SeatzoOps.dashboard(box,e);OpsLab.mount(box,()=>e,id);box.stamp=stamp;searchRegister()}}
+ if($('#stats')){const box=$('#stats'),stamp=JSON.stringify([e.records,e.sold,e.held,e.blocked,e.queue,e.log,Math.floor(e.now/30000)]);if(box.stamp!==stamp&&!box.dataset.playing&&!box.contains(document.activeElement)){box.innerHTML=stats();SeatzoOps.dashboard(box,e);OpsLab.mount(box,()=>e,id);window.SeatzoCinema?.dashboard(box,e);box.stamp=stamp;searchRegister()}}
  const board=$('#availability');
  if(board){
   const stamp=JSON.stringify([e.sold,e.held,e.blocked,e.stands.map(s=>s.rowPrices)]);

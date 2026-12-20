@@ -42,7 +42,7 @@ window.SeatzoOps=(()=>{
    const hit=conflict(x,day)
    if(hit)return message.textContent='This slot belongs to '+hit.title
    if(!await confirmAction('Move match?',x.title,'Move match',{rows:[['Current date',x.date],['New date',day+' · '+x.time+' IST']]}))return
-   try{await api('move',{id:x.id,previous:x.date+'T'+x.time,date:day});location.reload()}catch(err){message.textContent=err.message}
+   try{await api('move',{id:x.id,previous:x.date+'T'+x.time,date:day});await window.SeatzoCinema?.move(picker.querySelector('[aria-pressed=true]'),[...week.children].find(b=>b.dataset.date===day));location.reload()}catch(err){message.textContent=err.message}
   }
   function draw(){
    if(!date.value)return
@@ -50,8 +50,10 @@ window.SeatzoOps=(()=>{
    for(let i=0;i<7;i++){
     const day=new Date(Date.parse(date.value+'T00:00Z')+i*86400000).toISOString().slice(0,10)
     const b=document.createElement('button');b.textContent=day.slice(5)+' · '+events.filter(x=>x.date===day).length+' fixtures'
-    b.onclick=()=>move(day);b.ondragover=e=>e.preventDefault()
-    b.ondrop=e=>{e.preventDefault();if(selected&&e.dataTransfer.getData('text/plain')===selected.id)move(day)}
+    b.dataset.date=day
+    b.onclick=()=>move(day);b.ondragover=e=>{e.preventDefault();b.classList.add('szHoverDay')}
+    b.ondragleave=()=>b.classList.remove('szHoverDay')
+    b.ondrop=e=>{b.classList.remove('szHoverDay');e.preventDefault();if(selected&&e.dataTransfer.getData('text/plain')===selected.id)move(day)}
     week.append(b)
    }
   }
@@ -60,7 +62,8 @@ window.SeatzoOps=(()=>{
    b.textContent=x.date+' · '+x.time+' · '+x.title+(x.locked?' · Locked':'')
    b.disabled=x.locked;b.draggable=!x.locked
    b.onclick=()=>{selected=x;message.textContent='Selected '+x.title;for(const el of picker.children)el.setAttribute('aria-pressed',el===b)}
-   b.ondragstart=e=>{b.click();e.dataTransfer.setData('text/plain',x.id)}
+   b.ondragend=()=>{b.style.opacity='';week.querySelectorAll('.szHoverDay').forEach(el=>el.classList.remove('szHoverDay'))}
+   b.ondragstart=e=>{b.click();b.style.opacity='.55';e.dataTransfer.setData('text/plain',x.id)}
    picker.append(b)
    actions.push(['Manage · '+x.title,()=>location.assign('/admin?id='+encodeURIComponent(x.id))])
   }

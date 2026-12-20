@@ -17,7 +17,7 @@
   if(mine)log.querySelector('.guideWelcome')?.remove()
   if(!mine&&read)queueMicrotask(()=>{
    if(!panel.open||!read||el.classList.contains('pending')||!el.isConnected)return
-   const line=new SpeechSynthesisUtterance(text);line.lang='en-IN';speech.speak(line)
+   const line=new SpeechSynthesisUtterance(text);line.lang='en-IN';line.onboundary=()=>SeatzoCinema.voice(panel);line.onstart=line.onboundary;speech.speak(line)
   })
   while(log.children.length>30)log.firstChild.remove();
   log.scrollTop=log.scrollHeight;return el
@@ -57,7 +57,8 @@
    speech?.cancel()
    const session=voice=new Rec()
    session.lang=document.documentElement.lang==='hi'?'hi-IN':'en-IN'
-   session.onresult=e=>{if(panel.open&&session===voice){input.value=e.results[0][0].transcript.slice(0,360);input.focus()}}
+   session.onsoundstart=session.onspeechstart=()=>SeatzoCinema.voice(panel)
+   session.onresult=e=>{SeatzoCinema.voice(panel);if(panel.open&&session===voice){input.value=e.results[0][0].transcript.slice(0,360);input.focus()}}
    session.onend=()=>{if(session===voice){voice=null;mic.setAttribute('aria-pressed','false')}}
    session.onerror=e=>{if(panel.open&&e.error!=='aborted')say('Voice input unavailable. Check microphone access or type your question.')}
    try{session.start();mic.setAttribute('aria-pressed','true')}catch{session.onend()}
@@ -74,6 +75,7 @@
   button.querySelector('strong').textContent=x.title
   button.querySelector('.guideWhen').textContent=fixtureTime(x)
   button.querySelector('b').textContent=x.available?'From '+money(x.price)+'   →':'Sold out'
+  SeatzoCinema.unfold(button)
   return button
  }
 
@@ -212,7 +214,7 @@
    if(id!==request||!panel.open)return
    history=[...history,text,data.answer.slice(0,360)].slice(-4)
    topic='';choices=[];lastSearch=''
-   const card=say(data.answer)
+   const card=say(data.answer);SeatzoCinema.stream(card,log)
    const requested=normalize(text).match(/\b([1-8])\s*(?:people|seats?|tickets?|friends?|log|together)\b|\bfor ([1-8])\b/)
    if(requested)prefs.n=Number(requested[1]||requested[2])
    const links={

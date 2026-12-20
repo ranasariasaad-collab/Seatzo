@@ -453,7 +453,7 @@ function build(st){
  const fascia=mat(id==='milan'||id==='bengaluru'||id==='delhi'?0xb6242d:cover==='weave'?0xb39555:0x515c65);
  const concrete=mat(0xa8a6a1),metal=mat(0x929ba1),dark=mat(0x202832),white=mat(0xe4e6e6),light=lit(0xfff9df),gold=mat(0xd8aa57);
  const sign=(label,bg,ink)=>lit(0xffffff,tex(1024,80,x=>{x.fillStyle=bg;x.fillRect(0,0,1024,80);x.fillStyle=ink;x.font='bold 46px Arial';x.textAlign='center';x.fillText(label,512,56,945)}));
- G.userData.fieldNight=night;const field=G.userData.field=add(new THREE.PlaneGeometry(a*2,b*2),lit(0xffffff,turf(cr)),V(0,.05,0));field.rotation.x=-Math.PI/2;field.renderOrder=-5;
+ G.userData.fieldNight=night;const field=G.userData.field=add(new THREE.PlaneGeometry(a*2,b*2),lit(0xffffff,turf(cr)),V(0,.05,0));field.rotation.x=-Math.PI/2;field.renderOrder=-5;CameraTours.field(field.material);
 
  const ribbon=sign('SEATZO     /     '+st.city.toUpperCase()+'     •     MATCH DAY','#072447','#ffe1a4');
  ribbon.map.wrapS=THREE.RepeatWrapping;G.userData.ribbon=ribbon.map;
@@ -1215,6 +1215,7 @@ glide.init()
 function frame(stamp){requestAnimationFrame(frame);if(document.hidden)return;
  if(!$('#modal').hidden&&!tw&&!$('#modal').classList.contains('atmo'))return;
 
+ if(CameraTours.frame())return;
  advanceEntrance(stamp??performance.now());
  if(tourTime!==null){
   if(S.mode!=='orbit')setTour(false);
@@ -1681,7 +1682,7 @@ function setLight(value){document.body.classList.remove('sunset');
  sc.fog.color.set(night?0x211831:0x96b1c5);sc.background.set(night?0x050d1d:0xacc6e2);
  data.field.material.color.set(night?0xffffff:0xffffff);
  for(const m of roof)m.material.color.set(night?0xb8aeaf:m.userData.sunColor);
- Weather.lighting(false);updateAppearance();previousView=''
+ Weather.lighting(false);CameraTours.sunlight();updateAppearance();previousView=''
 }
 function updateAppearance(){
  const inside=S.mode==='seat',data=G.userData;

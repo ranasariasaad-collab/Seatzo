@@ -235,3 +235,5 @@ body #decision button:focus-visible {outline:2px solid #e9cb8d;outline-offset:3p
 .scanBox .gateGuest dl div {background:#071523;padding:10px;border-radius:12px}
 .scanBox .gateGuest :is(dt,small,p) {color:#c3d7ed;font-size:14px}
 .scanBox .gateGuest dd {margin:0;color:#fff;font-size:22px;font-weight:800}
+
+@import "./cinema.css";

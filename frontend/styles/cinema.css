@@ -1,0 +1,28 @@
+.szCamera {
+ @apply tw:fixed tw:inset-0 tw:overflow-hidden tw:pointer-events-none;
+ z-index:9990;
+}
+.szCamera canvas {position:absolute;inset:0;width:100%;height:100%;background:radial-gradient(ellipse,#102740,#020812 75%)}
+.szCamera>div { @apply tw:flex tw:items-center tw:gap-3 tw:absolute tw:rounded-full;
+ top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#071423f5;border:1px solid #d6b47866;color:#ffdda2;padding:6px 6px 6px 20px;width:max-content;max-width:94vw;font-size:14px }
+.szCamera button,.szTilt { @apply tw:rounded-full tw:font-bold tw:pointer-events-auto; background:#f5d38e;color:#081627;padding:10px 18px;min-height:44px }
+.szFlight {position:fixed;pointer-events:none;z-index:9999;border-radius:16px;object-fit:cover;background:#112840;color:#ffda93;overflow:hidden}
+div.szFlight{padding:12px;border:1px solid #e4bd7a}
+body button.szHoverDay {background:#f0d299!important;color:#091a29!important;transform:translateY(-4px)}
+.inlineCode,.qrPass {position:relative}
+.szBeam {position:absolute;left:3%;width:94%;height:2px;background:#ffbd41;box-shadow:0 0 9px #f5cd69;pointer-events:none}
+.stadiumPass .szTilt {display:none}
+@media(pointer:coarse) and (prefers-reduced-motion:no-preference){
+ html:not(.easyRead) .stadiumPass .szTilt {display:block;margin:8px auto;padding:6px 14px;font-size:13px}
+ .stadiumPass .szTilt[aria-pressed=true]{background:#0d2239;color:#f6d58d}
+}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.easyRead) :is(nav,header,.opLinks) button:hover {background-image:radial-gradient(ellipse at var(--szX,50%) 100%,#ffda883d,transparent 76%);backdrop-filter:blur(12px)}
+ .passBanner {position:relative;isolation:isolate}
+ html:not(.easyRead) .passBanner:after {content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at var(--foilX,10%) 25%,#ffdf9438,transparent 52%);mix-blend-mode:screen}
+ html:not(.easyRead) #seatGuide .pending:after {content:"";display:inline-block;margin-left:14px;width:5px;height:5px;border-radius:50%;background:#efc784;box-shadow:-8px 0 #efc784,8px 0 #efc784;animation:szThinking .7s ease-in-out alternate infinite}
+ #seatGuide .guideHead i{border-radius:50%;background:radial-gradient(circle at 40% 30%,#f5d48e66,#72532a33)}
+}
+@keyframes szThinking {to{opacity:.34;transform:translateY(-3px)}}
+@media print {.szTilt,.szBeam {display:none!important}}
+

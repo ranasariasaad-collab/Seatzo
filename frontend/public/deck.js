@@ -37,6 +37,7 @@ window.SeatzoDeck=(()=>{
  function ticketFlight(){
   const card=one('.stadiumPass,.pass')
   if(!motion()||!card||document.hidden)return
+  window.SeatzoCinema?.print(card)
   stopFlight?.()
   const fallback=()=>gsap.from(card,{opacity:.65,y:9,duration:.3,clearProps:'opacity,transform'})
   if(!window.THREE)return fallback()

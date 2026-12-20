@@ -354,7 +354,7 @@ $('#nextSeat').onclick=()=>stepSeat(1);
 $('#quickSelect').onclick=()=>{
  const id=preview.r+'-'+preview.c;
  if(!S.taken.has(id)&&S.sel.size<8){S.sel.add(id);previewOnly=false}
- wideView(false);drawSeats();
+ wideView(false);drawSeats();if(S.sel.has(id))SeatzoCinema.ripple(id);
  seatPanel.querySelector('.current')?.closest('.seatBand')?.scrollIntoView({block:'center'})
 };
 // Compare the two aisle ends along the curved seating row.
@@ -499,7 +499,7 @@ seatPanel.onclick=e=>{
  if(b.dataset.remove){S.sel.delete(b.dataset.remove);drawSeats();return}
  const id=b.dataset.id;if(!id)return;
  if(!previewOnly){if(S.taken.has(id))return;if(S.sel.has(id))S.sel.delete(id);else{if(S.sel.size>=8)return toast('Choose up to 8 seats.');S.sel.add(id)}}
- const [r,c]=id.split('-').map(Number);focusSeat(S.sec,r,c,reduceMotion()?.01:.48);drawSeats();
+ const [r,c]=id.split('-').map(Number);focusSeat(S.sec,r,c,reduceMotion()?.01:.48);drawSeats();if(S.sel.has(id))SeatzoCinema.ripple(id);
  if(e.detail===0)seatPanel.querySelector('[data-id="'+id+'"]')?.focus()
 };
 
@@ -660,7 +660,7 @@ function phoneVerification(clientId){
   const target=new URL('/phone/verify/'+state,location.origin);
   const bus=new BroadcastChannel('seatzo-'+state);
   const popup=window.open('about:blank','_blank','popup,width=460,height=680');
-  if(!popup){bus.close();reject(Error('Allow the Phone.Email popup and try again.'));return}
+  if(!popup){bus.close();reject(Error('Allow the phone verification popup and try again.'));return}
   popup.opener=null;
   const close=()=>{clearInterval(timer);bus.close()};
   const deadline=Date.now()+300000;
@@ -678,8 +678,8 @@ function phoneVerification(clientId){
  })
 }
 async function recoveryForm(channel,done,initial=''){
- const token=++authRequest,link=channel==='link',email=channel==='email';
- mod(link?'Link mobile number':'Forgot password?', '<p class="muted" id="resetHint">Checking delivery options…</p><form id="authForm"><p id="er" role="alert"></p><button type="button" id="backLogin">'+(link?'Close':'Back to login')+'</button></form>','auth');
+ const token=++authRequest,signin=channel==='signin',link=channel==='link',email=channel==='email';
+ mod(link?'Link mobile number':signin?'Sign in by phone':'Forgot password?', '<p class="muted" id="resetHint">Checking delivery options…</p><form id="authForm"><p id="er" role="alert"></p><button type="button" id="backLogin">'+(link?'Close':'Back to login')+'</button></form>','auth');
  const form=$('#authForm'),hint=$('#resetHint'),back=$('#backLogin'),error=$('#er');
  const active=()=>token===authRequest&&form.isConnected;
  back.onclick=()=>link?dismiss():authForm('login',done);
@@ -687,7 +687,7 @@ async function recoveryForm(channel,done,initial=''){
  try{config=await api('/google')}catch(e){error.textContent=e.message;return}
  if(!active())return;
  const {emailRecovery,mobileLogin}=config;
- if(!link){
+ if(!link&&!signin){
   const choices=document.createElement('div');choices.className='resetChoices';
   choices.innerHTML='<button type="button" aria-pressed="'+email+'">Email code</button><button type="button" aria-pressed="'+!email+'">SMS code</button>';
   choices.firstChild.onclick=()=>recoveryForm('email',done,initial);
@@ -700,18 +700,18 @@ async function recoveryForm(channel,done,initial=''){
   hint.textContent=(email?'Email delivery':'SMS delivery')+' is offline. '+(link?'Linking requires SMS verification.':'Return to login and continue with Google.');
   return
  }
- hint.textContent=link?'Verify your Seatzo password and mobile number to keep all tickets on this account.':email?'Use the email you booked with.':'Use the verified mobile number linked to your Seatzo account.';
+ hint.textContent=link?'Verify your mobile number to sign in by phone. Link within 10 minutes of signing in.':email?'Use the email you booked with.':'Use the verified mobile number linked to your Seatzo account.';
  const fields=document.createElement('div');fields.className='resetFields';
  fields.innerHTML=email?'<label>Account email<input id="contact" type="email" required autocomplete="email"></label>':'<label>Mobile number<input id="contact" type="tel" required autocomplete="tel" placeholder="+91"></label>';
- if(link)fields.insertAdjacentHTML('beforeend','<label>Seatzo password<input id="currentPass" type="password" required autocomplete="current-password"></label>');
+
  error.before(fields);
- if(link)passwordSwitch($('#currentPass'));
+
  const contact=$('#contact');if(email)contact.value=initial;else{contact.placeholder='+91 98765 43210';contact.inputMode='tel'}
  const submit=document.createElement('button');submit.className='cta';submit.textContent='Send code';error.after(submit);
  const hosted=!email&&config.phoneClient;
  if(hosted){
-  hint.textContent+=' Verify the same Indian number in the Phone.Email window.';
-  submit.textContent='Verify via Phone.Email';
+  hint.textContent+=' Confirm that number in the verification window.';
+  submit.textContent='Verify phone number';
  }
  let step='send',resetToken;
  form.onsubmit=async e=>{
@@ -719,7 +719,7 @@ async function recoveryForm(channel,done,initial=''){
   error.textContent='';submit.disabled=true;
   const body={channel,contact:contact.value.trim()};
   try{
-   if(step==='send'&&link)body.password=$('#currentPass').value;
+   if(signin&&!hosted)throw Error('Phone sign-in is currently unavailable.');
    if(step==='verify')body.otp=$('#resetCode').value;
    if(step==='reset'){
     body.resetToken=resetToken;body.password=$('#newPass').value;
@@ -744,6 +744,10 @@ async function recoveryForm(channel,done,initial=''){
     const retry=document.createElement('button');retry.type='button';retry.className='resetLink';retry.textContent='Change details or request another code';
     retry.onclick=()=>recoveryForm(channel,done,body.contact);back.before(retry);
     $('#resetCode').focus();return
+   }
+   if(signin){
+    T=result.token;try{localStorage.setItem('t',T)}catch{}
+    S.user=result.user;acct();dismiss();done?.();return
    }
    if(link){S.user.phone=result.phone;acct();dismiss();toast('Mobile number verified');return}
    if(step==='verify'){
@@ -778,6 +782,20 @@ function authForm(mode,done,mobile=false,phone='',hint=''){
  const action=(id,fn)=>{const a=$(id);if(a)a.onclick=e=>{e.preventDefault();fn()}};
 
  action('#reveal',()=>{const p=$('#ap');p.type=p.type==='text'?'password':'text';$('#reveal').setAttribute('aria-pressed',String(p.type==='text'));$('#reveal').setAttribute('aria-label',p.type==='text'?'Hide password':'Show password')});
+ if(login&&!mobile){
+  const form=$('#authForm')
+  api('/google').then(config=>{
+   if(!form.isConnected||token!==authRequest||!config.mobileLogin)return
+   const b=document.createElement('button')
+   b.type='button';b.className='resetLink';b.id='phoneLogin';b.textContent='Sign in by phone'
+   b.onclick=()=>config.phoneClient?recoveryForm('signin',done):authForm(mode,done,true)
+   form.after(b)
+  }).catch(()=>{})
+ }
+ if(mobile){
+  const back=document.createElement('button');back.type='button';back.className='resetLink';back.textContent='Back to login'
+  back.onclick=()=>authForm('login',done);$('#authForm').after(back)
+ }
  const send=async number=>{
  const j=await api('/otp/send',{method:'POST',body:{phone:number}});
  if(token===authRequest&&$('#authForm'))authForm(mode,done,true,j.phone,j.devOtp?'Test code '+j.devOtp+' · No SMS sent.':'This code expires in 5 minutes.')
@@ -1000,7 +1018,7 @@ async function tickets(refresh=false){
     reveal()
    })
   }}
- }else await pickStadium(S.list.find(x=>x.id===q)||S.list[0]);frame();SeatzoExplore.init();seenPoll=true}
+ }else await pickStadium(S.list.find(x=>x.id===q)||S.list[0]);frame();SeatzoExplore.init();seenPoll=true;if(!inPicker)CameraTours.init()}
  catch(e){$('#loading').hidden=true;toast(e.message);console.error(e)}
 })();
 
@@ -1020,7 +1038,7 @@ function eventLayers(){
   paint();previousView=''
  }
  $('#heat').onclick=async()=>{heat=!heat;mode=0;$('#heat').textContent=heat?'Demand ✓':'Demand';$('#sunClock').textContent='Sun';tint();if(heat){toast('Green = available • Red = full');try{await eventView();tint()}catch{}}};
- $('#sunClock').onclick=()=>{heat=false;$('#heat').textContent='Demand';mode=(mode+1)%4;$('#sunClock').textContent=['Sun','10 am','1 pm','4 pm'][mode];if(mode){if(night)setLight(false);toast('Illustrative • Gold = exposed • Blue = shade')}tint()};
+ $('#sunClock').onclick=()=>{heat=false;$('#heat').textContent='Demand';mode=(mode+1)%4;$('#sunClock').textContent=['Sun','10 am','1 pm','4 pm'][mode];if(mode){if(night)setLight(false);toast('Illustrative • Gold = exposed • Blue = shade')}CameraTours.sunlight([null,10,13,16][mode]);tint()};
  tint()
 }
 const atmosphere=document.createElement('button');
@@ -1031,11 +1049,11 @@ const moodIcons={
  night:'M20.8 14.1A9 9 0 0 1 9.9 3.2a9 9 0 1 0 10.9 10.9ZM17 3v5m-2.5-2.5h5',
  adjust:'M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M11 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M11 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0'
 };
-atmosphere.id='atmosphere';atmosphere.title='Stadium lighting';atmosphere.setAttribute('aria-label','Stadium lighting');atmosphere.innerHTML=sceneIcon(moodIcons.adjust);
+atmosphere.id='atmosphere';atmosphere.title='Lighting & cameras';atmosphere.setAttribute('aria-label','Stadium lighting');atmosphere.innerHTML=sceneIcon(moodIcons.adjust);
 $('#rail').append(atmosphere);
 atmosphere.onclick=()=>{
- mod('Stadium lighting','<div class="moods" role="group" aria-label="Lighting">'+['Day','Sunset','Night'].map(title=>'<button data-scene="'+title.toLowerCase()+'">'+sceneIcon(moodIcons[title.toLowerCase()])+title+'</button>').join('')+'</div><button class="cta" id="applyScene">Done</button>','atmo');
- Weather.controls();
+ mod('Lighting & cameras','<div class="moods" role="group" aria-label="Lighting">'+['Day','Sunset','Night'].map(title=>'<button data-scene="'+title.toLowerCase()+'">'+sceneIcon(moodIcons[title.toLowerCase()])+title+'</button>').join('')+'</div><button class="cta" id="applyScene">Done</button>','atmo');
+ Weather.controls();if(S.mode==="orbit")CameraTours.controls();
  const sync=()=>{
   const light=document.body.classList.contains('sunset')?'sunset':night?'night':'day';
   mc.querySelectorAll('[data-scene]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scene===light));

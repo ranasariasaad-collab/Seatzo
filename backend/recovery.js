@@ -38,24 +38,27 @@ function setup({app,Q,A,auth,SECRET,sessionTag,mobileLogin,sendSms,normPhone,ses
   res.set('Cache-Control','no-store')
   const {channel,contact,otp,password}=req.body||{}
   const tickets=channel==='tickets',link=channel==='link',email=channel==='email'||tickets
-  if(!['email','sms','link','tickets'].includes(channel)||typeof contact!=='string')return res.sendStatus(400)
+  const signIn=channel==='signin'&&step==='phone'
+  if(typeof contact!=='string'||(!signIn&&!['email','sms','link','tickets'].includes(channel)))return res.sendStatus(400)
   const dest=email?contact.trim().toLowerCase():normPhone(contact)
   if(!dest||email&&(dest.length>254||!/^[a-z0-9._%+\-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(dest)))return res.status(400).json({error:'Check your email or mobile number.'})
   if(tickets&&!(await Q('SELECT id FROM users WHERE id=? AND email=?',[req.u.id,dest])).length)return fail(res)
   const id=mac((tickets||link?'':'v2:')+channel+':'+dest+':'+(req.u?.id||''))
+  if(link&&(!req.u.iat||Date.now()-req.u.iat*1000>600000))return res.status(403).json({error:'Sign in again before linking a new number. Link it within 10 minutes.'})
   if(step==='phone'){
    if(email||!phoneEmail.enabled())return res.status(503).json({error:'Mobile verification is unavailable. Use email.'})
    if(!await limit('phone-ip:'+req.ip,15,900000)||!await limit('phone-dest:'+dest,5,900000))return slow(res)
    const [user]=await Q('SELECT * FROM users WHERE '+(link?'id':'phone')+'=?',[link?req.u.id:dest])
-   const denied=()=>res.status(400).json({error:'Unable to verify that number. Use the same linked number or recover by email.'})
-   if(link&&(!user||user.phone||!user.hash||typeof password!=='string'||!await bcrypt.compare(password,user.hash)))return res.status(403).json({error:'Check your Seatzo password and linked number.'})
+   const denied=()=>res.status(400).json({error:'Unable to verify this number. Use the mobile number linked to your account.'})
+   if(link&&(!user||user.phone))return res.status(403).json({error:'This account already has a linked number.'})
    try{
     if(!await phoneEmail.verify(Q,req.body.phoneToken,dest)||!user)return denied()
-   }catch{return res.status(503).json({error:'Phone.Email could not verify the number. Try again later.'})}
+   }catch{return res.status(503).json({error:'Mobile verification failed. Try again later.'})}
    if(link){
-    const [saved]=await Q('UPDATE users SET phone=? WHERE id=? AND phone IS NULL AND hash=? RETURNING id',[dest,user.id,user.hash])
+    const [saved]=await Q("UPDATE users SET phone=? WHERE id=? AND phone IS NULL AND COALESCE(hash,'')=COALESCE(?, '') RETURNING id",[dest,user.id,user.hash])
     return saved?res.json({phone:dest}):denied()
    }
+   if(signIn)return res.json(sess(user))
    if(!user.email)return denied()
    const resetToken=crypto.randomBytes(32).toString('hex')
    await Q('INSERT INTO reset_codes(id,uid,stamp,nonce,created,tries,pending) VALUES(?,?,?,?,?,0,-1) ON CONFLICT(id) DO UPDATE SET uid=excluded.uid,stamp=excluded.stamp,nonce=excluded.nonce,created=excluded.created,tries=0,pending=-1',[id,user.id,sessionTag(user),mac(resetToken),Date.now()])
@@ -66,7 +69,7 @@ function setup({app,Q,A,auth,SECRET,sessionTag,mobileLogin,sendSms,normPhone,ses
    if(!await limit('ip:'+req.ip,12,900000)||!await limit('dest:'+dest,5,3600000))return slow(res)
    const [u]=await Q('SELECT * FROM users WHERE '+(link?'id':email?'email':'phone')+'=?',[link?req.u.id:dest])
    if(link){
-    if(!u||u.phone||!u.hash||typeof password!=='string'||!await bcrypt.compare(password,u.hash))return res.status(403).json({error:'Check your Seatzo password. Google users must set one first.'})
+    if(!u||u.phone)return res.status(403).json({error:'This account already has a linked number.'})
     if((await Q('SELECT id FROM users WHERE phone=?',[dest])).length)return res.status(409).json({error:'This number cannot be linked. Use the account already linked to it.'})
    }
    const nonce=crypto.randomBytes(24).toString('hex'),now=Date.now()
@@ -111,7 +114,7 @@ function setup({app,Q,A,auth,SECRET,sessionTag,mobileLogin,sendSms,normPhone,ses
    return res.json({verified:true})
   }
   if(link){
-   const [ok]=await Q('UPDATE users SET phone=? WHERE id=? AND phone IS NULL AND hash=? RETURNING id',[dest,req.u.id,user.hash])
+   const [ok]=await Q("UPDATE users SET phone=? WHERE id=? AND phone IS NULL AND COALESCE(hash,'')=COALESCE(?, '') RETURNING id",[dest,req.u.id,user.hash])
    return ok?res.json({phone:dest}):fail(res)
   }
   const hash=await bcrypt.hash(password,10)

@@ -89,7 +89,7 @@ test('customer recovery preserves ownership, limits guesses and consumes codes o
  assert.equal((await api('tickets/delivery',undefined,headers)).sent,2)
  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM bookings').get().n,1)
  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM seats').get().n,2)
- const link={channel:'link',contact:'9876543210',password:next}
+ const link={channel:'link',contact:'9876543210'}
  assert.equal((await send(link)).status,401)
  const sms=()=>require('node:events').once(child,'message',{signal:AbortSignal.timeout(5000)}).then(([value])=>value)
  const first=sms()
@@ -109,9 +109,16 @@ test('customer recovery preserves ownership, limits guesses and consumes codes o
  assert.equal((await checkPhone({...mobile,phoneToken:'https://user.phone.email/user_sample-one.json'})).status,200)
  assert.equal((await checkPhone({...mobile,phoneToken:'https://user.phone.email/user_sample-one.json'})).status,400)
  db.exec('UPDATE users SET phone=NULL')
- const enroll={...link,password:'final password',phoneToken:'https://user.phone.email/user_sample-two.json'}
+ const enroll={...link,phoneToken:'https://user.phone.email/user_sample-two.json'}
  assert.equal((await checkPhone(enroll)).status,401)
  assert.equal((await checkPhone(enroll,access)).phone,'+919876543210')
+ const loginPhone={channel:'signin',contact:link.contact,phoneToken:'https://user.phone.email/user_sign-in.json'}
+ const byPhone=await checkPhone(loginPhone)
+ assert.equal(byPhone.user.email,email)
+ assert.ok(byPhone.token)
+ db.exec('DELETE FROM reset_limits')
+ assert.equal((await checkPhone(loginPhone)).status,400)
+ assert.equal(db.prepare('SELECT COUNT(*) AS n FROM users').get().n,1)
  const proofSMS=await checkPhone({...mobile,phoneToken:'https://user.phone.email/user_new-sample.json'})
  assert.equal((await finish({...mobile,resetToken:proofSMS.resetToken,password:'another test password'})).status,200)
  assert.equal((await finish({...mobile,resetToken:proofSMS.resetToken,password:'another test password'})).status,400)

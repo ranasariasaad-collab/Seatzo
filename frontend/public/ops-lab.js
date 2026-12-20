@@ -119,6 +119,7 @@ window.OpsLab=(()=>{
    }
    if(motion())gsap.from(group.rotation,{y:-.7,duration:.85,onUpdate:render})
   }catch{renderer?.dispose();renderer=null;canvas.hidden=true}
+  let previous
   function update(){
    const e=get()
    if(!e||!d.isConnected)return
@@ -131,17 +132,20 @@ window.OpsLab=(()=>{
      m.material.color.set(!cap?0x454a51:!taken[i]?0x20486a:0xf0c582)
      if(taken[i]&&cap)m.material.color.lerp(new T.Color(0xff4b34),ratio)
      m.position.y=m.userData.base+ratio*.45+(i===selected?.25:0)
-     m.material.emissive.set(i===selected?0x367d82:0)
+     const glow=m.material.emissive
+     glow.set(i===selected?0x367d82:0)
+     if(previous&&taken[i]>previous[i]&&motion())gsap.from(glow,{r:1,g:.66,b:.16,duration:1.6,onUpdate:render,overwrite:true})
     }
     if(i===selected)note.textContent=s.name+' · '+taken[i]+' / '+cap+' reserved · '+held[i]+' held · '+blocked[i]+' blocked'
    })
+   previous=taken
    render()
   }
   menu.onchange=update;update()
   const timer=setInterval(()=>{if(!d.isConnected)cleanup();else update()},4000)
   function cleanup(){
    clearInterval(timer)
-   if(group){window.gsap?.killTweensOf(group.rotation);group.children.forEach(m=>{m.geometry.dispose();m.material.dispose()})}
+   if(group){window.gsap?.killTweensOf(group.rotation);group.children.forEach(m=>{window.gsap?.killTweensOf(m.material.emissive);m.geometry.dispose();m.material.dispose()})}
    renderer?.dispose();renderer?.forceContextLoss();renderer=null
   }
   d.addEventListener('close',cleanup,{once:true})

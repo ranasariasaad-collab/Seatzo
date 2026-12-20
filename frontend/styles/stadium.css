@@ -193,3 +193,5 @@ body #seatGuide [role=log]>.reply:has(.guideMatch){max-width:100%}
 body #seatGuide .guideGroup select{margin-left:6px}
 body #seatGuide .guideWelcome .guideMatch{min-height:clamp(146px,24dvh,192px)}
 @media(max-height:670px){body #seatGuide .guideWelcome .guideMatch{min-height:128px}}
+
+@import "./cinema.css";
