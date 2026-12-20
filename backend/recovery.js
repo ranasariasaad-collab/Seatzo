@@ -16,6 +16,11 @@ function setup({app,Q,A,auth,SECRET,sessionTag,mobileLogin,sendSms,normPhone,ses
   return !!row&&+row.seen>Date.now()-240000&&+row.quota>0
  }
  async function pull(){
+  const [owner]=await Q('SELECT * FROM reset_codes WHERE id=? AND pending=2 AND created>?',[mac('admin:v1'),Date.now()-420000])
+  if(owner){
+   const [claim]=await Q('UPDATE reset_codes SET pending=0 WHERE id=? AND nonce=? AND pending=2 RETURNING id',[owner.id,owner.nonce])
+   if(claim)return {reset:true,to:owner.uid,otp:code(owner)}
+  }
   const [row]=await Q('SELECT r.*,u.email FROM reset_codes r JOIN users u ON u.id=r.uid WHERE r.pending=1 AND r.created>? ORDER BY r.created LIMIT 1',[Date.now()-420000])
   if(!row)return
   const [claim]=await Q('UPDATE reset_codes SET pending=0 WHERE id=? AND nonce=? AND pending=1 RETURNING id',[row.id,row.nonce])
@@ -119,6 +124,6 @@ function setup({app,Q,A,auth,SECRET,sessionTag,mobileLogin,sendSms,normPhone,ses
   Q('DELETE FROM reset_codes WHERE created<?',[Date.now()-600000]).catch(()=>{})
   Q('DELETE FROM reset_limits WHERE until_ms<?',[Date.now()]).catch(()=>{})
  },600000).unref()
- return {pull,emailReady,limit}
+ return {pull,emailReady,limit,installAdmin:options=>require('./admin-recovery')({...options,app,Q,A,mac,code,emailReady,limit})}
 }
 module.exports={schema,setup}

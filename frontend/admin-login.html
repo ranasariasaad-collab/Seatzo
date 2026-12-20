@@ -11,6 +11,7 @@
 <label class="toggle tw:flex tw:items-center tw:gap-2 tw:text-sm"><input type="checkbox" id="show">Show password</label>
 <div id="msg" class="tw:text-champagne" role="alert"></div>
 <button type="submit" disabled>Sign in</button>
+<a href="/admin/forgot" id="forgot">Forgot password?</a>
 </form>
 <small>Private dashboard · Sign out on shared devices.</small><hr><a href="/">← Back to Seatzo</a></article></main>
 <script>
@@ -49,6 +50,7 @@ form.onsubmit=async e=>{
 };
 post('status').then(data=>{
  if(!data.configured){
+  document.querySelector('#forgot').remove()
   if(!data.email){
    document.querySelector('#intro').textContent='First setup requires the owner’s verified Seatzo session. Sign in to Seatzo and reopen this page.';
    form.hidden=true;form.style.display='none';return

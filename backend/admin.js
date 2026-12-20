@@ -5,26 +5,30 @@ const random=()=>crypto.randomBytes(32).toString('hex');
 const bcrypt=require('bcryptjs');
 // Public identifier. Initial enrollment also requires a verified owner session.
 const ownerDigest='921c4d0139a326d4d2e62b80057b404cde3e1a4d25b031f92379309f0f9e4f11';
-module.exports=function({app,Q,signedUser,PROD,A,withInventory,otps}){
+module.exports=function({app,Q,signedUser,PROD,A,withInventory,otps,recovery}){
  const sessions=new Map(),rates=new Map();
  const name=PROD?'__Host-ssOwner':'ssOwner';
  const options={httpOnly:true,sameSite:'strict',secure:PROD,path:'/'};
  const read=(req,key)=>req.headers.cookie?.split(/;\s*/).find(x=>x.startsWith(key+'='))?.slice(key.length+1)||'';
  const session=req=>digest(read(req,name));
- const active=req=>sessions.get(session(req))>Date.now();
+ const active=async req=>{
+  const login=sessions.get(session(req));
+  return login?.expires>Date.now()&&login.stamp===digest((await credential())?.password_hash||'')
+ };
  const ttl=8*3600000;
  setInterval(()=>{
-  for(const [k,v] of sessions)if(v<=Date.now())sessions.delete(k);
+  for(const [k,v] of sessions)if(v.expires<=Date.now())sessions.delete(k);
   rates.clear()
  },60000).unref();
  const noCache=(req,res,next)=>{
   res.set({'Cache-Control':'private, no-store','X-Frame-Options':'DENY','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'strict-origin-when-cross-origin'});
   next()
  };
- app.get('/admin',noCache,(req,res)=>{
-  if(!active(req))return res.sendFile(path.join(__dirname,'..','frontend','admin-login.html'));
+ app.get('/admin/forgot',noCache,(req,res)=>res.sendFile(path.join(__dirname,'..','frontend','admin-forgot.html')));
+ app.get('/admin',noCache,A(async(req,res)=>{
+  if(!await active(req))return res.sendFile(path.join(__dirname,'..','frontend','admin-login.html'));
   res.sendFile(path.join(__dirname,'..','frontend','public','demo.html'))
- });
+ }));
  app.use('/api/admin',noCache,(req,res,next)=>{
   if(req.method!=='POST'||!req.is('application/json')||req.get('x-ss-admin')!=='1'||req.get('sec-fetch-site')==='cross-site')return res.status(403).json({error:'Use the admin page.'});
   next()
@@ -38,10 +42,10 @@ module.exports=function({app,Q,signedUser,PROD,A,withInventory,otps}){
   const [account]=await Q('SELECT users.email FROM users JOIN google_accounts ON users.id=google_accounts.uid WHERE users.id=?',[user.id]);
   return isOwner(account?.email)?account.email:null
  }
- function enter(req,res){
+ function enter(req,res,hash){
   const key=random();
   sessions.delete(session(req));
-  sessions.set(digest(key),Date.now()+ttl);
+  sessions.set(digest(key),{expires:Date.now()+ttl,stamp:digest(hash)});
   res.cookie(name,key,{...options,maxAge:ttl}).json({ok:true})
  }
  const limit=(req,res,next)=>{
@@ -63,16 +67,17 @@ module.exports=function({app,Q,signedUser,PROD,A,withInventory,otps}){
   const hash=await bcrypt.hash(password,12);
   const rows=await Q('INSERT INTO seatzo_admin_credentials(id,password_hash) VALUES(?,?) ON CONFLICT(id) DO NOTHING RETURNING id',[ownerDigest,hash]);
   if(!rows.length)return res.status(409).json({error:'Password already set. Reload to sign in.'});
-  enter(req,res)
+  enter(req,res,hash)
  }));
  app.post('/api/admin/login',limit,A(async(req,res)=>{
   const {email,password}=req.body||{};
   const row=await credential();
   if(!row||!valid(password)||!await bcrypt.compare(password,row.password_hash)||!isOwner(email))
    return res.status(403).json({error:'Incorrect email or password.'});
-  enter(req,res)
+  enter(req,res,row.password_hash)
  }));
- app.use('/api/admin',(req,res,next)=>active(req)?next():res.status(401).json({error:'Admin sign-in required.'}));
+ recovery.installAdmin({credential,isOwner,ownerDigest,valid,withInventory,sessions});
+ app.use('/api/admin',(req,res,next)=>active(req).then(ok=>ok?next():res.status(401).json({error:'Admin sign-in required.'})).catch(next));
  app.get('/admin/reset',noCache,(req,res)=>res.sendFile(path.join(__dirname,'..','frontend','reset.html')));
  app.post('/api/admin/reset',limit,A(async(req,res)=>{
   const {email,password,confirm}=req.body||{};

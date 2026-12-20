@@ -220,7 +220,7 @@ const page=fs.readFileSync(path.join(__dirname,'..','frontend','public','index.h
  .replace(/(app[.]js|ticket-delivery[.]js|ui[/]stadium[.]css)[?]v=[a-zA-Z0-9_-]+/g,(_,name)=>name+'?v='+assetVersion(name));
 const list='<ul>'+stadiums.map(x=>`<li><a href="/stadium/${x.id}">${esc(x.name)}, ${esc(x.city)}</a> – ${esc(x.addr)}</li>`).join('')+'</ul>';
 app.get('/index.html',(q,s)=>s.redirect(301,'/'));
-require('./admin')({app,Q,signedUser,PROD,A,withInventory,otps});
+require('./admin')({app,Q,signedUser,PROD,A,withInventory,otps,recovery});
 require('./plus').install({app,Q,auth,A,find,dims,withInventory});
 app.get('/events',(req,res)=>res.sendFile(path.join(__dirname,'..','frontend','public','demo.html')));
 app.get('/demo.html',(req,res)=>res.redirect(302,'/events'+(req.originalUrl.includes('?')?req.originalUrl.slice(req.originalUrl.indexOf('?')):'')));
