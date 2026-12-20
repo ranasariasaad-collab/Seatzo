@@ -6,11 +6,25 @@
 #password{padding-right:5.5rem}
 #reveal{position:absolute;right:4px;top:4px;bottom:4px;margin:0;padding:0 10px;width:auto;background:transparent;border:none;color:#f2ce87}
 #reveal:hover,#reveal:focus-visible{background:#20354c}
+
+#choices{display:grid;gap:12px;margin:24px 0}
+#choices button{text-align:left;margin:0;background:#0a192b;color:#f6d18e;border-radius:15px}
+#choices button:hover,#choices button:focus-visible,#choices button[aria-pressed=true]{border-color:#edc985;background:#192e46}
+#choices button span{display:block;font-size:14px;font-weight:400;color:#cedbea;margin-top:5px}
+[hidden]{display:none!important}
+fieldset{min-width:0}
+h1{font-size:clamp(26px,5vw,36px);margin:8px 0}
+button:disabled{opacity:.65;cursor:wait}
 </style>
-<main><strong>SEATZO · OWNER ONLY</strong><h1>Reset live accounts</h1>
-<p>Permanently delete all customer accounts, bookings, tickets, holds, votes and the admin login. Old QR codes and gate links will stop working.</p>
-<p><strong>All events stay.</strong> To restore admin access, sign in with the original owner’s Google account and set a new admin password.</p>
-<form method="post"><label>Admin email<input type=email required autocomplete=username></label>
+<main><strong>SEATZO · OWNER ONLY</strong><h1>Delete all data</h1>
+<p>Choose what to delete across all stadiums. <strong>All events stay.</strong></p>
+<div id="choices">
+<button type="button" data-scope="all" aria-pressed="false">1. Bookings and logins<span>Delete all bookings, customer accounts, votes and the admin login. Owner verification will be required to set up admin access again.</span></button>
+<button type="button" data-scope="bookings" aria-pressed="false">2. Bookings only<span>Delete all bookings, tickets and holds. Keep customer and admin logins, gate links and event settings.</span></button>
+</div>
+<form method="post" hidden>
+<p id="warning"></p>
+<label>Admin email<input type=email required autocomplete=username></label>
 <label for="password">Current admin password</label>
 <div class="password"><input id="password" type=password required autocomplete=current-password>
 <button id="reveal" type="button" aria-controls="password" aria-label="Show password">Show</button></div>
@@ -19,8 +33,8 @@
 <button id="check" style="background:#f2ce87">Check admin login</button>
 <p role=status></p>
 <fieldset hidden disabled style="border:0;padding:0;margin:0">
-<label>Type DELETE to confirm<input required pattern="DELETE" autocomplete=off></label>
-<button id="remove" type="button">Delete accounts and bookings</button></fieldset></form><a href="/admin">Go to admin</a></main>
+<label>Type <strong id="phrase"></strong> to confirm<input required autocomplete=off></label>
+<button id="remove" type="button">Confirm deletion</button></fieldset></form><p id="result" role="status"></p><a href="/admin">Go to admin</a></main>
 <script>
 const form=document.querySelector('form'),statusText=document.querySelector('[role=status]')
 const password=document.querySelector('#password'),reveal=document.querySelector('#reveal')
@@ -50,31 +64,47 @@ function invalidate(){
  confirm.value=''
  statusText.textContent=''
 }
+let scope='',busy=false
+const choices=document.querySelectorAll('[data-scope]')
+for(const button of choices)button.onclick=()=>{
+ if(busy)return
+ scope=button.dataset.scope
+ const full=scope==='all'
+ form.reset();invalidate();showPassword(false)
+ for(const other of choices)other.setAttribute('aria-pressed',String(button===other))
+ document.querySelector('#warning').textContent='This permanently removes all bookings, tickets, queued ticket emails and holds. Existing QR codes will stop working. '+(full?'All customer and admin logins will also be deleted.':'All logins stay active.')
+ document.querySelector('#phrase').textContent=confirm.pattern=full?'DELETE ALL':'DELETE BOOKINGS'
+ remove.textContent=full?'Delete bookings and logins':'Delete bookings only'
+ form.hidden=false;email.focus()
+}
 for(const field of [email,password])field.addEventListener('input',invalidate)
 form.onsubmit=event=>{event.preventDefault();verify(false)}
 remove.onclick=()=>{if(!panel.disabled&&form.reportValidity())verify(true)}
 async function verify(deleting){
+ if(!scope||busy)return
  if(!deleting)invalidate()
  if(Array.from(password.value).length<12||new TextEncoder().encode(password.value).length>72){
   statusText.textContent='Admin passwords require at least 12 characters and at most 72 bytes.'
   return
  }
  showPassword(false)
- check.disabled=remove.disabled=email.readOnly=password.readOnly=true
+ busy=true;for(const b of choices)b.disabled=true
+ check.disabled=remove.disabled=email.readOnly=password.readOnly=confirm.readOnly=true
  statusText.textContent='Verifying owner…'
  try{
-  const data={email:email.value,password:password.value,confirm:confirm.value}
+  const data={email:email.value,password:password.value,scope,confirm:confirm.value}
   if(!deleting){
    if(!(await post('status',{})).configured)throw Error('Admin setup required. Open Go to admin.')
    await post('login',data)
    statusText.textContent='Admin login verified. Nothing deleted.'
-   panel.hidden=panel.disabled=false
+   panel.hidden=panel.disabled=false;confirm.focus()
    return
   }
   const r=await post('reset',data)
-  form.reset();invalidate();check.hidden=true;email.disabled=password.disabled=reveal.disabled=true
-  statusText.textContent='Reset complete. Events retained: '+r.events+'. Customers and bookings remaining: '+r.remaining+'. Admin setup required.'
+  form.reset();form.hidden=true;document.querySelector('#choices').hidden=true
+  document.querySelector('#result').textContent='Bookings deleted. '+r.events+' events kept. '+(r.scope==='all'?'Admin setup required.':'All logins kept.')
+  scope=''
  }catch(error){invalidate();statusText.textContent=error.message}
- finally{check.disabled=remove.disabled=email.readOnly=password.readOnly=false}
+ finally{busy=false;for(const b of choices)b.disabled=false;confirm.readOnly=check.disabled=remove.disabled=email.readOnly=password.readOnly=false}
 }
 </script></html>

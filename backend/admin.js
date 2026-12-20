@@ -81,11 +81,14 @@ module.exports=function({app,Q,signedUser,PROD,A,withInventory,otps,recovery}){
  require('./insight').install({app,Q,A});
  app.get('/admin/reset',noCache,(req,res)=>res.sendFile(path.join(__dirname,'..','frontend','reset.html')));
  app.post('/api/admin/reset',limit,A(async(req,res)=>{
-  const {email,password,confirm}=req.body||{};
+  const {email,password,confirm,scope}=req.body||{};
+  if(!['bookings','all'].includes(scope)||confirm!==(scope==='bookings'?'DELETE BOOKINGS':'DELETE ALL'))
+   return res.status(400).json({error:'Select a reset option and confirm it.'});
   const row=await credential();
-  if(confirm!=='DELETE' || !row || !isOwner(email) || !valid(password) || !await bcrypt.compare(password,row.password_hash))
+  if(!row || !isOwner(email) || !valid(password) || !await bcrypt.compare(password,row.password_hash))
    return res.status(403).json({error:'Owner verification required.'});
-  const result=await withInventory(db=>require('./reset-accounts')(db,!!process.env.DATABASE_URL,ownerDigest,row.password_hash));
+  const result=await withInventory(db=>require('./reset-accounts')(db,!!process.env.DATABASE_URL,ownerDigest,row.password_hash,scope,session(req)));
+  if(scope==='bookings')return res.json(result);
   sessions.clear();otps.clear();
   res.clearCookie(name,options).set('Clear-Site-Data','"storage"').json(result)
  }));
