@@ -20,7 +20,7 @@ server.stdout.once('data',async()=>{
  })
  async function check(name){
  await p.waitForTimeout(550)
- const result=await p.evaluate(()=>({overflow:document.documentElement.scrollWidth-innerWidth,clipped:[...document.querySelectorAll('button,h1,h2,.arenaText, .fields label')].filter(b=>b.clientWidth&&b.scrollWidth>b.clientWidth+3).map(b=>b.id||b.className||b.tagName).slice(0,5)}))
+ const result=await p.evaluate(()=>({overflow:document.documentElement.scrollWidth-innerWidth,clipped:[...document.querySelectorAll('button,h1,h2,.arenaText, .fields label')].filter(b=>!b.closest(".sr")&&b.clientWidth&&b.scrollWidth>b.clientWidth+3).map(b=>b.id||b.className||b.tagName).slice(0,5)}))
  console.log('QA',w,name,JSON.stringify(result))
  if(result.overflow>1)issues.push(name)
  }
@@ -37,6 +37,8 @@ server.stdout.once('data',async()=>{
  const headers={'X-SS-Admin':'1'}
  assert((await p.request.post(local+'/api/admin/login',{headers,data:{email,password}})).ok())
  await p.goto(local+'/admin');await p.click('[data-section=createBox]');await check('admin')
+ assert.equal(await p.inputValue('#createBox input[name=title]'),'')
+ assert.equal(await p.locator('#venueButton .venueArrow').count(),1)
  await p.click('#venueButton');await p.fill('#arenaQuery','Mumbai');await check('venues')
  await p.locator('#arenaList button').first().click()
  await check('selected')
@@ -46,6 +48,9 @@ server.stdout.once('data',async()=>{
  const user={email:'user'+w+'@example.test',name:'Test',password}
  assert((await p.request.post(local+'/api/signup',{data:user})).ok())
  await p.goto(local+'/?s=narendra-modi-stadium',{waitUntil:'domcontentloaded'})
+ await p.waitForSelector('#loading',{state:'hidden',timeout:25000})
+ assert.equal(await p.locator('.eventLink').evaluate(a=>getComputedStyle(a,'::after').content),'none')
+ assert.equal(await p.evaluate(()=>G.userData.nightRig.group.children[0].geometry.attributes.position.count),32)
  await p.click('#li',{timeout:25000});await p.fill('#ae',user.email);await p.fill('#ap',password);await p.click('#go')
  await p.waitForSelector('#mt');await p.click('#profile');await check('account');await p.click('#allTickets');await check('wallet')
  await p.close()

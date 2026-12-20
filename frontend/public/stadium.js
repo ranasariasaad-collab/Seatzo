@@ -996,25 +996,24 @@ let previousView='',orbitStamp='';
 const quietLights=matchMedia('(prefers-reduced-motion: reduce)');
 quietLights.addEventListener('change',()=>{previousView=''});
 // Roof fixtures share the venue geometry. A single depth-tested mesh carries
-// the haze shafts and their soft footprints, with a separate ring of lamps.
+// upward beams only. The pitch stays evenly lit.
 function stadiumLights(rim,disk,a,b){
  const group=new THREE.Group();
  G.add(group);
  group.visible=false;
- const count=8,quads=count+4;
- const height=Math.max(a,b)*2.15,skyWidth=height*.135,radius=Math.min(a,b)*.17;
+ const count=8,quads=count;
+ const height=Math.max(a,b)*2.15,skyWidth=height*.135;
  const geometry=new THREE.BufferGeometry(),indices=[],uv=[],tint=[];
  const positions=new THREE.BufferAttribute(new Float32Array(quads*12),3).setUsage(THREE.DynamicDrawUsage);
  for(let i=0;i<quads;i++){
   const j=i*4;
   indices.push(j,j+1,j+2,j,j+2,j+3);
-  const pool=i>=count+2;
-  const warm=(i<count?i:i-count)%2===0;
+  const warm=i%2===0;
   for(let k=0;k<4;k++){
    // Interpolate physical width before normalizing to avoid a diagonal seam.
-   const width=pool||k<2?1:i<count?skyWidth:radius;
-   uv.push((k===0||k===3?-1:1)*width,k<2?(pool?-1:0):1,width);
-   tint.push(warm?1:.64,warm?.86:.82,warm?.6:1,pool?2:i<count?1:0)
+   const width=k<2?1:skyWidth;
+   uv.push((k===0||k===3?-1:1)*width,k<2?0:1,width);
+   tint.push(warm?1:.64,warm?.86:.82,warm?.6:1,1)
   }
  }
  geometry.setIndex(indices);
@@ -1022,8 +1021,6 @@ function stadiumLights(rim,disk,a,b){
  geometry.setAttribute('beamCoord',new THREE.Float32BufferAttribute(uv,3));
  geometry.setAttribute('tint',new THREE.Float32BufferAttribute(tint,4));
  const material=new THREE.ShaderMaterial({
-  // Keep the grass highlights clear of the turf depth on distant mobile cameras.
-  polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-3,
   transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:DS,
   uniforms:{strength:{value:1}},
   vertexShader:`
@@ -1042,16 +1039,8 @@ function stadiumLights(rim,disk,a,b){
    varying vec3 pointUV;
    uniform float strength;
    void main(){
-    float falloff;
-    if(lightTint.w>1.5){
-     float r=dot(pointUV.xy,pointUV.xy);
-     falloff=0.48*exp(-3.4*r)*(1.-smoothstep(.48,1.,r));
-    }else{
-     float t=pointUV.y;
-     float profile=(1.-smoothstep(.06,1.,abs(pointUV.x)/pointUV.z));
-     float haze=lightTint.w>.5 ? 0.51*pow(max(0.,1.-t),1.45) : 0.17*(1.-0.72*t);
-     falloff=profile*haze;
-    }
+    float profile=1.-smoothstep(.06,1.,abs(pointUV.x)/pointUV.z);
+    float falloff=profile*.51*pow(max(0.,1.-pointUV.y),1.45);
     gl_FragColor=vec4(lightTint.rgb,falloff*strength);
    }
   `
@@ -1063,7 +1052,7 @@ function stadiumLights(rim,disk,a,b){
  bulbs.setAttribute('color',brightness);
  const chase=new THREE.Points(bulbs,new THREE.PointsMaterial({map:disk,size:44,vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
  chase.renderOrder=7;group.add(chase);
- const axis=V(),side=V(),eye=V(),end=V(),major=V(),minor=V();
+ const axis=V(),side=V(),eye=V(),end=V();
  // Face the soft cross-section towards the viewer without moving either endpoint.
  function shaft(index,p,q,width){
   axis.subVectors(q,p);eye.subVectors(cam.position,p);
@@ -1091,19 +1080,6 @@ function stadiumLights(rim,disk,a,b){
    const dx=Math.cos(angle),dz=Math.sin(angle);
    end.set(p.x+height*(dx*radial-dz*sweep*.68),p.y+height,p.z+height*(dz*radial+dx*sweep*.68));
    shaft(i,p,end,skyWidth)
-  }
-  // Project each follow spot onto the grass in its direction of incidence.
-  for(let i=0;i<2;i++){
-   const p=fixtures[1+i*4].p,angle=time*.68+i*Math.PI;
-   end.set(a*.46*Math.cos(angle),.11,b*.42*Math.sin(angle));
-   shaft(count+i,p,end,radius);
-   major.subVectors(end,p);major.y=0;major.normalize();
-   minor.set(-major.z,0,major.x).multiplyScalar(radius);
-   major.multiplyScalar(radius*Math.min(2.25,axis.length()/p.y));
-   for(let k=0;k<4;k++){
-    const u=k===0||k===3?-1:1,v=k<2?-1:1;
-    positions.setXYZ((count+2+i)*4+k,end.x+u*major.x+v*minor.x,end.y,end.z+u*major.z+v*minor.z)
-   }
   }
   positions.needsUpdate=true;
   for(let i=0;i<rim.length;i++){

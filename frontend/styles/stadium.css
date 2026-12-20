@@ -195,3 +195,7 @@ body #seatGuide .guideWelcome .guideMatch{min-height:clamp(146px,24dvh,192px)}
 @media(max-height:670px){body #seatGuide .guideWelcome .guideMatch{min-height:128px}}
 
 @import "./cinema.css";
+
+body header.top .homeNav a.eventLink {text-decoration:none}
+body header.top .homeNav a.eventLink::after {content:none;display:none}
+body header.top .homeNav a.eventLink:focus-visible {outline:2px solid #eed199;outline-offset:3px}
