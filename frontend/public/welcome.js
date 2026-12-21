@@ -1,6 +1,19 @@
 (()=>{
  const g=window.gsap;
  if(!g)return;
+ if(SeatzoDeck.motion()){
+  const layer=document.createElement('div'),r={layer,p:0}
+  layer.className='szCamera'
+  layer.innerHTML='<div><strong>Earth  /  Ahmedabad</strong><button type="button">Skip</button></div>'
+  const stop=()=>{r.tl?.kill();layer.remove();window.removeEventListener('keydown',key)}
+  const key=e=>{if(e.key==='Escape'||e.key==='Tab')stop()}
+  layer.style.pointerEvents='auto'
+  layer.querySelector('button').onclick=stop
+  document.body.append(layer)
+  window.addEventListener('keydown',key)
+  window.addEventListener('pagehide',stop,{once:true})
+  SeatzoGlobe(r,'Ahmedabad',stop,true)
+ }
  const media=g.matchMedia();
  if(navigator.maxTouchPoints){
   const moveX=g.quickTo('.stadiumArt','x',{duration:.6}),moveY=g.quickTo('.stadiumArt','y',{duration:.6})

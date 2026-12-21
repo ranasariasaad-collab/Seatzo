@@ -1129,44 +1129,50 @@ cv.addEventListener('wheel',()=>setTour(false),{passive:true});
 document.getElementById('rail').addEventListener('click',()=>setTour(false));
 // Camera offsets are independent of the user's saved orbit and seat heading.
 const glide=(()=>{
- let x=0,y=0,dx=0,dy=0,origin=null,last=0,sensor=false
+ let x=0,y=0,dx=0,dy=0,origin=null,last=0,sensor=false,anchor=null
+ const orbitX=.21,orbitY=.13,seatX=.32,seatY=.21
+ const pitch=v=>Math.max(.16,Math.min(exterior?1.5:1.36,v))
  const bound=v=>Math.max(-1,Math.min(1,v))
- function neutral(){dx=dy=0;origin=null}
+ function neutral(){dx=dy=0;origin=anchor=null}
  function pointer(e){
-  if(e.pointerType!=='mouse'||drag||e.buttons||S.mode!=='orbit')return
-  sensor=false;dx=bound(2*e.clientX/innerWidth-1);dy=bound(2*e.clientY/innerHeight-1)
+  if(e.pointerType!=='mouse'||drag||e.buttons)return
+  sensor=false
+  dx=bound(2*(e.clientX-(anchor?.[0]??innerWidth/2))/innerWidth)
+  dy=bound(2*(e.clientY-(anchor?.[1]??innerHeight/2))/innerHeight)
  }
  function tilt(e){
   if(!Number.isFinite(e.beta)||!Number.isFinite(e.gamma)||document.hidden)return
   sensor=true
   origin??=[e.gamma,e.beta]
   const a=(screen.orientation?.angle||window.orientation||0)*Math.PI/180
-  const h=(e.gamma-origin[0])/24,v=(e.beta-origin[1])/24
+  const h=(e.gamma-origin[0])/16,v=(e.beta-origin[1])/16
   dx=bound(h*Math.cos(a)+v*Math.sin(a));dy=bound(v*Math.cos(a)-h*Math.sin(a))
  }
  function init(){
   SeatzoCinema.orientation(tilt)
-  window.addEventListener('pointermove',pointer,{passive:true})
+  window.addEventListener('pointermove',pointer,{passive:true,capture:true})
   document.documentElement.addEventListener('pointerleave',()=>{if(!sensor)neutral()})
   cv.addEventListener('pointerdown',()=>{
-   if(S.mode==='orbit'&&!tw){O.th+=x*.058;O.ph+=y*.035}
-   else if(S.mode==='seat'&&!tw){yaw.x+=x*.26;yaw.y+=y*.17}
+   if(S.mode==='orbit'&&!tw){O.th+=x*orbitX;O.ph=pitch(O.ph+y*orbitY)}
+   else if(S.mode==='seat'&&!tw){yaw.x+=x*seatX;yaw.y+=y*seatY}
    x=y=0;neutral()
   },true)
+  cv.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')anchor=[e.clientX,e.clientY]})
+  document.addEventListener('visibilitychange',neutral)
   window.addEventListener('blur',neutral)
   window.addEventListener('orientationchange',neutral)
   window.addEventListener('pagehide',neutral)
  }
  function update(now){
   const dt=Math.min(64,Math.max(now-last,0));last=now
-  const paused=tw||drag||entrance||tourTime!==null||document.querySelector('dialog[open]')||(!sensor&&S.mode!=='orbit')
+  const paused=tw||drag||entrance||tourTime!==null||document.querySelector('dialog[open]')
   if(reduceMotion()){sensor=false;neutral();x=y=0;return}
   if(paused){x=y=0;if(!entrance)neutral();return}
-  const k=1-Math.exp(-dt/155)
+  const k=1-Math.exp(-dt/110)
   x=Math.abs(dx-x)<.001?dx:x+(dx-x)*k
   y=Math.abs(dy-y)<.001?dy:y+(dy-y)*k
  }
- return {init,update,get x(){return x},get y(){return y}}
+ return {init,update,get x(){return x},get y(){return y},position:()=>orbitPos(O.th+x*orbitX,pitch(O.ph+y*orbitY)),seatX,seatY}
 })()
 glide.init()
 function frame(stamp){requestAnimationFrame(frame);if(document.hidden)return;
@@ -1192,8 +1198,10 @@ function frame(stamp){requestAnimationFrame(frame);if(document.hidden)return;
  previousView=tw?'':view;
  if(tw?.route)advanceFlight(tw,stamp??performance.now());
  else if(tw){let k=Math.min(1,(performance.now()-tw.t0)/tw.d);k=k*k*k*(k*(6*k-15)+10);cam.position.lerpVectors(tw.p0,tw.p1,k);look.lerpVectors(tw.l0,tw.l1,k);cam.fov=tw.f0+(tw.f1-tw.f0)*k;cam.updateProjectionMatrix();if(tw.lift)cam.position.y+=tw.lift*Math.sin(Math.PI*k);if(k===1)tw=null}
- else if(S.mode==='orbit'){cam.position.copy(orbitPos(O.th+glide.x*.058,O.ph+glide.y*.035));look.set(0,O.y,0)}
- cam.lookAt(look);if(S.mode==='seat'){cam.rotateY(yaw.x+glide.x*.26);cam.rotateX(yaw.y+glide.y*.17)}const hideDetail=(!!tw||drag)&&S.mode==='seat';
+ else if(S.mode==='orbit'){cam.position.copy(glide.position());look.set(0,O.y,0)}
+ cam.lookAt(look);if(S.mode==='seat'){cam.rotateY(yaw.x+glide.x*glide.seatX);cam.rotateX(yaw.y+glide.y*glide.seatY)}
+ if(!tw)cam.rotateZ(-glide.x*.038)
+ const hideDetail=(!!tw||drag)&&S.mode==='seat';
  if(hideDetail)for(const m of far)m.visible=false;
  if(G?.userData.suite)G.userData.suite.visible=S.mode==='seat'&&S.sec>=40&&(!tw?.route||tw.elapsed/tw.d>.88);
  if(G?.userData.sectionEdges)G.userData.sectionEdges.visible=mapVisible()&&!window.SeatzoExplore?.active();

@@ -54,14 +54,19 @@ window.SeatzoCinema=(()=>{
   }
  }
  function start(){
-  if(!navigator.maxTouchPoints||!window.DeviceOrientationEvent)return
+  if(!window.DeviceOrientationEvent)return
   addEventListener('deviceorientation',orient)
-  if(DeviceOrientationEvent.requestPermission&&!requested)document.addEventListener('click',permit,true)
+  if(DeviceOrientationEvent.requestPermission&&!requested){document.addEventListener('pointerup',permit,true);document.addEventListener('click',permit,true)}
  }
  async function permit(e){
-  if(!motion()||!e.isTrusted||!e.target.closest('#scene,canvas,.stadiumArt,.stadiumPass,#mt,#allTickets,[data-v="Inbox"],#atmosphere,#tourView'))return
+  if(requested||!motion()||!e.isTrusted||!e.target.closest('#scene,.szCamera,canvas,.stadiumArt,.stadiumPass,#mt,#allTickets,[data-v="Inbox"],#atmosphere,#tourView'))return
   requested=true;document.removeEventListener('click',permit,true)
-  try{await DeviceOrientationEvent.requestPermission()}catch{}
+  try{
+   const result=await DeviceOrientationEvent.requestPermission()
+   if(result==='granted')addEventListener('deviceorientation',orient)
+   else if(typeof toast==='function')toast('Motion access is off. Allow it in browser settings or drag to look around.')
+  }catch{requested=false;start();return}
+  document.removeEventListener('pointerup',permit,true)
  }
  start()
  addEventListener('pagehide',()=>{removeEventListener('deviceorientation',orient);resetMotion()})
@@ -94,7 +99,7 @@ window.SeatzoCinema=(()=>{
  document.addEventListener('click',e=>{
   if(e.button||e.ctrlKey||e.metaKey||e.shiftKey||!motion())return
   try{
-   if(e.target.closest('.enter,.venues a'))sessionStorage.setItem('seatzo.arrive','1')
+   const entry=e.target.closest('.enter,.venues a');if(entry)sessionStorage.setItem('seatzo.fromWelcome',entry.href)
    const img=e.target.closest('.listing')?.querySelector('.venueShot')
    if(img)sessionStorage.setItem('seatzo.card',JSON.stringify({rect:bounds(img),src:img.pathname||new URL(img.src).pathname,at:Date.now()}))
   }catch{}
