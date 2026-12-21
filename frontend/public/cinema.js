@@ -37,37 +37,37 @@ window.SeatzoCinema=(()=>{
   el.style.setProperty('--foilX',50+45*x+'%')
   gsap.to(el,{transformPerspective:800,rotationY:5*x,rotationX:-4*y,duration:.36,overwrite:'auto',...(!x&&!y?{clearProps:'transform'}:{})})
  }
- let sensor
- function stopTilt(){
-  if(!sensor)return
-  removeEventListener('deviceorientation',sensor);sensor=null
-  document.querySelectorAll('.szTilt[aria-pressed=true]').forEach(b=>{b.setAttribute('aria-pressed','false');tilt(b.previousElementSibling,0,0)})
+ // Devices that require permission can only grant it during a user gesture.
+ const listeners=new Set()
+ function orientation(fn){listeners.add(fn)}
+ let baseline=null,requested=false
+ function resetMotion(){baseline=null}
+ function orient(ev){
+  if(document.hidden||!motion()||!Number.isFinite(ev.gamma)||!Number.isFinite(ev.beta))return
+  for(const fn of listeners)fn(ev)
+  baseline??=[ev.gamma,ev.beta]
+  const bound=v=>Math.max(-1,Math.min(1,v/24))
+  const x=bound(ev.gamma-baseline[0]),y=bound(ev.beta-baseline[1])
+  for(const banner of document.querySelectorAll('.stadiumPass .passBanner')){
+   const rect=banner.getBoundingClientRect()
+   if(rect.height&&rect.bottom>0&&rect.top<innerHeight)tilt(banner,x,y)
+  }
  }
- addEventListener('pagehide',stopTilt)
- document.addEventListener('visibilitychange',()=>{if(document.hidden)stopTilt()})
- document.addEventListener('close',stopTilt,true)
- document.addEventListener('click',async e=>{
-  const b=e.target.closest('.szTilt')
-  if(!b)return
-  const active=b.getAttribute('aria-pressed')==='true'
-  stopTilt()
-  if(active||!motion())return
-  try{
-   if(DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')throw Error()
-   if(!b.isConnected)return
-   stopTilt()
-   b.setAttribute('aria-pressed','true')
-   const clamp=n=>Math.max(-1,Math.min(1,n/24))
-   let start
-   sensor=ev=>{
-    if(!b.isConnected||!b.getClientRects().length||!motion())return stopTilt()
-    if(ev.gamma==null||ev.beta==null)return
-    start??=ev.beta
-    tilt(b.previousElementSibling,clamp(ev.gamma),clamp(ev.beta-start))
-   }
-   addEventListener('deviceorientation',sensor)
-  }catch{b.textContent='Tilt unavailable';b.disabled=true}
- })
+ function start(){
+  if(!navigator.maxTouchPoints||!window.DeviceOrientationEvent)return
+  addEventListener('deviceorientation',orient)
+  if(DeviceOrientationEvent.requestPermission&&!requested)document.addEventListener('click',permit,true)
+ }
+ async function permit(e){
+  if(!motion()||!e.isTrusted||!e.target.closest('#scene,canvas,.stadiumArt,.stadiumPass,#mt,#allTickets,[data-v="Inbox"],#atmosphere,#tourView'))return
+  requested=true;document.removeEventListener('click',permit,true)
+  try{await DeviceOrientationEvent.requestPermission()}catch{}
+ }
+ start()
+ addEventListener('pagehide',()=>{removeEventListener('deviceorientation',orient);resetMotion()})
+ addEventListener('pageshow',start)
+ addEventListener('orientationchange',resetMotion)
+ document.addEventListener('visibilitychange',resetMotion)
  document.addEventListener('pointermove',ev=>{
   if(ev.pointerType!=='mouse'||!motion())return
   const el=ev.target.closest('.passBanner,nav button,header button,.opLinks button')
@@ -78,7 +78,7 @@ window.SeatzoCinema=(()=>{
  })
  document.addEventListener('pointerout',ev=>{
   const el=ev.target.closest('.passBanner')
-  if(el&&!el.contains(ev.relatedTarget)&&!sensor)tilt(el,0,0)
+  if(el&&!el.contains(ev.relatedTarget)&&ev.pointerType==='mouse')tilt(el,0,0)
  })
  document.addEventListener('load',ev=>{
   if(!ev.target.matches?.('.inlineCode img,.qrPass img')||!motion())return
@@ -153,6 +153,6 @@ window.SeatzoCinema=(()=>{
    for(const [x,y,a,b] of dust)ctx.fillRect(40+x+a*(1-state.p),40+y+b*(1-state.p),2,2)
   },onComplete:()=>canvas.remove()})
  })
- return {ripple,unfold,voice,stream,print,arrive,move,dashboard}
+ return {orientation,ripple,unfold,voice,stream,print,arrive,move,dashboard}
 })()
 

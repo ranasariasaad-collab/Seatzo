@@ -1129,42 +1129,23 @@ cv.addEventListener('wheel',()=>setTour(false),{passive:true});
 document.getElementById('rail').addEventListener('click',()=>setTour(false));
 // Camera offsets are independent of the user's saved orbit and seat heading.
 const glide=(()=>{
- let x=0,y=0,dx=0,dy=0,origin=null,last=0,sensor=false,timeout,btn
+ let x=0,y=0,dx=0,dy=0,origin=null,last=0,sensor=false
  const bound=v=>Math.max(-1,Math.min(1,v))
  function neutral(){dx=dy=0;origin=null}
  function pointer(e){
-  if(e.pointerType!=='mouse'||sensor||drag||e.buttons||S.mode!=='orbit')return
-  dx=bound(2*e.clientX/innerWidth-1);dy=bound(2*e.clientY/innerHeight-1)
+  if(e.pointerType!=='mouse'||drag||e.buttons||S.mode!=='orbit')return
+  sensor=false;dx=bound(2*e.clientX/innerWidth-1);dy=bound(2*e.clientY/innerHeight-1)
  }
  function tilt(e){
-  if(!sensor||!Number.isFinite(e.beta)||!Number.isFinite(e.gamma)||document.hidden)return
-  clearTimeout(timeout)
+  if(!Number.isFinite(e.beta)||!Number.isFinite(e.gamma)||document.hidden)return
+  sensor=true
   origin??=[e.gamma,e.beta]
   const a=(screen.orientation?.angle||window.orientation||0)*Math.PI/180
   const h=(e.gamma-origin[0])/24,v=(e.beta-origin[1])/24
   dx=bound(h*Math.cos(a)+v*Math.sin(a));dy=bound(v*Math.cos(a)-h*Math.sin(a))
  }
- function off(){
-  clearTimeout(timeout);sensor=false;neutral();window.removeEventListener('deviceorientation',tilt)
-  btn?.setAttribute('aria-pressed','false')
- }
- async function toggle(){
-  if(sensor)return off()
-  if(reduceMotion())return toast('Disable Easy read and reduced motion to use tilt.')
-  try{
-   const api=window.DeviceOrientationEvent
-   if(!api||api.requestPermission&&await api.requestPermission()!=='granted')return toast('Tilt is unavailable. Drag to look around.')
-   neutral();sensor=true;btn.setAttribute('aria-pressed','true')
-   window.addEventListener('deviceorientation',tilt)
-   timeout=setTimeout(()=>{if(!origin){off();toast('No tilt signal. Drag to explore.')}},4000)
-  }catch{off();toast('Tilt is unavailable. Drag to look around.')}
- }
  function init(){
-  if(navigator.maxTouchPoints&&window.DeviceOrientationEvent){
-   btn=document.createElement('button');btn.type='button';btn.id='gyroMode';btn.textContent='Tilt'
-   btn.setAttribute('aria-pressed','false');btn.setAttribute('aria-label','Toggle device tilt')
-   btn.onclick=toggle;$('#rail').prepend(btn)
-  }
+  SeatzoCinema.orientation(tilt)
   window.addEventListener('pointermove',pointer,{passive:true})
   document.documentElement.addEventListener('pointerleave',()=>{if(!sensor)neutral()})
   cv.addEventListener('pointerdown',()=>{
@@ -1174,12 +1155,12 @@ const glide=(()=>{
   },true)
   window.addEventListener('blur',neutral)
   window.addEventListener('orientationchange',neutral)
-  window.addEventListener('pagehide',off)
+  window.addEventListener('pagehide',neutral)
  }
  function update(now){
   const dt=Math.min(64,Math.max(now-last,0));last=now
   const paused=tw||drag||entrance||tourTime!==null||document.querySelector('dialog[open]')||(!sensor&&S.mode!=='orbit')
-  if(reduceMotion()){if(sensor)off();x=y=0;return}
+  if(reduceMotion()){sensor=false;neutral();x=y=0;return}
   if(paused){x=y=0;if(!entrance)neutral();return}
   const k=1-Math.exp(-dt/155)
   x=Math.abs(dx-x)<.001?dx:x+(dx-x)*k

@@ -2,6 +2,16 @@
  const g=window.gsap;
  if(!g)return;
  const media=g.matchMedia();
+ if(navigator.maxTouchPoints){
+  const moveX=g.quickTo('.stadiumArt','x',{duration:.6}),moveY=g.quickTo('.stadiumArt','y',{duration:.6})
+  let base
+  SeatzoCinema.orientation(e=>{
+   base??=[e.gamma,e.beta]
+   moveX(g.utils.clamp(-10,10,(e.gamma-base[0])*.55))
+   moveY(g.utils.clamp(-7,7,(e.beta-base[1])*.45))
+  })
+  window.addEventListener('orientationchange',()=>{base=null})
+ }
  media.add('(prefers-reduced-motion: no-preference)',()=>{
   const tl=g.timeline({defaults:{ease:'power3.out',duration:.8}});
   tl.from('.stadiumArt',{scale:1.32,opacity:.2,duration:1.9},0)

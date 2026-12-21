@@ -135,8 +135,6 @@ body #seatGuide[open] {
  #seatGuide .ideas button { padding:7px 3px;font-size:12px }
 }
 
-body #rail #gyroMode { @apply tw:text-champagne tw:text-[12px] tw:font-bold tw:p-0; }
-body #rail #gyroMode[aria-pressed=true] { background:#f1d398;color:#071321 }
 #modal.auth #mc #dialogTitle {font:800 clamp(28px,4vw,40px)/1.14 Manrope,sans-serif;letter-spacing:-.045em}
 #modal.auth #mc #authForm { display:grid;gap:13px;margin:18px 0 0 }
 #modal.auth #authForm :is(#go,.cta){width:100%;border:0;background:linear-gradient(110deg,#ffedc0,#deb36b);color:#071321;border-radius:14px;min-height:48px;font-weight:800}
@@ -225,4 +223,49 @@ body #sunClock button {padding:0 3px;font-size:13px;white-space:nowrap}
  body header.top.eventHeader .homeNav a.eventLink:before {display:none}
  body header.top.eventHeader #heat {padding-inline:7px}
  body header.top.eventHeader #acct #mt {font-size:0;gap:0;min-width:38px}
+}
+
+body #rail #moreViews {display:none}
+@media(max-width:700px),(max-height:510px) and (pointer:coarse){
+ body:not(.inside) #rail #moreViews {display:grid;place-items:center}
+ body:not(.inside,.focused) #rail:not(.toolsOpen) :is(#focusView,#exterior,#reset,#szTools) {display:none}
+ body:not(.inside) #rail.toolsOpen :is(#focusView,#exterior,#reset,#szTools) {position:absolute;right:calc(100% + 8px);background:#0a1b2f;border:1px solid #506177}
+ #rail.toolsOpen #szTools {top:0}
+ #rail.toolsOpen #focusView {top:45px}
+ #rail.toolsOpen #exterior {top:90px}
+ #rail.toolsOpen #reset {top:135px}
+ body #rail #moreViews[aria-expanded=true] {color:#061221;background:#efd199}
+ body:not(.inside,.focused) #rail {gap:6px;right:10px;overflow:visible;max-height:none}
+ body:not(.inside,.focused) #rail #moreViews {padding:0;color:#f0ce8e;font:700 18px/1 system-ui}
+ body:not(.inside,.focused) #rail #moreViews[aria-expanded=true] {color:#081625}
+ body:not(.inside,.focused) #rail>button {height:40px;width:40px}
+ body:not(.inside,.focused) #rail.toolsOpen #focusView {display:grid}
+ body:not(.inside) #rail button {width:40px;height:40px;min-height:40px}
+ body:not(.inside) #rail .zoom {width:40px;overflow:hidden}
+ body:not(.inside) #featured a small {font-size:11px;white-space:normal;line-height:1.25;overflow:visible}
+ body:not(.inside) #featured a b {padding-inline:8px}
+}
+
+#sceneControls {display:contents}
+@media (max-width:740px) and (min-height:631px) {
+ body:not(.inside,.focused) #sceneControls {display:flex;flex-direction:column;align-items:flex-end;gap:10px;position:fixed;top:calc(var(--head,106px) + 14px);right:14px;z-index:6;pointer-events:none}
+ body:not(.inside,.focused) #sceneControls :is(#lightMode,#tourView) {position:static;inset:auto;transform:none;margin:0;pointer-events:auto;box-sizing:border-box;width:88px;justify-content:center}
+ body:not(.inside,.focused) #sceneControls #tourView {min-height:38px;padding:6px}
+ body:not(.inside,.focused) #sceneControls #lightMode button {flex:1;min-width:0;padding:0}
+ body:not(.inside,.focused) #info {max-width:calc(100vw - 136px)}
+}
+@media (max-width:740px) and (min-height:631px) and (max-height:740px) {
+ body:not(.inside,.focused) #sceneControls {top:112px;gap:8px}
+ body:not(.inside,.focused) #rail {top:55%}
+ body:not(.inside,.focused) #rail>button {height:35px;width:36px;min-height:35px}
+}
+@media(max-width:740px){
+ body.inside :is(#dockWrap,#info,#venueStepper,#rail,#tourView) {display:none!important}
+ body:not(.inside,.focused) .seatBoard #info {top:calc(var(--head,106px) + 14px)}
+}
+@media(max-width:740px) and (min-height:631px) and (max-height:740px){
+ body:not(.inside,.focused) .seatBoard #info {top:115px}
+}
+@media(max-width:355px){
+ body:not(.inside) #info .szTool {font-size:11px;padding:4px 7px}
 }

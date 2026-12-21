@@ -1098,3 +1098,15 @@ atmosphere.onclick=()=>{
   sync()
  }
 };
+
+;(()=>{
+ const rail=$('#rail'),more=document.createElement('button')
+ more.id='moreViews';more.type='button';more.setAttribute('aria-label','More view controls')
+ more.setAttribute('aria-controls','focusView exterior reset szTools')
+ more.textContent='•••'
+ const set=open=>{rail.classList.toggle('toolsOpen',open);more.setAttribute('aria-expanded',String(open))}
+ set(false);rail.insertBefore(more,$('#focusView'))
+ more.onclick=()=>set(!rail.classList.contains('toolsOpen'))
+ document.addEventListener('click',e=>{if(!more.contains(e.target))set(false)})
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&rail.classList.contains('toolsOpen')){set(false);more.focus()}})
+})()
