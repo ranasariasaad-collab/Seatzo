@@ -61,7 +61,7 @@
 }
 
 
-.routeCurtain{position:fixed;inset:0;z-index:2147483600;pointer-events:none;background:#06101e url('/seatzo.svg?v=gold') center / 140px auto no-repeat;border-top:2px solid #e8c98d}
+.routeCurtain{position:fixed;inset:0;z-index:2147483600;pointer-events:none;background:#06101e url('/seatzo.svg?v=navygold1') center / 140px auto no-repeat;border-top:2px solid #e8c98d}
 #seatScroll .seatPeek:not([hidden]){display:block;position:sticky;bottom:5px;z-index:4;width:fit-content;margin:0 auto -32px;background:#06101ef5;padding:8px 16px;font-size:12px;color:#e8c98d;border-radius:20px;pointer-events:none}
 #walletList:has(> :first-child){min-width:0}
 #walletList:not(:has(> *)){min-height:80px;background:linear-gradient(110deg,#102238 32%,#203955 48%,#102238 62%);background-size:250% 100%;border-radius:18px;padding:14px}

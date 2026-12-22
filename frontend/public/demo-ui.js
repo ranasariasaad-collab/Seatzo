@@ -282,7 +282,7 @@ function confirmAction(title,description,accept,{cancel='Go back',danger=false,r
   dialog.setAttribute('aria-labelledby','decisionTitle')
   dialog.setAttribute('aria-describedby','decisionText')
   dialog.innerHTML=`<div class="decisionTop">
-    <img src="/seatzo.svg" alt="Seatzo" width="108" height="24">
+    <img src="/seatzo.svg?v=navygold1" alt="Seatzo" width="108" height="24">
     <button type="button" aria-label="Close" class="decisionClose">×</button>
    </div><h2 id="decisionTitle"></h2><p id="decisionText"></p>
    <div class="decisionActions"><button type="button" autofocus></button><button type="button"></button></div>`
