@@ -221,6 +221,7 @@ const versionedPage=(file,folder='public')=>fs.readFileSync(path.join(__dirname,
 const page=versionedPage('index.html'),eventsPage=versionedPage('demo.html'),welcome=versionedPage('welcome.html','').replace(/\{\{BASE\}\}/g,BASE);
 const jsonLD=value=>JSON.stringify(value).replace(/</g,'\\u003c');
 const siteImage=BASE+'/bowl.jpg';
+const venueImage=id=>fs.existsSync(path.join(__dirname,'..','frontend','public','venues',id+'.webp'))?BASE+'/venues/'+id+'.webp':siteImage;
 function seoTags({title,description,url,image=siteImage,noindex=false,schema}){
  return `<title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${esc(url)}"><meta name="robots" content="${noindex?'noindex, follow':'index, follow, max-image-preview:large'}"><meta property="og:type" content="website"><meta property="og:site_name" content="Seatzo"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(image)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${esc(image)}">${schema?'<script type="application/ld+json">'+jsonLD(schema)+'</script>':''}`
 }
@@ -239,7 +240,7 @@ function eventsSEO(meta,privateView=false){
  const title=meta?meta.title+' – Seat preview at '+meta.venue.name+' | Seatzo':'Upcoming events and 3D seat previews | Seatzo';
  const description=meta?`Explore seating for ${meta.title} at ${meta.venue.name}, ${meta.venue.city}, on ${meta.date} at ${meta.time} IST. Practice reservations only; no payment or entry.`:'Discover cricket and football fixtures, compare stadium seat views, and plan your reservation. Practice reservations only; no payment or venue entry.';
  const url=meta?eventUrl(meta.id):BASE+'/events';
- return seoTags({title,description,url,noindex:privateView,image:meta?BASE+'/venues/'+meta.venue.id+'.webp':siteImage,schema:privateView?null:{'@context':'https://schema.org','@type':'WebPage',name:title,description,url,isPartOf:websiteSchema}})
+ return seoTags({title,description,url,noindex:privateView,image:meta?venueImage(meta.venue.id):siteImage,schema:privateView?null:{'@context':'https://schema.org','@type':'WebPage',name:title,description,url,isPartOf:websiteSchema}})
 }
 const list='<ul>'+stadiums.map(x=>`<li><a href="/stadium/${x.id}">${esc(x.name)}, ${esc(x.city)}</a> – ${esc(x.addr)}</li>`).join('')+'</ul>';
 app.get('/index.html',(q,s)=>s.redirect(301,'/'));
@@ -258,6 +259,8 @@ app.get('/events',A(async(req,res)=>{
 app.get('/demo.html',(req,res)=>res.redirect(302,'/events'+(req.originalUrl.includes('?')?req.originalUrl.slice(req.originalUrl.indexOf('?')):'')));
 app.get('/vendor/gsap.min.js',(_,res)=>res.sendFile(require.resolve('gsap/dist/gsap.min.js')));
 app.use(express.static(path.join(__dirname,'..','frontend','public'),{index:false}));
+// Use the generic stadium illustration only for known venues without individual art.
+app.get('/venues/:id.webp',(q,s,next)=>find(q.params.id)?s.redirect(302,'/bowl.jpg'):next());
 app.get('/',(q,s,next)=>{
  if(['s','room','booking','stand','seat','map','picker'].some(key=>Object.hasOwn(q.query,key)))return next();
  s.set('Cache-Control','no-cache').type('html').send(welcome.replace('<!--SEO-STADIUMS-->',()=>'<noscript>'+list+'</noscript>'));
@@ -268,7 +271,7 @@ app.get('/',(q,s)=>{
  const url=st?BASE+'/stadium/'+st.id:BASE+'/';
  const description=st?`Explore ${st.name} in ${st.city}. Compare interactive 3D seating views and plan a practice reservation.`:'Explore 3D cricket and football stadiums and compare the view from different seats.';
  if(privateView)s.set('X-Robots-Tag','noindex, follow');
- const html=page.replace('<!--SEO-->',()=>seoTags({title,description,url,image:st?BASE+'/venues/'+st.id+'.webp':siteImage,noindex:privateView,schema:privateView?null:{'@context':'https://schema.org','@type':'WebPage',name:title,url,description,isPartOf:websiteSchema}})).replace('<!--STADIUMS-->',()=>list);
+ const html=page.replace('<!--SEO-->',()=>seoTags({title,description,url,image:st?venueImage(st.id):siteImage,noindex:privateView,schema:privateView?null:{'@context':'https://schema.org','@type':'WebPage',name:title,url,description,isPartOf:websiteSchema}})).replace('<!--STADIUMS-->',()=>list);
  s.set('Cache-Control','no-cache').type('html').send(html)
 });
 app.get('/robots.txt',(q,s)=>s.type('text').send(`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\nSitemap: ${BASE}/sitemap.xml\n`));
@@ -279,7 +282,7 @@ app.get('/sitemap.xml',A(async(q,s)=>{
 app.get('/stadium/:id',(q,s)=>{const x=find(q.params.id);if(!x)return notFound(q,s);
  const t=`${x.name}, ${x.city} – 3D Seat Map & ${x.sport==='cricket'?'Cricket':'Football'} Tickets | ${BRAND}`,d=`Explore seating at ${x.name}, ${x.addr}. Capacity ${x.cap.toLocaleString('en-IN')}. Explore sections in 3D and plan a practice reservation.`,url=`${BASE}/stadium/${x.id}`;
  const ld=JSON.stringify({'@context':'https://schema.org','@type':'StadiumOrArena',name:x.name,url,maximumAttendeeCapacity:x.cap,address:{'@type':'PostalAddress',streetAddress:x.addr,addressLocality:x.city,addressCountry:x.country}}).replace(/</g,'\\u003c');
- s.type('html').send(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${seoTags({title:t,description:d,url,image:BASE+'/venues/'+x.id+'.webp',schema:JSON.parse(ld)})}</head><body style="font-family:system-ui;max-width:640px;margin:40px auto;padding:0 16px"><h1>${esc(x.name)}</h1><p>${esc(x.addr)} · ${x.sport} · capacity ${x.cap.toLocaleString('en-IN')}</p><p><a href="/?s=${x.id}">Open the 3D seat map and plan seats →</a></p><p>Seatzo reservations are for planning only. No payment or venue admission.</p><p><a href="/events">Browse events</a> · <a href="/">Seatzo home</a></p></body></html>`)});
+ s.type('html').send(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${seoTags({title:t,description:d,url,image:venueImage(x.id),schema:JSON.parse(ld)})}</head><body style="font-family:system-ui;max-width:640px;margin:40px auto;padding:0 16px"><h1>${esc(x.name)}</h1><p>${esc(x.addr)} · ${x.sport} · capacity ${x.cap.toLocaleString('en-IN')}</p><p><a href="/?s=${x.id}">Open the 3D seat map and plan seats →</a></p><p>Seatzo reservations are for planning only. No payment or venue admission.</p><p><a href="/events">Browse events</a> · <a href="/">Seatzo home</a></p></body></html>`)});
 const delivery=require('./delivery').setup({app,Q,A,auth,recovery,signedUser,googleClient,clientId,BASE,find,sections,pdf:require('./demo').ticketsPDF});
 require('./demo')({app,Q,find,sections,dims,okDate,signedUser,delivery,withInventory});
 function notFound(req,res){

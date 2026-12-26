@@ -93,7 +93,20 @@ async function pickStadium(st,date=S.date){
   document.body.classList.remove('inside','panorama','checking','approaching');
   info();renderFlatStadium();
  }
- document.title=st.name+' · Seatzo';if(!room)history.replaceState(null,'','?s='+st.id+(new URLSearchParams(location.search).has('poll')&&!seenPoll?'&poll='+encodeURIComponent(new URLSearchParams(location.search).get('poll')):''));
+ document.title=st.name+' · Seatzo';
+ if(!room&&!document.querySelector('meta[name=robots]')?.content.includes('noindex')){
+  const title=st.name+' 3D Seat Map | Seatzo',description='Explore '+st.name+' in '+st.city+'. Compare interactive 3D seating views and plan a practice reservation.';
+  const canonical=document.querySelector('link[rel=canonical]'),url=new URL('/stadium/'+st.id,canonical?.href||location.origin).href;
+  document.title=title;if(canonical)canonical.href=url;
+  for(const [selector,content] of [['meta[name=description]',description],['meta[property="og:title"]',title],['meta[property="og:description"]',description],['meta[property="og:url"]',url],['meta[name="twitter:title"]',title],['meta[name="twitter:description"]',description]]){
+   const node=document.querySelector(selector);if(node)node.content=content;
+  }
+  const img=new URL('/venues/'+st.id+'.webp',url).href;
+  for(const selector of ['meta[property="og:image"]','meta[name="twitter:image"]']){const node=document.querySelector(selector);if(node)node.content=img}
+  const schema=document.querySelector('script[type="application/ld+json"]');
+  if(schema)try{const value=JSON.parse(schema.textContent);Object.assign(value,{name:title,description,url});schema.textContent=JSON.stringify(value)}catch{}
+ }
+ if(!room)history.replaceState(null,'','?s='+st.id+(new URLSearchParams(location.search).has('poll')&&!seenPoll?'&poll='+encodeURIComponent(new URLSearchParams(location.search).get('poll')):''));
  return true;
  }catch(e){if(id===venueSeq){$('#dt').value=S.date;toast(e.message);console.error(e)}return false}
  finally{if(id===venueSeq)$('#loading').hidden=true}
