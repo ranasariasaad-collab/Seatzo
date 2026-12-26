@@ -461,9 +461,10 @@ function drawFanStands(){
   const start=s.p*Math.PI/10,end=start+Math.PI/10,inner=[110,194,154][s.t],outer=inner+[40,43,36][s.t];
   const arc=r=>'A'+r+' '+(.73*r)+' 0 0 ';
   const [x,y]=point((inner+outer)/2,(start+end)/2);
-  return '<g data-a="stand" data-v="'+s.i+'"><title>Section '+s.no+' · '+(s.free?'From '+rs(s.price):'Sold out')+'</title><path fill="'+s.tone+'" d="M'+point(inner,start)+arc(inner)+'1 '+point(inner,end)+'L'+point(outer,end)+arc(outer)+'0 '+point(outer,start)+'Z"/><text x="'+x+'" y="'+(y+4)+'">'+s.no+'</text></g>'
+  const name='Section '+s.no+' · '+s.name+' · '+(s.free?'From '+rs(s.price):'Sold out');
+  return '<g data-a="stand" data-v="'+s.i+'" role="button" tabindex="0" aria-label="'+esc(name)+'"><title>'+esc(name)+'</title><path fill="'+s.tone+'" d="M'+point(inner,start)+arc(inner)+'1 '+point(inner,end)+'L'+point(outer,end)+arc(outer)+'0 '+point(outer,start)+'Z"/><text x="'+x+'" y="'+(y+4)+'">'+s.no+'</text></g>'
  };
- $('#bowlDrawing').innerHTML='<svg viewBox="-244 -180 488 360" aria-label="Seat sections by tier" role="img">'+pitch+data.map(shape).join('')+'</svg>';
+ $('#bowlDrawing').innerHTML='<svg viewBox="-244 -180 488 360" aria-label="Seat sections by tier" role="group">'+pitch+data.map(shape).join('')+'</svg>';
  const stands=data.filter(s=>s.t===fanTier);
  if(fanSort==='price')stands.sort((a,b)=>a.price-b.price);
  if(fanSort==='free')stands.sort((a,b)=>b.free-a.free);
@@ -713,7 +714,8 @@ function route(t){
  const g=gate(t.i),x=50+100*(g-1),end=80+(t.i%5)*60,y=136-t.r*5;
  pop(`<h2>Gate ${g} → ${t.no}</h2>${standInfo(e.stands[t.i])}<p>Illustrative map only. Follow venue signs for access and safety.</p><svg viewBox="0 0 400 300"><rect width="400" height="300" fill="#0a1723"/><rect x="40" y="12" width="320" height="52" rx="15" fill="#17523c"/><g text-anchor="middle" fill="white"><text x="200" y="44">PITCH</text>${[0,1,2,3,4].map(j=>`<rect x="${55+j*60}" y="78" width="50" height="74" fill="#30495f"/>`).join('')}<path id="path" d="M${x} 254V190H${end}V${y}" stroke="#63f5c0" stroke-width="5" fill="none"/><circle cx="${end}" cy="${y}" r="8" fill="#ffd076"/><text x="${x}" y="280">Gate ${g}</text></g></svg><p>Parking → Gate ${g} → ${t.i>=20?'Lift':'Concourse'} → ${label(t.seat)}</p><small>Example concourse · Food and toilets near A · First aid and exits near B · Water and merchandise near C</small><div class="row">${view(t.seat+'&walk=1','Take me to my seat')}<a class="btn" target="_blank" rel="noreferrer" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.venue)}">Maps</a></div>`)
 }
-const hi=localStorage.ssLang==='hi',tr=k=>hi?({Book:'सीट चुनें',Inbox:'टिकट',Dashboard:'बिक्री',Manage:'प्रबंधन',Gate:'प्रवेश'}[k]||k):k;
+// Owner operations use English independently of the public event locale.
+const hi=!studio&&localStorage.ssLang==='hi',tr=k=>hi?({Book:'सीट चुनें',Inbox:'टिकट',Dashboard:'बिक्री',Manage:'प्रबंधन',Gate:'प्रवेश'}[k]||k):k;
 $('#language').textContent=hi?'English':'हिन्दी';
 $('#language').title=hi?'Switch event pages to English':'हिन्दी में इवेंट और बुकिंग पेज';
 $('#language').onclick=()=>{localStorage.ssLang=hi?'en':'hi';location.reload()};
@@ -870,6 +872,14 @@ async function run(b,fn){
  finally{clearTimeout(wait);b.removeAttribute('aria-busy');b.disabled=false}
 }
 document.onclick=x=>{const b=x.target.closest('[data-a]');if(b)run(b,()=>action(b.dataset.a,b.dataset.v))};
+// SVG groups do not receive native button keyboard activation.
+document.addEventListener('keydown',ev=>{
+ const stand=ev.target.closest?.('#bowlDrawing g[role="button"][data-a="stand"]');
+ if(!stand||!['Enter',' '].includes(ev.key)||ev.altKey||ev.ctrlKey||ev.metaKey)return;
+ ev.preventDefault();ev.stopPropagation();
+ if(!ev.repeat)run(stand,()=>action('stand',stand.dataset.v));
+},true);
+
 for(const kind of ['input','change','invalid'])document.addEventListener(kind,ev=>{
  if(ev.target.closest?.('[data-form=recommend]')||ev.target.id==='ask')clearRecommendation()
 },true);

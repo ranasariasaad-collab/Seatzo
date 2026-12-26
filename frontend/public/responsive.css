@@ -144,3 +144,18 @@ body.webglFallback.inside #seatp .buyBar { flex-shrink:0; }
  body.webglFallback #flatStadium svg { max-height:24vh; }
  body.webglFallback.inside #seatp { top:88px!important; }
 }
+
+
+/* Clickable SVG stands have visible keyboard focus in public and explorer maps. */
+:is(#bowlDrawing,.standWheel,#szAtlas) g[role="button"]:focus-visible {
+  outline: none;
+}
+:is(#bowlDrawing,.standWheel,#szAtlas) g[role="button"]:focus-visible path {
+  stroke: #ffdf91;
+  stroke-width: 4;
+  paint-order: stroke fill;
+}
+:is(.standWheel,#szAtlas) g[role="button"]:focus-visible {
+  fill: #f0ce91;
+}
+:is(.standWheel,#szAtlas) g[role="button"]:focus-visible text { fill: #071321; }
