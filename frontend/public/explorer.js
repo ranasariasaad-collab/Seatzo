@@ -65,6 +65,12 @@ window.SeatzoExplore=(()=>{
   btn.onclick=openMap
  }
    const polar=(angle,r)=>[Math.cos(angle)*r,Math.sin(angle)*r*.82]
+ function sectionKey(event,activate){
+   const stand=event.target.closest?.('g[role="button"][data-stand]');
+   if(!stand||!['Enter',' '].includes(event.key)||event.altKey||event.ctrlKey||event.metaKey)return;
+   event.preventDefault();event.stopPropagation();
+   if(!event.repeat)activate(Number(stand.dataset.stand));
+ }
  function rings(sections,target,tier,filter=-1){
    let html='<ellipse rx="62" ry="49" fill="#124a44" stroke="#5e9484"/><rect x="-6" y="-21" width="12" height="42" rx="2" fill="#dab981"/><path stroke="white" d="M-9 -15h18M-9 15h18"/>'
    for(const [i,s] of sections.entries()){
@@ -72,7 +78,7 @@ window.SeatzoExplore=(()=>{
     const [lo,hi]=rng(s.p),r=filter>=0?83:[67,127,100][s.t],end=filter>=0?150:r+[31,31,25][s.t]
     const path=`M${polar(lo,r)} A${r} ${r*.82} 0 0 1 ${polar(hi,r)} L${polar(hi,end)} A${end} ${end*.82} 0 0 0 ${polar(lo,end)} Z`
     const [x,y]=polar((lo+hi)/2,(end+r)/2)
-    html+=`<g data-ring="${s.t}" data-stand="${i}" class="${i===target?'picked':s.t===tier?'level':''}"><path d="${path}"/><text x="${x}" y="${y+3}">${Number(s.no)}</text></g>`
+    html+=`<g data-ring="${s.t}" data-stand="${i}" role="button" tabindex="0" aria-label="Stand ${Number(s.no)}" class="${i===target?'picked':s.t===tier?'level':''}"><path d="${path}"/><text x="${x}" y="${y+3}">${Number(s.no)}</text></g>`
    }
    return html
  }
@@ -100,7 +106,7 @@ window.SeatzoExplore=(()=>{
     const [lo,hi]=rng(s.p),r=[67,127,100][s.t],end=r+[31,31,25][s.t]
     const path=`M${polar(lo,r)} A${r} ${r*.82} 0 0 1 ${polar(hi,r)} L${polar(hi,end)} A${end} ${end*.82} 0 0 0 ${polar(lo,end)} Z`
     const [x,y]=polar((lo+hi)/2,(end+r)/2)
-    html+=`<g data-stand="${i}" class="${i===target?'picked':s.t===tier?'level':''}"><path d="${path}"/><text x="${x}" y="${y+3}">${Number(s.no)}</text></g>`
+    html+=`<g data-stand="${i}" role="button" tabindex="0" aria-label="Stand ${Number(s.no)}" class="${i===target?'picked':s.t===tier?'level':''}"><path d="${path}"/><text x="${x}" y="${y+3}">${Number(s.no)}</text></g>`
    }
    const home=sections[current],[lo,hi]=rng(home.p),[rows,cols]=dimOf(current)
    const [x,y]=polar(lo+(hi-lo)*(preview.c+.5)/cols,[67,127,100][home.t]+(preview.r+.5)/rows*[31,31,25][home.t])
@@ -128,6 +134,8 @@ window.SeatzoExplore=(()=>{
    draw();describe()
   }
   svg.onclick=e=>{const g=e.target.closest('[data-stand]');if(g)choose(+g.dataset.stand)}
+  svg.onkeydown=e=>sectionKey(e,i=>{choose(i);svg.querySelector('[data-stand="'+i+'"]')?.focus()});
+
   a.querySelectorAll('[data-tier]').forEach(b=>b.onclick=()=>choose(sections.findIndex(s=>s.t===+b.dataset.tier&&s.p===sections[target].p)))
   stand.onchange=()=>choose(+stand.value)
   row.onchange=col.onchange=describe
@@ -208,5 +216,5 @@ window.SeatzoExplore=(()=>{
   const id=new URLSearchParams(location.search).get('poll')
   if(id){actions.unshift(['Reopen seat poll',()=>poll(id)]);poll(id)}
  }
- return {rings,init,reset,enter,depart,compare,map,active:()=>state.lift>0||state.assembly<1}
+ return {rings,sectionKey,init,reset,enter,depart,compare,map,active:()=>state.lift>0||state.assembly<1}
 })()
