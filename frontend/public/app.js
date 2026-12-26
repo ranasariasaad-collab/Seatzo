@@ -77,19 +77,37 @@ let seenPoll=false;
 async function pickStadium(st,date=S.date){
  const id=++venueSeq;seatRequest++;$('#loading').hidden=false;
  try{
- const sameVenue=S.st===st&&!!G?.userData.field;
+ const sameVenue=S.st===st&&(!R||!!G?.userData.field);
  if(G)SeatzoExplore.reset();
  if(!sameVenue&&G)await SeatzoExplore.depart();
  if(id!==venueSeq)return false;
  const ev=room?{sections:show.stands}:await api('/event/'+st.id+'/'+date);if(id!==venueSeq)return false;
  S.st=st;S.date=date;S.ev=ev;S.sec=null;S.sel.clear();S.mode='orbit';seatPanel.hidden=true;tw=null;exterior=false;
- savedViews.length=0;if(!sameVenue)build(st);cam.fov=45;cam.updateProjectionMatrix();info();setLight(night);resetOrbit(true);
- if(!sameVenue&&!room){startEntrance();window.SeatzoMotion?.venue()}
- if(!sameVenue)SeatzoExplore.enter();
+ savedViews.length=0;
+ if(R){
+  if(!sameVenue)build(st);cam.fov=45;cam.updateProjectionMatrix();info();setLight(night);resetOrbit(true);
+  if(!sameVenue&&!room){startEntrance();window.SeatzoMotion?.venue()}
+  if(!sameVenue)SeatzoExplore.enter();
+ }else{
+  profile=profiles[st.name]||profiles[st.sport==='cricket'?'Eden Gardens':'Emirates Stadium'];
+  document.body.classList.remove('inside','panorama','checking','approaching');
+  info();renderFlatStadium();
+ }
  document.title=st.name+' · Seatzo';if(!room)history.replaceState(null,'','?s='+st.id+(new URLSearchParams(location.search).has('poll')&&!seenPoll?'&poll='+encodeURIComponent(new URLSearchParams(location.search).get('poll')):''));
  return true;
  }catch(e){if(id===venueSeq){$('#dt').value=S.date;toast(e.message);console.error(e)}return false}
  finally{if(id===venueSeq)$('#loading').hidden=true}
+}
+function renderFlatStadium(){
+ let panel=$('#flatStadium');
+ if(!panel){
+  panel=document.createElement('section');panel.id='flatStadium';panel.setAttribute('aria-label','2D stadium map');
+  panel.innerHTML='<h2>2D stadium map</h2><p>3D is unavailable on this browser. Choose a section to select seats.</p><div></div>';
+  document.querySelector('main.orbit').append(panel);
+  panel.onclick=e=>{const stand=e.target.closest('[data-stand]');if(stand)selectSec(Number(stand.dataset.stand))};
+ }
+ panel.querySelector('div').innerHTML=standDiagram(-1);
+ $('#hint').textContent='Choose a stand on the map or use All sections.';
 }
 function setupMatchCalendar(){
  const trigger=$('#matchDate'),field=$('#dt'),panel=document.createElement('dialog');
@@ -185,6 +203,7 @@ function showSections(filter){
 }
 async function selectSec(i,target){
  if(!S.ev||S.mode!=='orbit'||!$('#loading').hidden)return false;
+ if(!R)return selectFlatSec(i,target);
  SeatzoExplore.reset();
  const token=++seatRequest;
  const [rows,cols]=dimOf(i),r=target?.r??rows>>1,c=target?.c??cols>>1;
@@ -230,19 +249,42 @@ async function selectSec(i,target){
  }catch(e){if(token===seatRequest){if(inPicker)tellEvent('error');else backAll();toast(e.message)}return false}
 }
 
+async function selectFlatSec(i,target){
+ const stand=S.ev.sections[i];if(!stand)return false;
+ const token=++seatRequest,[rows,cols]=dimOf(i);
+ S.sec=i;S.mode='seat';S.sel.clear();S.taken=new Set();previewOnly=false;
+ document.body.classList.add('inside','checking');
+ seatPanel.hidden=false;seatPanel.innerHTML='<p role="status">Checking seat availability…</p>';
+ try{
+  const data=room?await eventView().then(o=>({taken:[...o.held,...o.sold,...o.blocked].filter(x=>x.startsWith(i+'-')).map(x=>x.split('-').slice(1).join('-'))})):await api('/event/'+S.st.id+'/'+S.date+'/'+i);
+  if(token!==seatRequest)return false;
+  S.taken=new Set(data.taken);
+  let r=target?.r??(rows>>1),c=target?.c??(cols>>1),best=Infinity;
+  for(let a=0;a<rows;a++)for(let b=0;b<cols;b++){
+   const score=(a-r)**2*4+(b-c)**2;
+   if(score<best&&!S.taken.has(a+'-'+b))best=score;
+  }
+  if(best<Infinity&&S.taken.has(r+'-'+c)){
+   let distance=Infinity,rr=r,cc=c;
+   for(let a=0;a<rows;a++)for(let b=0;b<cols;b++){const score=(a-r)**2*4+(b-c)**2;if(score<distance&&!S.taken.has(a+'-'+b)){rr=a;cc=b;distance=score}}
+   r=rr;c=cc;
+  }
+  focusSeat(i,r,c,0);document.body.classList.remove('checking');drawSeats(true);return true
+ }catch(e){if(token===seatRequest){if(inPicker)tellEvent('error');else backAll();toast(e.message)}return false}
+}
 function backAll(){
  if(inPicker){tellEvent('back');return}
  if(!modal.hidden)return;
  seatRequest++;document.body.classList.remove('approaching','checking');
  if(locator){locator.destroy();locator=null}
  mediaView=false;document.body.classList.remove('media');preview=null;hov=null;S.sec=null;S.mode='orbit';S.sel.clear();seatPanel.hidden=true;seatPanel.replaceChildren();
- setChairs(false);updateAppearance();paint();resetOrbit(false)
+ if(R){setChairs(false);updateAppearance();paint();resetOrbit(false)}else document.body.classList.remove('inside','panorama')
 }
 const selected=()=>[...S.sel].map(id=>{const [r,c]=id.split('-').map(Number);return {id,r,c,label:'R'+(r+1)+' · S'+(c+1),price:priceOf(S.ev.sections[S.sec],r)}});
 const total=()=>selected().reduce((n,x)=>n+x.price,0);
 
 function canExplore(){
- return S.mode==='seat'&&preview&&!mediaView&&modal.hidden&&document.body.classList.contains('panorama')&&!document.body.matches('.checking,.approaching')
+ return !!R&&S.mode==='seat'&&preview&&!mediaView&&modal.hidden&&document.body.classList.contains('panorama')&&!document.body.matches('.checking,.approaching')
 }
 const savedViews=[];
 function updatePin(){
@@ -361,6 +403,7 @@ $('#quickSelect').onclick=()=>{
 // Compare the two aisle ends along the curved seating row.
 function nearestExit(s,r,c){
  if(s.t===2)return 1+Math.floor(s.p/5);
+ if(!R)return 1+Math.floor((c<dimOf(s.i)[1]/2?(s.p+19)%20:s.p)/5);
  const [a,b]=rng(s.p),[d,h,w,rise]=steps[s.t],q=(r+.5)/10;
  const at=t=>P(t,d+w*q,h+rise*q);
  const start=a+(b-a)*(c+.5)/14;
@@ -472,7 +515,7 @@ function drawSeats(initial=false){
  html+='</div></div><div class="pitch">'+(S.st.sport==='cricket'?'Cricket pitch':'Football pitch')+'</div><p class="help">'+(previewOnly?'Look around any seat without changing your tickets.':vip?'Premium seats in the gold middle tier.':'Front rows cost more. Choose up to 8 seats.')+'</p></div>';
  html+='<div class="buyBar">'+(S.sel.size?'<div class="chips">'+selected().map(x=>'<button data-remove="'+x.id+'" aria-label="Remove '+x.label+'">'+x.label+' &middot; Nearest exit '+nearestExit(s,x.r,x.c)+icon('close')+'</button>').join('')+'</div>':'')+'<div class="buyLine"><span><small>'+S.sel.size+' seat'+(S.sel.size===1?'':'s')+'</small><strong>'+money(total())+'</strong></span><button class="cta" id="buy" '+(!S.sel.size?'disabled':'')+'>Continue '+icon('right')+'</button></div></div>';
  seatPanel.innerHTML=html;seatFixture();SeatzoUI.seats(seatPanel,initial);seatPanel.querySelector(".seatLane").scrollLeft=initial?0:prevLeft;$('#seatScroll').scrollTop=initial?0:prevScroll;
- showLocator(s);
+ if(R)showLocator(s);
  if(soldOut){
   $('.seatHead h2').textContent='Preview seats';
   $('#choose').disabled=true;
@@ -1004,7 +1047,7 @@ async function tickets(refresh=false){
  $('.chooser').style.display='none';
  const link=$('.eventLink');link.textContent='Back to event';link.href='/events?id='+encodeURIComponent(room);
  link.title='Return to event';link.setAttribute('aria-label','Seatzo · Return to event');
- if(!await pickStadium(S.list.find(s=>s.id===show.stadium),show.date)){if(inPicker)tellEvent('error');return}eventLayers();if(show.time>='18:00'&&!night)setLight(true);
+ if(!await pickStadium(S.list.find(s=>s.id===show.stadium),show.date)){if(inPicker)tellEvent('error');return}if(R){eventLayers();if(show.time>='18:00'&&!night)setLight(true)}
  if(inPicker){
    const i=Number(new URLSearchParams(location.search).get('stand'));
    $('#exitView').hidden=true;
@@ -1019,7 +1062,7 @@ async function tickets(refresh=false){
     reveal()
    })
   }}
- }else if(!await pickStadium(S.list.find(x=>x.id===q)||S.list[0]))return;frame();SeatzoExplore.init();seenPoll=true;if(!inPicker)CameraTours.init()}
+ }else if(!await pickStadium(S.list.find(x=>x.id===q)||S.list[0]))return;if(R){frame();SeatzoExplore.init();if(!inPicker)CameraTours.init()}seenPoll=true}
  catch(e){$('#loading').hidden=true;toast(e.message);if(inPicker)tellEvent('error');console.error(e)}
 })();
 
