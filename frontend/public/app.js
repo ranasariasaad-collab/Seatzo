@@ -118,6 +118,7 @@ function renderFlatStadium(){
   panel.innerHTML='<h2>2D stadium map</h2><p>3D is unavailable on this browser. Choose a section to select seats.</p><div></div>';
   document.querySelector('main.orbit').append(panel);
   panel.onclick=e=>{const stand=e.target.closest('[data-stand]');if(stand)selectSec(Number(stand.dataset.stand))};
+  panel.onkeydown=e=>SeatzoExplore.sectionKey(e,selectSec);
  }
  panel.querySelector('div').innerHTML=standDiagram(-1);
  $('#hint').textContent='Choose a stand on the map or use All sections.';
@@ -212,6 +213,7 @@ function standDiagram(filter){
 function showSections(filter){
  if(!S.ev)return;
  mod('Choose a stand','<p style="font-size:13px;line-height:1.8"><b style="color:#62f3cd">101–120 · Lower</b> — close to the field<br><b style="color:#94bdff">201–220 · Upper</b> — wider stadium view<br><b style="color:#ffda73">301–320 · VIP</b> — premium suites</p><p class="muted">'+esc(S.st.name)+' · '+shortDate(S.date)+'</p><div class="tabs">'+['All','Upper','Lower','VIP'].map((t,i)=>'<button data-filter="'+[-1,1,0,2][i]+'" aria-pressed="'+(filter===[-1,1,0,2][i])+'">'+t+'</button>').join('')+'</div>'+standDiagram(filter)+'<div id="stands">'+S.ev.sections.filter(s=>filter<0||s.t===filter).sort((x,y)=>x.price-y.price||x.no-y.no).map(s=>'<button class="row '+(s.t===2?'gold':'')+'" data-i="'+s.i+'"><strong>'+s.no+'</strong><span>'+esc(s.name)+'<small>'+dimOf(s.i)[0]+' rows</small></span><b>'+money(s.price)+'<small>onwards</small></b>'+icon('right')+'</button>').join('')+'</div>','sections');
+ mc.querySelector('.standWheel').onkeydown=e=>SeatzoExplore.sectionKey(e,i=>{dismiss();selectSec(i)});
  mc.onclick=e=>{const stand=e.target.closest('[data-stand]');if(stand){dismiss();selectSec(+stand.dataset.stand);return}const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-filter'))return showSections(+b.dataset.filter);if(b.hasAttribute('data-i')){dismiss();selectSec(+b.dataset.i)}}
 }
 async function selectSec(i,target){
