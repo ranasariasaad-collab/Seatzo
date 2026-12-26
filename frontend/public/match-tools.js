@@ -92,7 +92,7 @@ window.MatchTools=(()=>{
    root.querySelector(".valueLine")?.after(el);if(!el.parentElement)root.append(el)
   }
   const n=Number(el.querySelector('select').value),each=Math.floor(total/n),extra=total%n
-  el.querySelector('output').textContent=extra?extra+' × '+rs(each+1)+' + '+(n-extra)+' × '+rs(each):n+' × '+rs(each)+' each'
+  el.querySelector('output').textContent=extra?extra+' × '+rs(each+1)+' + '+(n-extra)+' × '+rs(each):n+' × '+rs(each)
   if(el.dataset.total!==String(total)&&motion())gsap.fromTo(el,{y:4,opacity:.55},{y:0,opacity:1,duration:.3,overwrite:true})
   el.dataset.total=total
  }

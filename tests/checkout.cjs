@@ -86,10 +86,11 @@ async function test(){
  choices.children[i].onclick();
  ok('event '+m+' selected',select.value===m&&choices.children.every((el,j)=>el['aria-pressed']===String(i===j)&&el.type==='button'));
  }
- ok('split estimate updates on change',q('#total').textContent.includes('175.00 each'));
- form.elements.food.checked=true;form.elements.park.checked=true;form.onchange();ok('both extras recalculate total',q('#total').textContent==='INR 600 · ₹300.00 each');
+ ok('booking summary shows total without misleading per-person value',q('#total').textContent==='INR 350');
+ form.elements.food.checked=true;form.elements.park.checked=true;form.onchange();ok('both extras recalculate total',q('#total').textContent==='INR 600');
  form.elements.coupon.value='TEST';await ctx.send(form);ok('unapplied promo blocked',sent.length===1&&notes.at(-1).includes('Apply'));
- form.elements.rate.value='10';form.onchange();ok('promo only discounts seats',q('#total').textContent==='INR 565 · ₹282.50 each');
+ form.elements.rate.value='10';form.onchange();ok('promo only discounts seats',q('#total').textContent==='INR 565');
+ const guestNames=form.all().filter(el=>el.name==='guest');guestNames[0].value='   ';await ctx.send(form);ok('whitespace guest nickname blocked',sent.length===1&&notes.at(-1).includes('nickname'));guestNames[0].value=' Guest A ';
  await ctx.send(form);const payload=sent.at(-1)[1];
  ok('submitted names and preference',same(payload.names,['Guest A','Guest B'])&&payload.method==='Split');
  ok('OTP and PDF excluded from submitted payload',!input.name&&!file.name&&same(Object.keys(payload).sort(),['coupon','food','gmailCredential','guest','method','names','order','park','rate']));

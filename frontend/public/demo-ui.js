@@ -112,16 +112,21 @@ function matchBadge(x){
  return '<div class="matchMark">'+teams.slice(0,2).map(t=>SeatzoUI.crest(t)).join('<small>VS</small>')+'<time data-start="'+esc(x.date+'T'+x.time)+'"></time></div>'
 }
 function askSeats(){
+ clearRecommendation();
  const f=$('[data-form=recommend]'),text=$('#ask').value.toLowerCase().replaceAll(',','');
  const words=['one','two','three','four','five','six','seven','eight'];
- const q=text.replace(/\b(one|two|three|four|five|six|seven|eight)\b/g,m=>words.indexOf(m)+1);
- const count=q.match(/\b(\d+)\s*(?:seats?|tickets?|people|together|adjacent|friends|vip)/)||q.match(/(?:for|group of)\s+(\d+)/);
- const price=q.match(/(?:under|below|max|budget|within|upto|up to|₹|rs\.?)\s*₹?\s*(\d+(?:\.\d+)?)(k)?/);
+ const q=text.replace(/[०-९]/g,m=>String(m.charCodeAt(0)-0x966))
+  .replace(/सीटें|सीट|टिकट/g,' seats ').replace(/कम कीमत|सस्ता/g,' cheap ').replace(/पिच के पास|आगे/g,' front ')
+  .replace(/बजट/g,' budget ').replace(/के अंदर|से कम/g,' under ')
+  .replace(/\b(one|two|three|four|five|six|seven|eight)\b/g,m=>words.indexOf(m)+1);
+ const count=q.match(/(?<![\d.])(-?\d+(?:\.\d+)?)\s*(?:seats?|tickets?|people|together|adjacent|friends|vip)/)||q.match(/(?:for|group of)\s+(-?\d+(?:\.\d+)?)/);
+ const price=q.match(/(?:under|below|max|budget|within|upto|up to|₹|rs\.?)\s*₹?\s*(-?\d+(?:\.\d+)?)(k)?/);
  if(!count&&!price&&!/vip|front|shade|family|cheap|view|accessible/.test(q))return note('Try “4 seats under ₹6000 near the front”');
  if(count)f.elements.count.value=count[1];
  if(price)f.elements.max.value=Math.floor(+price[1]*(price[2]?1000:1)*(/each|per seat/.test(q)?+f.elements.count.value:1));
  for(const [name,re] of Object.entries({vip:/vip|lounge/,family:/family/,food:/food/,access:/accessible|wheelchair|step.free/,shade:/shade|covered/}))f.elements[name].checked=re.test(q);
  f.elements.pref.value=/cheap|value|lowest/.test(q)?'Value':/front|closest/.test(q)?'Front':'View';
+ if(!f.reportValidity())return;
  f.requestSubmit()
 }
 function healthMap(){
@@ -515,6 +520,7 @@ function enterStand(index){
  }
  async function receive(ev){
   if(ev.origin!==location.origin||ev.source!==frame.contentWindow||ev.data?.room!==id)return;
+  if(ev.data.type==='error'){clearTimeout(timer);status.textContent='3D view unavailable. Choose 2D seats above to continue.';status.hidden=false;return}
   if(ev.data.type==='ready'){clearTimeout(timer);status.hidden=true;frame.classList.add('loaded');return}
   if(ev.data.type==='back'&&!submitting){leave();return}
   if(ev.data.type!=='checkout'||submitting)return;
@@ -555,8 +561,12 @@ function grid(i){
  }
 }
 
+function clearRecommendation(){$('#choice')?.replaceChildren()}
 function recommend(d){
- const n=+d.count,max=+d.max,used=busy();let best=null;
+ clearRecommendation();
+ const n=Number(d.count),max=Number(d.max);
+ if(String(d.count??'').trim()===''||String(d.max??'').trim()===''||!Number.isInteger(n)||n<1||n>8||!Number.isSafeInteger(max)||max<0)return note('Enter 1–8 tickets and a valid non-negative budget.');
+ const used=busy();let best=null;
  for(const s of e.stands){
  if(d.vip&&s.t!==2||['shade','access','family','food'].some(k=>d[k]&&!s.guide?.[k])||d.clear&&s.guide?.warning)continue;
  const width=s.t===2?8:14;
@@ -570,7 +580,7 @@ function recommend(d){
  }
  })
  }
- if(!best)$('#choice').replaceChildren();if(!best)return note('No match. Check the budget or remove unconfirmed facility filters.');
+ if(!best)return note('No match. Check the budget or remove unconfirmed facility filters.');
  const k=best.seats[0];
  $('#choice').innerHTML=`<hr>${standInfo(e.stands[+k.split("-")[0]])}<b>View score ${best.score}/100</b><h2>${label(k)}${n>1?' – '+(+k.split('-')[2]+n):''}</h2><p>${n} together · ${rs(best.p*n)} · Based on tier, angle and row. ${best.score<78?'Possible restricted angle. Check the 3D view.':''}</p><div class="row">${btn('hold','Hold for 5 min',best.seats.join(','),'primary')}${view(k,'Preview seat')}</div>`
 }
@@ -580,7 +590,7 @@ function book(){if(!studio&&!gateMode)return fanBook();
 let practiceDone;
 function checkout(){
  const h=e.own;if(!h)return note('No active hold');
- const fields=h.seats.map((k,j)=>input('guest',label(k)+' · '+rs(h.prices[j]),'Guest '+String.fromCharCode(65+j),'text','required maxlength=30')).join('');
+ const fields=h.seats.map((k,j)=>input('guest',label(k)+' · '+rs(h.prices[j]),'Guest '+String.fromCharCode(65+j),'text','required maxlength=30 pattern="(?=.*\\S)[^0-9]+" title="Enter a non-blank nickname without numbers"')).join('');
  const extras=check('food','Snack box · ₹150')+check('park','Parking · ₹100');
  const options=select('method','Payment preference',['UPI','Card','Bank','Split'].map(v=>[v,v==='Split'?'Split estimate':v]))+
  (e.admin?check('comp','Complimentary reservation'):'')+(e.age?check('verified','I confirm all attendees are 18 or older'):'')+
@@ -598,7 +608,7 @@ function checkout(){
  ${submit('Confirm reservation')}${btn('release','Release seats')}
  <small>Your tickets include a QR code per seat and a downloadable PDF. Extras are listed on the first ticket.</small></article></form>`;
  if(!studio)paymentButtons($('[name=method]'));if(!studio)practiceDone=practiceCheck($('#ticketAddress').parentElement);
- ticketDelivery.mount($('#ticketAddress'));order=h.order;const f=$('[data-form=buy]');f.elements.coupon.oninput=()=>{f.elements.rate.value=0;f.onchange()};f.onchange=()=>{const d=Object.fromEntries(new FormData(f)),extra=(d.food?150:0)+(d.park?100:0),total=d.comp?0:h.prices.reduce((s,p)=>s+Math.round(p*(100-Number(d.rate))/100),0)+extra;MatchTools.split(f.querySelector('.summaryCard'),total,h.seats.length);$('#saving').textContent=+d.rate?d.rate+'% off seats':'';$('#extras').textContent=rs(extra);$('#total').textContent=rs(total)+(d.method==='Split'?' · ₹'+(total/h.seats.length).toFixed(2)+' each':'')};f.onchange();tick()
+ ticketDelivery.mount($('#ticketAddress'));order=h.order;const f=$('[data-form=buy]');f.elements.coupon.oninput=()=>{f.elements.rate.value=0;f.onchange()};f.onchange=()=>{const d=Object.fromEntries(new FormData(f)),extra=(d.food?150:0)+(d.park?100:0),total=d.comp?0:h.prices.reduce((s,p)=>s+Math.round(p*(100-Number(d.rate))/100),0)+extra;MatchTools.split(f.querySelector('.summaryCard'),total,h.seats.length);$('#saving').textContent=+d.rate?d.rate+'% off seats':'';$('#extras').textContent=rs(extra);$('#total').textContent=rs(total);const split=f.querySelector('.szSplit');if(split&&d.method==='Split'&&f.dataset.lastMethod!=='Split')split.open=true;f.dataset.lastMethod=d.method};f.onchange();tick()
 }
 function eventDate(d){return new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}
 function inbox(){
@@ -705,6 +715,7 @@ function route(t){
 }
 const hi=localStorage.ssLang==='hi',tr=k=>hi?({Book:'सीट चुनें',Inbox:'टिकट',Dashboard:'बिक्री',Manage:'प्रबंधन',Gate:'प्रवेश'}[k]||k):k;
 $('#language').textContent=hi?'English':'हिन्दी';
+$('#language').title=hi?'Switch event pages to English':'हिन्दी में इवेंट और बुकिंग पेज';
 $('#language').onclick=()=>{localStorage.ssLang=hi?'en':'hi';location.reload()};
 function live(){
  $('#live').innerHTML=[e.notice,e.alert?'Seats released in your waitlisted stand. Check availability.':''].filter(Boolean).map(s=>'<div class="alert">'+esc(s)+'</div>').join('');
@@ -842,13 +853,13 @@ async function send(f){
  if(a==='create'){d.time=d.time.slice(0,5);const r=await api(a,d);location.href='?id='+r.id+'&tab=Dashboard';return}
  if(a==='recommend'){recommend(d);if($('#choice')?.children.length)$('#choice').scrollIntoView({block:'nearest'});return}
  if(a==='manual')return hold(data.getAll('seat'));
- if(a==='buy'){if(!studio&&!practiceDone())return;if(d.coupon&&!+d.rate)return note('Apply your code or clear the field');const r=await change(a,{...d,names:data.getAll('guest'),order,gmailCredential:ticketDelivery.credential()},'Inbox');$('#panel').scrollIntoView({block:'start'});if(typeof window!=='undefined'){window.SeatzoDeck?.ticketFlight();window.SeatzoDeck?.celebrate()}note('Reservation saved · '+ticketDelivery.message(r.emailStatus));return}
+ if(a==='buy'){const names=data.getAll('guest').map(name=>name.trim());const invalid=names.findIndex(name=>!name||name.length>30||/[\d\x00-\x1f]/.test(name));if(invalid!==-1){f.querySelectorAll?.('[name=guest]')[invalid]?.focus();return note('Enter a nickname for each seat (1–30 characters, no numbers).')}if(!studio&&!practiceDone())return;if(d.coupon&&!+d.rate)return note('Apply your code or clear the field');const r=await change(a,{...d,names,order,gmailCredential:ticketDelivery.credential()},'Inbox');$('#panel').scrollIntoView({block:'start'});if(typeof window!=='undefined'){window.SeatzoDeck?.ticketFlight();window.SeatzoDeck?.celebrate()}note('Reservation saved · '+ticketDelivery.message(r.emailStatus));return}
  if(a==='scan')return scan(d.code);
  if(a==='promo'||a==='guide')await change(a,d);
  if(a==='price')await change(a,{i:+d.i,r:d.row-1,price:+d.price});
  if(a==='block')await change(a,{seat:[d.i,d.row-1,d.seat-1].join('-')});
  if(a==='edit')await change(a,d);
- if(a==='claim')await change(a,{invite:frag.get('invite'),name:d.name},'Inbox');
+ if(a==='claim'){const name=d.name.trim();if(!name||name.length>30||/[\d\x00-\x1f]/.test(name))return note('Enter a nickname (1–30 characters, no numbers).');await change(a,{invite:frag.get('invite'),name},'Inbox');}
  note('Saved')
 }
 async function run(b,fn){
@@ -859,6 +870,9 @@ async function run(b,fn){
  finally{clearTimeout(wait);b.removeAttribute('aria-busy');b.disabled=false}
 }
 document.onclick=x=>{const b=x.target.closest('[data-a]');if(b)run(b,()=>action(b.dataset.a,b.dataset.v))};
+for(const kind of ['input','change','invalid'])document.addEventListener(kind,ev=>{
+ if(ev.target.closest?.('[data-form=recommend]')||ev.target.id==='ask')clearRecommendation()
+},true);
 document.onsubmit=x=>{x.preventDefault();run(x.submitter||x.target,()=>send(x.target))};
 (async()=>{
  if(!id)return home();
