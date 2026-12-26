@@ -8,8 +8,10 @@ const S={list:[],st:null,date:nextSat(),ev:null,sec:null,sel:new Set(),taken:new
 const fdate=()=>new Date(S.date+'T12:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 
 /* ---------- 3D scene ---------- */
-const cv=$('#c'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true}),sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.3,4000);
-R.setPixelRatio(Math.min(devicePixelRatio,2.5));sc.background=new THREE.Color(0x23394f);sc.fog=new THREE.FogExp2(0xb7c8d0,.00155);
+const cv=$('#c'),sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.3,4000);
+let R=null;
+try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true})}catch{document.body.classList.add('webglFallback');cv.setAttribute('aria-hidden','true')}
+R?.setPixelRatio(Math.min(devicePixelRatio,2.5));sc.background=new THREE.Color(0x23394f);sc.fog=new THREE.FogExp2(0xb7c8d0,.00155);
 const hemi=new THREE.HemisphereLight(0xe7f0ff,0x706859,.86);sc.add(hemi);const dl=new THREE.DirectionalLight(0xfff0d9,.62);dl.position.set(120,200,80);sc.add(dl);
 // Venue-specific visual estimates: envelope, cladding, club seats, skyline, open space, canopy reach, suite width.
 const venues={
@@ -888,7 +890,9 @@ function detailRows(section=S.sec,warming=false){
  pool.backs=pool.parts[0].mesh;pool.cushions=pool.parts[1].mesh
 }
 function focusSeat(i,r,c,duration){
- preview={i,r,c};const pos=seatPos(i,r,c);
+ preview={i,r,c};
+ if(!R){$('#viewLabel').textContent='Sec '+S.ev.sections[i].no+' · Row '+(r+1)+' · Seat '+(c+1);return}
+ const pos=seatPos(i,r,c);
  const point=V(0,.55,0);
  $('#viewLabel').textContent=(i>=40?'VIP lounge ':'Sec ')+S.ev.sections[i].no+'  ·  Row '+(r+1)+'  ·  Seat '+(c+1);
  fly(pos,point,i>=40?(cam.aspect<1?91:76):cam.aspect<1?78:67,duration);if(duration<.8&&!reduceMotion())tw.lift=Math.min(.62,tw.p0.distanceTo(pos)*.07);
@@ -1174,7 +1178,7 @@ const glide=(()=>{
  }
  return {init,update,get x(){return x},get y(){return y},position:()=>orbitPos(O.th+x*orbitX,pitch(O.ph+y*orbitY)),seatX,seatY}
 })()
-glide.init()
+if(R)glide.init()
 function frame(stamp){requestAnimationFrame(frame);if(document.hidden)return;
  if(!$('#modal').hidden&&!tw&&!$('#modal').classList.contains('atmo'))return;
 
@@ -1225,7 +1229,7 @@ function frame(stamp){requestAnimationFrame(frame);if(document.hidden)return;
  R.render(sc,cam);
  if(hideDetail)for(const [i,m] of far.entries())m.visible=meshes[i].visible;
  markers()}
-function resize(){previousView="";
+function resize(){previousView="";if(!R)return;
  const w=Math.max(1,cv.clientWidth),h=Math.max(1,cv.clientHeight);
  resolution();
  const size=R.getSize(new THREE.Vector2());
@@ -1626,7 +1630,7 @@ function grounds({add,mat,lit,box,beam,band,windows,edge,top,depth,H,deck,sill,i
 let night=true,exterior=false,mediaView=false;
 try{night=localStorage.getItem('ss.light')!=='day'}catch{}
 const reduceMotion=()=>document.documentElement.classList.contains('easyRead')||matchMedia('(prefers-reduced-motion: reduce)').matches;
-function setLight(value){if(typeof clearSun==='function')clearSun();document.body.classList.remove('sunset');
+function setLight(value){if(!R)return; if(typeof clearSun==='function')clearSun();document.body.classList.remove('sunset');
  night=value;
  if(G&&G.userData.fieldNight!==night){
  const field=G.userData.field;

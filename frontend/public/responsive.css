@@ -123,3 +123,24 @@
     grid-template-columns: minmax(0,1fr); max-width: 790px; margin-inline: auto;
   }
 }
+
+/* Keep seat selection available on devices without hardware-accelerated WebGL. */
+body.webglFallback { background: #081625; }
+body.webglFallback :is(#c,#shade,#lightMode,#tourView,#rail,#chairHint,#viewTools,#cinema) { display:none!important; }
+body.webglFallback #flatStadium { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); width:min(42vw,580px); max-height:58vh; padding:12px; text-align:center; color:#e7edf7; }
+body.webglFallback #flatStadium h2 { font-size:clamp(18px,2vw,25px); margin:0 0 5px; }
+body.webglFallback #flatStadium p { margin:0 0 8px; font-size:13px; color:#b8cde0; }
+body.webglFallback #flatStadium svg { width:min(100%,440px); max-height:42vh; cursor:pointer; }
+body.webglFallback.inside #flatStadium { display:none; }
+body.webglFallback.inside #seatp { position:fixed!important; inset: max(112px,calc(var(--head,90px) + 45px)) auto 10px 50%!important; transform:translateX(-50%)!important; width:min(760px,calc(100% - 18px))!important; height:auto!important; max-height:none!important; z-index:10; }
+body.webglFallback.inside #exitView:not([hidden]) { display:flex!important; top:calc(var(--head,80px) + 6px)!important; bottom:auto!important; left:10px; z-index:12; }
+body.webglFallback.inside #seatp .buyBar { flex-shrink:0; }
+@media(max-width:999px){
+ body.webglFallback #flatStadium { width:min(85vw,440px); top:53%; max-height:37vh; }
+ body.webglFallback #flatStadium svg { max-height:28vh; }
+}
+@media(max-height:560px) and (orientation:landscape){
+ body.webglFallback #flatStadium { width:min(42vw,360px); top:51%; max-height:42vh; }
+ body.webglFallback #flatStadium svg { max-height:24vh; }
+ body.webglFallback.inside #seatp { top:88px!important; }
+}
