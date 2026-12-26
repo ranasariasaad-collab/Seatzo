@@ -64,6 +64,7 @@ async function main(){
  const h=await hold(a,'0-0-0','0-0-7');
  check('hold two seats',h.until-clock===300000&&(await ok(b,'view')).held.length===2);
  check('competing hold refused',(await call(b,'hold',{seats:['0-0-7']})).status===400);
+ check('whitespace guest rejected; hold intact',(await call(a,'buy',purchase(h,{names:['Guest A','  ']}))).status===400&&(await ok(a,'view')).own.order===h.order&&!(await wallet(a)).length);
  await buy(a,h,{food:true,park:true});
  const aw=await wallet(a),t=aw[0];
  check('wallet auto-populated and extras once',aw.length===2&&aw.reduce((s,t)=>s+t.price,0)===2250);

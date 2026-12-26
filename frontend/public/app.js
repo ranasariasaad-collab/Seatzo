@@ -80,14 +80,15 @@ async function pickStadium(st,date=S.date){
  const sameVenue=S.st===st&&!!G?.userData.field;
  if(G)SeatzoExplore.reset();
  if(!sameVenue&&G)await SeatzoExplore.depart();
- if(id!==venueSeq)return;
- const ev=room?{sections:show.stands}:await api('/event/'+st.id+'/'+date);if(id!==venueSeq)return;
+ if(id!==venueSeq)return false;
+ const ev=room?{sections:show.stands}:await api('/event/'+st.id+'/'+date);if(id!==venueSeq)return false;
  S.st=st;S.date=date;S.ev=ev;S.sec=null;S.sel.clear();S.mode='orbit';seatPanel.hidden=true;tw=null;exterior=false;
  savedViews.length=0;if(!sameVenue)build(st);cam.fov=45;cam.updateProjectionMatrix();info();setLight(night);resetOrbit(true);
  if(!sameVenue&&!room){startEntrance();window.SeatzoMotion?.venue()}
  if(!sameVenue)SeatzoExplore.enter();
  document.title=st.name+' · Seatzo';if(!room)history.replaceState(null,'','?s='+st.id+(new URLSearchParams(location.search).has('poll')&&!seenPoll?'&poll='+encodeURIComponent(new URLSearchParams(location.search).get('poll')):''));
- }catch(e){if(id===venueSeq){$('#dt').value=S.date;toast(e.message);console.error(e)}}
+ return true;
+ }catch(e){if(id===venueSeq){$('#dt').value=S.date;toast(e.message);console.error(e)}return false}
  finally{if(id===venueSeq)$('#loading').hidden=true}
 }
 function setupMatchCalendar(){
@@ -183,7 +184,7 @@ function showSections(filter){
  mc.onclick=e=>{const stand=e.target.closest('[data-stand]');if(stand){dismiss();selectSec(+stand.dataset.stand);return}const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-filter'))return showSections(+b.dataset.filter);if(b.hasAttribute('data-i')){dismiss();selectSec(+b.dataset.i)}}
 }
 async function selectSec(i,target){
- if(!S.ev||S.mode!=='orbit'||!$('#loading').hidden)return;
+ if(!S.ev||S.mode!=='orbit'||!$('#loading').hidden)return false;
  SeatzoExplore.reset();
  const token=++seatRequest;
  const [rows,cols]=dimOf(i),r=target?.r??rows>>1,c=target?.c??cols>>1;
@@ -210,7 +211,7 @@ async function selectSec(i,target){
  previousView='';
  try{
   const data=await request;
-  if(token!==seatRequest)return;
+  if(token!==seatRequest)return false;
   S.taken=new Set(data.taken);
   let row=r,col=c,best=Infinity;
   for(let a=0;a<rows;a++)for(let b=0;b<cols;b++){
@@ -225,8 +226,8 @@ async function selectSec(i,target){
    }else focusSeat(i,row,col,reduceMotion()?.01:.34)
   }
   quickSeat();
-  document.body.classList.remove('checking')
- }catch(e){if(token===seatRequest){backAll();toast(e.message)}}
+  document.body.classList.remove('checking');return true
+ }catch(e){if(token===seatRequest){if(inPicker)tellEvent('error');else backAll();toast(e.message)}return false}
 }
 
 function backAll(){
@@ -1003,12 +1004,12 @@ async function tickets(refresh=false){
  $('.chooser').style.display='none';
  const link=$('.eventLink');link.textContent='Back to event';link.href='/events?id='+encodeURIComponent(room);
  link.title='Return to event';link.setAttribute('aria-label','Seatzo · Return to event');
- await pickStadium(S.list.find(s=>s.id===show.stadium),show.date);eventLayers();if(show.time>='18:00'&&!night)setLight(true);
+ if(!await pickStadium(S.list.find(s=>s.id===show.stadium),show.date)){if(inPicker)tellEvent('error');return}eventLayers();if(show.time>='18:00'&&!night)setLight(true);
  if(inPicker){
    const i=Number(new URLSearchParams(location.search).get('stand'));
    $('#exitView').hidden=true;
    if(Number.isInteger(i)&&i>=0&&i<S.ev.sections.length){
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{tellEvent('ready');selectSec(i)}))
+    requestAnimationFrame(()=>requestAnimationFrame(async()=>{try{if(await selectSec(i))tellEvent('ready');else tellEvent('error')}catch(err){tellEvent('error');console.error(err)}}))
    }
   }
   const seat=new URLSearchParams(location.search).get('seat');if(!inPicker&&seat&&/^(?:[0-9]|[1-5][0-9])-\d-\d{1,2}$/.test(seat)){const [i,r,c]=seat.split('-').map(Number);if(r<dimOf(i)[0]&&c<dimOf(i)[1]){
@@ -1018,8 +1019,8 @@ async function tickets(refresh=false){
     reveal()
    })
   }}
- }else await pickStadium(S.list.find(x=>x.id===q)||S.list[0]);frame();SeatzoExplore.init();seenPoll=true;if(!inPicker)CameraTours.init()}
- catch(e){$('#loading').hidden=true;toast(e.message);console.error(e)}
+ }else if(!await pickStadium(S.list.find(x=>x.id===q)||S.list[0]))return;frame();SeatzoExplore.init();seenPoll=true;if(!inPicker)CameraTours.init()}
+ catch(e){$('#loading').hidden=true;toast(e.message);if(inPicker)tellEvent('error');console.error(e)}
 })();
 
 // Optional event overlays.

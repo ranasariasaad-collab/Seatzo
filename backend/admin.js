@@ -5,7 +5,7 @@ const random=()=>crypto.randomBytes(32).toString('hex');
 const bcrypt=require('bcryptjs');
 // Public identifier. Initial enrollment also requires a verified owner session.
 const ownerDigest='921c4d0139a326d4d2e62b80057b404cde3e1a4d25b031f92379309f0f9e4f11';
-module.exports=function({app,Q,signedUser,PROD,A,withInventory,otps,recovery}){
+module.exports=function({app,Q,signedUser,PROD,A,withInventory,otps,recovery,eventsPage}){
  const sessions=new Map(),rates=new Map();
  const name=PROD?'__Host-ssOwner':'ssOwner';
  const options={httpOnly:true,sameSite:'strict',secure:PROD,path:'/'};
@@ -27,7 +27,7 @@ module.exports=function({app,Q,signedUser,PROD,A,withInventory,otps,recovery}){
  app.get('/admin/forgot',noCache,(req,res)=>res.sendFile(path.join(__dirname,'..','frontend','admin-forgot.html')));
  app.get('/admin',noCache,A(async(req,res)=>{
   if(!await active(req))return res.sendFile(path.join(__dirname,'..','frontend','admin-login.html'));
-  res.sendFile(path.join(__dirname,'..','frontend','public','demo.html'))
+  res.type('html').send(eventsPage)
  }));
  app.use('/api/admin',noCache,(req,res,next)=>{
   if(req.method!=='POST'||!req.is('application/json')||req.get('x-ss-admin')!=='1'||req.get('sec-fetch-site')==='cross-site')return res.status(403).json({error:'Use the admin page.'});

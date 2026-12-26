@@ -214,31 +214,82 @@ app.post('/api/book',auth,A(async(q,s)=>{const{stadium,date,sec,seats,method,pay
  s.json({emailStatus,booking:shape({id,sec,stadium_name:st.name,addr:st.addr,event_date:date,sec_name:`${sc.no} · ${sc.name}`,seats:JSON.stringify(ids),total,method,last4})})}));
 
 // ---------- SEO ----------
-const welcome=fs.readFileSync(path.join(__dirname,'..','frontend','welcome.html'),'utf8').replace('{{BASE}}',BASE);
 const assetVersion=name=>crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname,'..','frontend','public',name))).digest('hex').slice(0,12);
-const page=fs.readFileSync(path.join(__dirname,'..','frontend','public','index.html'),'utf8')
- .replace(/(app[.]js|ticket-delivery[.]js|ui[/]stadium[.]css)[?]v=[a-zA-Z0-9_-]+/g,(_,name)=>name+'?v='+assetVersion(name));
+// All local JS and CSS in the same release must be cache-busted together.
+const versionedPage=(file,folder='public')=>fs.readFileSync(path.join(__dirname,'..','frontend',folder,file),'utf8')
+ .replace(/((?:src|href)=")\/((?!vendor\/)[a-zA-Z0-9_./-]+\.(?:js|css))(?:\?v=[a-zA-Z0-9_-]+)?(")/g,(_,start,name,end)=>start+'/'+name+'?v='+assetVersion(name)+end);
+const page=versionedPage('index.html'),eventsPage=versionedPage('demo.html'),welcome=versionedPage('welcome.html','').replace(/\{\{BASE\}\}/g,BASE);
+const jsonLD=value=>JSON.stringify(value).replace(/</g,'\\u003c');
+const siteImage=BASE+'/bowl.jpg';
+function seoTags({title,description,url,image=siteImage,noindex=false,schema}){
+ return `<title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${esc(url)}"><meta name="robots" content="${noindex?'noindex, follow':'index, follow, max-image-preview:large'}"><meta property="og:type" content="website"><meta property="og:site_name" content="Seatzo"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(image)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${esc(image)}">${schema?'<script type="application/ld+json">'+jsonLD(schema)+'</script>':''}`
+}
+const websiteSchema={'@context':'https://schema.org','@type':'WebSite',name:'Seatzo',url:BASE+'/'};
+const publicMeta=(row,now=Date.now())=>{
+ const e=require('./event-title').readEvent(row.data),venue=find(e.stadium);
+ if(require('./plus').status(e,venue,now)!=='Public')return null;
+ return {id:row.id,title:e.title,venue,date:e.date,time:e.time}
+};
+async function publicMetaList(){
+ const now=Date.now();
+ return (await Q('SELECT id,data FROM judge_events WHERE expires>?',[now])).map(row=>publicMeta(row,now)).filter(Boolean).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))
+}
+const eventUrl=id=>BASE+'/events?id='+encodeURIComponent(id);
+function eventsSEO(meta,privateView=false){
+ const title=meta?meta.title+' – Seat preview at '+meta.venue.name+' | Seatzo':'Upcoming events and 3D seat previews | Seatzo';
+ const description=meta?`Explore seating for ${meta.title} at ${meta.venue.name}, ${meta.venue.city}, on ${meta.date} at ${meta.time} IST. Practice reservations only; no payment or entry.`:'Discover cricket and football fixtures, compare stadium seat views, and plan your reservation. Practice reservations only; no payment or venue entry.';
+ const url=meta?eventUrl(meta.id):BASE+'/events';
+ return seoTags({title,description,url,noindex:privateView,image:meta?BASE+'/venues/'+meta.venue.id+'.webp':siteImage,schema:privateView?null:{'@context':'https://schema.org','@type':'WebPage',name:title,description,url,isPartOf:websiteSchema}})
+}
 const list='<ul>'+stadiums.map(x=>`<li><a href="/stadium/${x.id}">${esc(x.name)}, ${esc(x.city)}</a> – ${esc(x.addr)}</li>`).join('')+'</ul>';
 app.get('/index.html',(q,s)=>s.redirect(301,'/'));
-require('./admin')({app,Q,signedUser,PROD,A,withInventory,otps,recovery});
+require('./admin')({app,Q,signedUser,PROD,A,withInventory,otps,recovery,eventsPage});
 require('./plus').install({app,Q,auth,A,find,dims,withInventory});
-app.get('/events',(req,res)=>res.sendFile(path.join(__dirname,'..','frontend','public','demo.html')));
+app.get('/events',A(async(req,res)=>{
+ const id=typeof req.query.id==='string'&&/^[a-f0-9]{32}$/.test(req.query.id)?req.query.id:null;
+ const rows=id?await Q('SELECT id,data FROM judge_events WHERE id=? AND expires>?',[id,Date.now()]):[];
+ const meta=rows.length?publicMeta(rows[0]):null;
+ const privateView=Object.keys(req.query).some(key=>key!=='id')||(Object.hasOwn(req.query,'id')&&!meta);
+ if(privateView)res.set('X-Robots-Tag','noindex, follow');
+ const initial=meta&&!privateView?`<h1>${esc(meta.title)}</h1><p>${esc(meta.venue.name)} · ${esc(meta.date)} · ${esc(meta.time)} IST</p><p>Explore the 3D seat map. Practice reservations only.</p><a href="/?room=${meta.id}">Explore in 3D</a>`:
+  privateView?'Loading event…':'<h1>Upcoming events</h1><p>Explore cricket and football stadium seating and practice reservations.</p><noscript><p>Enable JavaScript to view event availability and choose seats.</p><ul>'+ (await publicMetaList()).map(e=>'<li><a href="/events?id='+e.id+'">'+esc(e.title)+' · '+esc(e.date)+'</a></li>').join('')+'</ul></noscript>';
+ res.set('Cache-Control','no-cache').type('html').send(eventsPage.replace('<title>Seatzo • Events</title>',()=>eventsSEO(meta,privateView)).replace('Loading events…',()=>initial))
+}));
 app.get('/demo.html',(req,res)=>res.redirect(302,'/events'+(req.originalUrl.includes('?')?req.originalUrl.slice(req.originalUrl.indexOf('?')):'')));
 app.get('/vendor/gsap.min.js',(_,res)=>res.sendFile(require.resolve('gsap/dist/gsap.min.js')));
 app.use(express.static(path.join(__dirname,'..','frontend','public'),{index:false}));
 app.get('/',(q,s,next)=>{
  if(['s','room','booking','stand','seat','map','picker'].some(key=>Object.hasOwn(q.query,key)))return next();
- s.type('html').send(welcome);
+ s.set('Cache-Control','no-cache').type('html').send(welcome.replace('<!--SEO-STADIUMS-->',()=>'<noscript>'+list+'</noscript>'));
 });
-app.get('/',(q,s)=>s.type('html').send(page.replace(/\{\{BASE\}\}/g,BASE).replace('<!--STADIUMS-->',list)));
-app.get('/robots.txt',(q,s)=>s.type('text').send(`User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${BASE}/sitemap.xml\n`));
-app.get('/sitemap.xml',(q,s)=>s.type('xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${BASE}/</loc><priority>1.0</priority></url>${stadiums.map(x=>`<url><loc>${BASE}/stadium/${x.id}</loc><priority>0.7</priority></url>`).join('')}</urlset>`));
-app.get('/stadium/:id',(q,s)=>{const x=find(q.params.id);if(!x)return s.status(404).send('Stadium not found');
- const t=`${x.name}, ${x.city} – 3D Seat Map & ${x.sport==='cricket'?'Cricket':'Football'} Tickets | ${BRAND}`,d=`Book tickets for ${x.name}, ${x.addr}. Capacity ${x.cap.toLocaleString('en-IN')}. Explore every section in 3D and see the view from your seat.`,url=`${BASE}/stadium/${x.id}`;
+app.get('/',(q,s)=>{
+ const st=typeof q.query.s==='string'?find(q.query.s):null,privateView=Object.keys(q.query).some(key=>key!=='s')||!st;
+ const title=st?st.name+' 3D Seat Map | Seatzo':'Seatzo – 3D stadium explorer';
+ const url=st?BASE+'/stadium/'+st.id:BASE+'/';
+ const description=st?`Explore ${st.name} in ${st.city}. Compare interactive 3D seating views and plan a practice reservation.`:'Explore 3D cricket and football stadiums and compare the view from different seats.';
+ if(privateView)s.set('X-Robots-Tag','noindex, follow');
+ const html=page.replace('<!--SEO-->',()=>seoTags({title,description,url,image:st?BASE+'/venues/'+st.id+'.webp':siteImage,noindex:privateView,schema:privateView?null:{'@context':'https://schema.org','@type':'WebPage',name:title,url,description,isPartOf:websiteSchema}})).replace('<!--STADIUMS-->',()=>list);
+ s.set('Cache-Control','no-cache').type('html').send(html)
+});
+app.get('/robots.txt',(q,s)=>s.type('text').send(`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\nSitemap: ${BASE}/sitemap.xml\n`));
+app.get('/sitemap.xml',A(async(q,s)=>{
+ const events=await publicMetaList(),urls=[BASE+'/',BASE+'/events',...stadiums.map(x=>BASE+'/stadium/'+x.id),...events.map(e=>eventUrl(e.id))];
+ s.set('Cache-Control','public, max-age=300').type('xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map(url=>'<url><loc>'+esc(url)+'</loc></url>').join('')+'</urlset>')
+}));
+app.get('/stadium/:id',(q,s)=>{const x=find(q.params.id);if(!x)return notFound(q,s);
+ const t=`${x.name}, ${x.city} – 3D Seat Map & ${x.sport==='cricket'?'Cricket':'Football'} Tickets | ${BRAND}`,d=`Explore seating at ${x.name}, ${x.addr}. Capacity ${x.cap.toLocaleString('en-IN')}. Explore sections in 3D and plan a practice reservation.`,url=`${BASE}/stadium/${x.id}`;
  const ld=JSON.stringify({'@context':'https://schema.org','@type':'StadiumOrArena',name:x.name,url,maximumAttendeeCapacity:x.cap,address:{'@type':'PostalAddress',streetAddress:x.addr,addressLocality:x.city,addressCountry:x.country}}).replace(/</g,'\\u003c');
- s.type('html').send(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(t)}</title><meta name="description" content="${esc(d)}"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="canonical" href="${url}"><meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${url}"><script type="application/ld+json">${ld}</script></head><body style="font-family:system-ui;max-width:640px;margin:40px auto;padding:0 16px"><h1>${esc(x.name)}</h1><p>${esc(x.addr)} · ${x.sport} · capacity ${x.cap.toLocaleString('en-IN')}</p><p><a href="/?s=${x.id}">Open the 3D seat map and book tickets →</a></p></body></html>`)});
+ s.type('html').send(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${seoTags({title:t,description:d,url,image:BASE+'/venues/'+x.id+'.webp',schema:JSON.parse(ld)})}</head><body style="font-family:system-ui;max-width:640px;margin:40px auto;padding:0 16px"><h1>${esc(x.name)}</h1><p>${esc(x.addr)} · ${x.sport} · capacity ${x.cap.toLocaleString('en-IN')}</p><p><a href="/?s=${x.id}">Open the 3D seat map and plan seats →</a></p><p>Seatzo reservations are for planning only. No payment or venue admission.</p><p><a href="/events">Browse events</a> · <a href="/">Seatzo home</a></p></body></html>`)});
 const delivery=require('./delivery').setup({app,Q,A,auth,recovery,signedUser,googleClient,clientId,BASE,find,sections,pdf:require('./demo').ticketsPDF});
 require('./demo')({app,Q,find,sections,dims,okDate,signedUser,delivery,withInventory});
+function notFound(req,res){
+ res.status(404).set('X-Robots-Tag','noindex').type('html').send(`<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Page not found | Seatzo</title>
+<style>body{margin:0;background:#061324;color:#f4f8fd;font:16px/1.6 system-ui,sans-serif;min-height:100vh;display:grid;place-items:center}main{width:min(90%,520px);padding:32px;box-sizing:border-box}img{width:150px;max-width:100%}h1{font-size:clamp(2rem,7vw,3rem);line-height:1.1;margin:18px 0}p{color:#c1d2e5}nav{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}a{display:inline-block;color:#061324;background:#b3fa55;font-weight:700;text-decoration:none;padding:12px 18px;border-radius:10px}a+a{background:#172f47;color:white}a:focus-visible{outline:3px solid white;outline-offset:3px}</style></head>
+<body><main><a href="/" style="padding:0;background:none"><img alt="Seatzo home" src="/seatzo.svg"></a><p>404</p><h1>Page not found</h1><p>The page may have moved or the link may be incorrect. Explore available stadiums or events.</p><nav aria-label="Recovery links"><a href="/">Go to home</a><a href="/events">Browse events</a></nav></main></body></html>`)
+}
+app.use('/api',(req,res)=>res.status(404).json({error:'API route not found'}));
+app.use(notFound);
 // Expiration ends event operations. Retain receipts and their booking records.
 init().then(()=>{
  require('./plus').report(Q,find).then(({events,counts,overlaps})=>console.log('Seatzo listing counts',JSON.stringify({library:events.length,...counts,overlaps,exceptions:events.filter(x=>x.state!=='Public').slice(0,10).map(x=>({ref:x.id.slice(-6),state:x.state,seats:x.seats}))}))).catch(()=>console.warn('Listing summary unavailable'));
